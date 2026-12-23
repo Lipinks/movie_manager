@@ -10,9 +10,12 @@ import './Dropdown.css';
  * @param {{value:string,label:string}[]} options
  * @param {(value:string)=>void} onSelect
  * @param {string} placeholder              shown when no option matches `value`
+ * @param {boolean} openUp                  list the options above the box, for
+ *                                          one at the bottom of a dialog
+ * @param {boolean} defaultOpen             start with the options showing
  */
-const Dropdown = ({ value, options, onSelect, placeholder = 'None' }) => {
-  const [open, setOpen] = useState(false);
+const Dropdown = ({ value, options, onSelect, placeholder = 'None', openUp = false, defaultOpen = false }) => {
+  const [open, setOpen] = useState(defaultOpen);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -37,7 +40,7 @@ const Dropdown = ({ value, options, onSelect, placeholder = 'None' }) => {
       </button>
 
       {open && (
-        <div className="dropdown-menu">
+        <div className={`dropdown-menu ${openUp ? 'open-up' : ''}`.trim()}>
           {options.map((option) => (
             <div
               key={option.value}

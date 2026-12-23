@@ -32,3 +32,48 @@
     width: auto;
   }
 }
+
+/* -- Move to another star (editing only) --------------------------------- */
+.modal-buttons .move-btn {
+  background: var(--dark-accent-bg, #f0f4ff);
+  color: var(--dark-accent-text, #4c51bf);
+  border: 1px solid currentColor;
+}
+
+/* Takes the place of the buttons while choosing the star. */
+.video-move {
+  align-items: center;
+}
+
+.video-move-label {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dark-text, #334155);
+}
+
+.video-move .dropdown {
+  flex: 2;
+  min-width: 0;
+}
+
+.video-move .dropdown-trigger {
+  height: 38px;
+}
+
+@media (max-width: 600px) {
+  /* The star list gets its own row above the two buttons. */
+  .modal-dialog--wide > .video-move {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .video-move .dropdown {
+    flex: 1 1 60%;
+  }
+
+  .video-move > button {
+    flex: 1 1 40%;
+    width: auto;
+  }
+}

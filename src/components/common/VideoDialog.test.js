@@ -108,3 +108,67 @@ describe("a new video starts with its star's tags", () => {
     expect(selectedTags()).toEqual(['Music']);
   });
 });
+
+describe('moving a video to another star', () => {
+  const tagsOf = { Amara: ['Drama', 'Travel'], Bea: ['Comedy'], Cora: [] };
+  const renderEdit = (props = {}) => {
+    const onMove = jest.fn();
+    const onSave = renderDialog({
+      title: 'Edit Video',
+      initialValue: { name: 'Clip', imageUrl: 'x', tags: ['Music', 'Drama'] },
+      initialStarName: 'Amara',
+      starTagsFor: (name) => tagsOf[name] || [],
+      moveOptions: ['Bea', 'Cora'].map((name) => ({ value: name, label: name })),
+      onMove,
+      ...props,
+    });
+    return { onMove, onSave };
+  };
+  const button = (name) => screen.queryByRole('button', { name });
+  const pick = (name) => fireEvent.click(screen.getByText(name, { selector: '.dropdown-option' }));
+
+  it('lists the stars at once, and moves only after one is chosen and confirmed', () => {
+    const { onMove, onSave } = renderEdit();
+    fireEvent.change(screen.getByPlaceholderText('Video Name'), { target: { value: 'Clip 2' } });
+    fireEvent.click(button('Move'));
+
+    expect(button('Save')).toBeNull();
+    expect(button('Move')).toBeDisabled();
+
+    pick('Bea');
+    expect(onMove).not.toHaveBeenCalled();
+    // Amara's tag is swapped for Bea's; "Music" was the video's own.
+    expect(selectedTags()).toEqual(['Music', 'Comedy']);
+
+    fireEvent.click(button('Move'));
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ name: 'Clip 2', tags: ['Music', 'Comedy'] }), 'Bea');
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('puts the tags back when going back', () => {
+    const { onMove, onSave } = renderEdit();
+    fireEvent.click(button('Move'));
+    pick('Bea');
+    fireEvent.click(button('Back'));
+
+    expect(selectedTags()).toEqual(['Music', 'Drama']);
+    fireEvent.click(button('Save'));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ tags: ['Music', 'Drama'] }));
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('does not move a video with its name missing', () => {
+    const { onMove } = renderEdit();
+    fireEvent.change(screen.getByPlaceholderText('Video Name'), { target: { value: ' ' } });
+    fireEvent.click(button('Move'));
+    pick('Cora');
+    fireEvent.click(button('Move'));
+    expect(screen.getByRole('alert')).toHaveTextContent(/name and thumbnail/);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('has no Move button when adding a video, or when there is no other star', () => {
+    renderDialog();
+    expect(button('Move')).toBeNull();
+  });
+});

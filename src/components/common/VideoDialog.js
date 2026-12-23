@@ -22,11 +22,16 @@ import { useEscapeKey } from '../../hooks/useEscapeKey';
  * @param {Array}    [starOptions]    when supplied, a star picker is shown —
  *                                    used by the videos page, where the target
  *                                    star is not implied by the route
- * @param {string}   [initialStarName]
+ * @param {string}   [initialStarName]  the star the video belongs to now
  * @param {string[]} [defaultTags]    a new video's starting tags (its star's
  *                                    tags, on that star's page)
  * @param {Function} [starTagsFor]    name -> that star's tags, applied when a
- *                                    star is picked in the star picker
+ *                                    star is picked in the star picker or to
+ *                                    move the video to
+ * @param {Array}    [moveOptions]    the stars an existing video can move to;
+ *                                    when there are any, a Move button is shown
+ * @param {Function} [onMove]         receives the completed video object and
+ *                                    the chosen star's name
  */
 
 const EMPTY_VIDEO = {
@@ -50,6 +55,8 @@ const VideoDialog = ({
   initialStarName = '',
   defaultTags = [],
   starTagsFor = null,
+  moveOptions = [],
+  onMove,
 }) => {
   const [formData, setFormData] = useState(() => ({
     ...EMPTY_VIDEO,
@@ -65,16 +72,42 @@ const VideoDialog = ({
   // different star can swap them out without touching the user's own picks.
   const [starAddedTags, setStarAddedTags] = useState([]);
 
-  const handleStarChange = (name) => {
-    const incoming = starTagsFor?.(name) || [];
+  const swapStarTags = (incoming) => {
     const kept = formData.tags.filter((tag) => !starAddedTags.includes(tag));
     const added = incoming.filter((tag) => !kept.includes(tag));
     setFormData((prev) => ({ ...prev, tags: [...kept, ...added] }));
     setStarAddedTags(added);
+  };
+
+  const handleStarChange = (name) => {
+    swapStarTags(starTagsFor?.(name) || []);
     setStarName(name);
   };
 
-  const handleSave = () => {
+  // While choosing where to move the video: { to, tagsBefore }, where
+  // tagsBefore are its tags that come from its present star. Otherwise null.
+  const [moving, setMoving] = useState(null);
+
+  const startMoving = () => {
+    const present = starTagsFor?.(initialStarName) || [];
+    const tagsBefore = formData.tags.filter((tag) => present.includes(tag));
+    setStarAddedTags(tagsBefore);
+    setMoving({ to: '', tagsBefore });
+  };
+
+  const handleMoveTarget = (name) => {
+    swapStarTags(starTagsFor?.(name) || []);
+    setMoving((prev) => ({ ...prev, to: name }));
+  };
+
+  const stopMoving = () => {
+    if (moving.to) swapStarTags(moving.tagsBefore);
+    setMoving(null);
+    setError('');
+  };
+
+  /** Runs `send` when the form is complete; otherwise says what is missing. */
+  const submit = (send) => {
     if (!formData.name.trim() || !formData.imageUrl.trim()) {
       setError('Video name and thumbnail URL are both required.');
       return;
@@ -85,8 +118,11 @@ const VideoDialog = ({
     }
 
     setError('');
-    onSave(starOptions ? { ...formData, starName } : formData);
+    send();
   };
+
+  const handleSave = () => submit(() => onSave(starOptions ? { ...formData, starName } : formData));
+  const handleMove = () => submit(() => onMove(formData, moving.to));
 
   return (
     <div className="modal-overlay">
@@ -117,10 +153,29 @@ const VideoDialog = ({
 
         {error && <p className="modal-error" role="alert">{error}</p>}
 
-        <div className="modal-buttons">
-          <button type="button" onClick={handleSave} className="save-btn">{saveLabel}</button>
-          <button type="button" onClick={onCancel} className="cancel-btn">Cancel</button>
-        </div>
+        {moving ? (
+          <div className="modal-buttons video-move" role="group" aria-label="Move to another star">
+            <span className="video-move-label">Move to</span>
+            <Dropdown
+              value={moving.to}
+              options={moveOptions}
+              onSelect={handleMoveTarget}
+              placeholder="Select a star"
+              openUp
+              defaultOpen
+            />
+            <button type="button" onClick={handleMove} className="save-btn" disabled={!moving.to}>Move</button>
+            <button type="button" onClick={stopMoving} className="cancel-btn">Back</button>
+          </div>
+        ) : (
+          <div className="modal-buttons">
+            <button type="button" onClick={handleSave} className="save-btn">{saveLabel}</button>
+            {moveOptions.length > 0 && (
+              <button type="button" onClick={startMoving} className="move-btn" title="Move to another star">Move</button>
+            )}
+            <button type="button" onClick={onCancel} className="cancel-btn">Cancel</button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ import { usePaged } from '../../hooks/usePaged';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
 import * as tagService from '../../services/tagService';
-import { toStarKey, toDisplayName } from '../../utils/starName';
+import { toStarKey, toDisplayName, isSameStar } from '../../utils/starName';
 import { orderByRank } from '../../utils/randomOrder';
 import { useRemoteRefresh } from '../../hooks/useRemoteRefresh';
 import { videoMatches } from '../../services/searchService';
@@ -179,9 +179,11 @@ const VideosPage = ({
 
   // New videos start with their star's tags (see VideoDialog).
   const ownTags = useMemo(() => tagList(starTags), [starTags]);
+  // Read when asked: on a star's page their tags can be edited while this
+  // page is open, which `roster` here doesn't follow.
   const starTagsFor = useCallback(
-    (name) => tagList(roster.find((star) => star.Name === name)?.Tags),
-    [roster]
+    (name) => tagList(starsService.findByName(starsService.getStars(), name)?.Tags),
+    []
   );
 
   const filteredFavorites = useMemo(() => {
@@ -238,6 +240,15 @@ const VideosPage = ({
 
   const handleUpdateVideo = (video) => {
     favoritesService.update(editingVideo.starName, editingVideo.id, video);
+    setEditingVideo(null);
+    reload();
+  };
+
+  const handleMoveVideo = (video, toStar) => {
+    const moved = favoritesService.move(editingVideo.starName, editingVideo.id, toStar, video);
+    // Keep its place in a random order, so it doesn't seem to vanish.
+    const rank = ranks?.get(videoKey(editingVideo));
+    if (moved && rank !== undefined) ranks.set(videoKey(moved), rank);
     setEditingVideo(null);
     reload();
   };
@@ -482,6 +493,10 @@ const VideosPage = ({
           onCreateTag={handleCreateTag}
           onSave={handleUpdateVideo}
           onCancel={() => setEditingVideo(null)}
+          initialStarName={editingVideo.starName}
+          starTagsFor={starTagsFor}
+          moveOptions={starSelectOptions.filter((option) => !isSameStar(option.value, editingVideo.starName))}
+          onMove={handleMoveVideo}
         />
       )}
     </div>

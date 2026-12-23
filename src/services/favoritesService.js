@@ -87,6 +87,40 @@ export const update = (starName, id, patch) => {
   return { ...merged, starName: key };
 };
 
+/**
+ * Move a video to another star, saving `patch` with it. It keeps its id and
+ * creation time. Both lists change in one storage write, so the video can't be
+ * lost or left under both stars.
+ * @returns the moved record stamped with `starName`, or null when not found.
+ */
+export const move = (fromStar, id, toStar, patch = {}) => {
+  const from = toStarKey(fromStar);
+  const to = toStarKey(toStar);
+  if (!to) return null;
+  if (from === to) return update(fromStar, id, patch);
+
+  const source = readList(from);
+  const video = source.find((item) => item.id === id);
+  if (!video) return null;
+
+  const target = readList(to);
+  const { starName: _ignored, ...fields } = patch;
+  const moved = {
+    ...video,
+    ...fields,
+    // Ids only have to be unique within a star, so older data can clash.
+    id: target.some((item) => item.id === id) ? createId() : id,
+    modification: nowInIST(),
+  };
+
+  const next = { ...readMap(), [to]: [...target, moved] };
+  const left = source.filter((item) => item.id !== id);
+  if (left.length) next[from] = left;
+  else delete next[from];
+  storage.setItem(storage.KEYS.FAVORITES, next);
+  return { ...moved, starName: to };
+};
+
 /** Remove a single video from a star. */
 export const remove = (starName, id) => {
   const key = toStarKey(starName);

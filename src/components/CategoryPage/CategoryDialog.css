@@ -221,8 +221,7 @@
 }
 
 .category-dialog-delete-btn:disabled,
-.category-dialog .action-btn:disabled,
-.modal-buttons .save-btn:disabled {
+.category-dialog .action-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
