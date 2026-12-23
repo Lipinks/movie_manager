@@ -53,7 +53,15 @@ let visitRanks = new Map();
  * and embedded in a star's page (starName set). All reads and writes go
  * through favoritesService so the storage shape lives in exactly one place.
  */
-const VideosPage = ({ starName = '', starImage, starDataBase, starTags, dataVersion = 0, onEditStar }) => {
+const VideosPage = ({
+  starName = '',
+  starImage,
+  starDataBase,
+  starTags,
+  dataVersion = 0,
+  onEditStar,
+  sidebarExtra = null, // shown in the sidebar, under the controls
+}) => {
   const isMainVideosTab = starName === '';
 
   const [videos, setVideos] = useState([]);
@@ -293,7 +301,7 @@ const VideosPage = ({ starName = '', starImage, starDataBase, starTags, dataVers
 
   return (
     <div className={`videos-page with-sidebar ${isMainVideosTab ? 'with-header-padding' : ''}`}>
-      <aside className="videos-left-sidebar">
+      <aside className={`videos-left-sidebar ${isMainVideosTab ? '' : 'on-star-page'}`.trim()}>
         {!isMainVideosTab && starImage && (
           <div className="sidebar-star-profile">
             <div className="sidebar-star-image">
@@ -352,6 +360,8 @@ const VideosPage = ({ starName = '', starImage, starDataBase, starTags, dataVers
           <h3 className="sidebar-section-title">Controls</h3>
           {renderFilterControls()}
         </div>
+
+        {sidebarExtra}
 
         {isMainVideosTab && (
           <div className="sidebar-stars-section">

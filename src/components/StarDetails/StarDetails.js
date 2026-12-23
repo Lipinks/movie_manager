@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import EditStarDialog from './EditStarDialog/EditStarDialog';
+import StarLinks from './StarLinks/StarLinks';
 import VideosPage from '../VideosPage/VideosPage';
 import * as favoritesService from '../../services/favoritesService';
 import { isSameStar } from '../../utils/starName';
@@ -22,6 +23,13 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
   const starIndex = stars.findIndex((s) => isSameStar(s.Name, starName));
   const star = starIndex !== -1 ? stars[starIndex] : null;
 
+  const saveStar = (updatedStar) => {
+    const updatedStars = [...stars];
+    updatedStars[starIndex] = updatedStar;
+    // App owns persistence — writing here as well used to double-save.
+    onStarsUpdate(updatedStars);
+  };
+
   const handleEditSave = (updatedStar) => {
     // Tags added to the star go onto all of its videos; removed ones come off.
     const before = tagList(star.Tags);
@@ -32,10 +40,7 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
     });
     if (changed) setVideosVersion((version) => version + 1);
 
-    const updatedStars = [...stars];
-    updatedStars[starIndex] = updatedStar;
-    // App owns persistence — writing here as well used to double-save.
-    onStarsUpdate(updatedStars);
+    saveStar(updatedStar);
     setShowEditStar(false);
   };
 
@@ -61,6 +66,8 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
         starTags={star.Tags}
         dataVersion={videosVersion}
         onEditStar={() => setShowEditStar(true)}
+        // The key clears a half-typed address when another star is opened.
+        sidebarExtra={<StarLinks key={star.Name} star={star} onChange={saveStar} />}
       />
     </div>
   );

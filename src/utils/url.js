@@ -65,6 +65,13 @@ export const normalizeUrl = (value) => {
 /** Hostname of an http(s) URL, or '' when it is not one. */
 export const getHostname = (value) => parse(value)?.hostname || '';
 
+/** An address as shown in a narrow list: no scheme, "www." or closing slash. */
+export const toShortUrl = (value) =>
+  String(value ?? '')
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?/i, '')
+    .replace(/\/$/, '');
+
 /**
  * Google's favicon service for a site. Used because it resolves icons that a
  * naive `/favicon.ico` guess misses, and it is already within the app's

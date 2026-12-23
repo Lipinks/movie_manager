@@ -1,5 +1,6 @@
 import * as storage from '../utils/storage';
 import { toStarKey } from '../utils/starName';
+import { isHttpUrl, normalizeUrl } from '../utils/url';
 
 /**
  * The star roster itself (the `stars` key). Drive synchronisation of this data
@@ -35,3 +36,27 @@ export const findByName = (stars, name) =>
 
 /** Case-insensitive existence check — guards duplicate star creation. */
 export const exists = (stars, name) => Boolean(findByName(stars, name));
+
+/* ------------------------------------------------------------------ *
+ * Site links: `star.Links`, a list of http(s) addresses in the order they
+ * were added. These return a new star; the caller saves the roster.
+ * ------------------------------------------------------------------ */
+
+/** A star's links, ignoring anything that isn't a usable http(s) address. */
+export const getLinks = (star) => (Array.isArray(star?.Links) ? star.Links.filter(isHttpUrl) : []);
+
+/**
+ * @param {object} star
+ * @param {string} typed  what the user entered; "example.com" is enough
+ * @returns {{star: object, error: string|null}}
+ */
+export const addLink = (star, typed) => {
+  const links = getLinks(star);
+  const url = normalizeUrl(typed);
+
+  if (!url) return { star, error: 'That is not a valid site address.' };
+  if (links.includes(url)) return { star, error: 'That site is already in the list.' };
+  return { star: { ...star, Links: [...links, url] }, error: null };
+};
+
+export const removeLink = (star, url) => ({ ...star, Links: getLinks(star).filter((link) => link !== url) });

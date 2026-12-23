@@ -33,6 +33,20 @@
   box-shadow: 2px 0 8px rgba(0, 0, 0, 0.04);
 }
 
+/* A star's sidebar can be taller than the screen (photo, tags, controls, site
+   links). It can't scroll by itself, as that would clip the dropdown menus, so
+   it grows and sticks by its bottom edge: scrolling the page brings the end of
+   it into view, and it then stays there beside the videos. */
+@media (min-width: 769px) {
+  .videos-left-sidebar.on-star-page {
+    height: auto;
+    min-height: calc(100vh - 50px);
+    top: auto;
+    bottom: 0;
+    align-self: flex-end;
+  }
+}
+
 .sidebar-section-title {
   font-size: 0.7rem;
   font-weight: 700;
