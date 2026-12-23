@@ -9,11 +9,12 @@ Live site: <https://lipinks.github.io/movie_manager>
 
 ## Features
 
-- **Stars**: a photo grid of stars that can be shuffled or sorted
-  alphabetically. Each star has a page with its videos, an optional database
+- **Stars**: a photo grid of stars, in a new random order each time the site
+  opens, that can be reshuffled or sorted alphabetically. Each star has a page with its videos, an optional database
   link, and an edit dialog.
-- **Videos**: every video across all stars, filterable by category and star,
-  sortable by creation or modified time, and shuffleable.
+- **Videos**: every video across all stars, in a new random order each time the
+  site opens. Filterable by category and star, sortable by creation or modified
+  time, and shuffleable.
 - **Categories**: one card per tag, with a cover picked automatically (or
   pinned by hand). Videos can be added to or removed from a category, and a
   category can be deleted without deleting its videos.

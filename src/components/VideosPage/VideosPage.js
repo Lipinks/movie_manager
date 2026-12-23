@@ -9,7 +9,7 @@ import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
 import * as tagService from '../../services/tagService';
 import { toStarKey, toDisplayName } from '../../utils/starName';
-import { shuffle } from '../../utils/arrayUtils';
+import { orderByRank } from '../../utils/randomOrder';
 import { useRemoteRefresh } from '../../hooks/useRemoteRefresh';
 import { videoMatches } from '../../services/searchService';
 // The Data Base value is user-entered, so it is only rendered as a link once
@@ -38,6 +38,14 @@ const VIDEOS_PER_PAGE = 50;
 // filtering logic below stays wired up so nothing else has to change.
 const SHOW_STAR_SEARCH = false;
 
+const videoKey = (video) => `${video.starName}-${video.id}`;
+
+/**
+ * The Videos page's random order: new each time the site is opened, then kept
+ * until it is reloaded, so leaving the page and coming back finds the videos
+ * where they were.
+ */
+let visitRanks = new Map();
 
 /**
  * Video browser, used both as the standalone /videos page (starName === '')
@@ -90,6 +98,13 @@ const VideosPage = ({ starName = '', starImage, starDataBase, starTags, dataVers
     },
     [setSearchParams]
   );
+
+  // Set by the Shuffle button, for the page it was pressed on: a star's page
+  // lists videos in the order they were added until then, while the Videos
+  // page is random from the start.
+  const [shuffled, setShuffled] = useState({ page: null, ranks: null });
+  const pageRanks = isMainVideosTab ? visitRanks : null;
+  const ranks = shuffled.page === starName ? shuffled.ranks : pageRanks;
 
   const [selectedSort, setSelectedSort] = useState('');
   const [selectedOrder, setSelectedOrder] = useState('new');
@@ -178,10 +193,12 @@ const VideosPage = ({ starName = '', starImage, starDataBase, starTags, dataVers
         const dateB = new Date(selectedSort === 'creation' ? b.creation : b.modification) || 0;
         return selectedOrder === 'new' ? dateB - dateA : dateA - dateB;
       });
+    } else if (ranks) {
+      result = orderByRank(result, videoKey, ranks);
     }
 
     return result;
-  }, [videos, isMainVideosTab, selectedStar, selectedTag, textQuery, selectedSort, selectedOrder]);
+  }, [videos, isMainVideosTab, selectedStar, selectedTag, textQuery, selectedSort, selectedOrder, ranks]);
 
   // Render a page of cards at a time. Changing what is shown starts again
   // from the first page; edits, deletes and shuffles keep the current length.
@@ -229,6 +246,14 @@ const VideosPage = ({ starName = '', starImage, starDataBase, starTags, dataVers
     [reload]
   );
 
+  const handleShuffle = () => {
+    const fresh = new Map();
+    if (isMainVideosTab) visitRanks = fresh;
+    setShuffled({ page: starName, ranks: fresh });
+    // A date sort would hide the shuffle, and has no "None" to go back to.
+    setSelectedSort('');
+  };
+
   const handleEditVideo = useCallback((video) => setEditingVideo(video), []);
 
   const handleStarSelect = useCallback(
@@ -259,7 +284,7 @@ const VideosPage = ({ starName = '', starImage, starDataBase, starTags, dataVers
 
       <button
         className="shuffle-button"
-        onClick={() => setVideos((current) => shuffle(current))}
+        onClick={handleShuffle}
         title="Shuffle videos"
       >🔀 Shuffle</button>
     </>
@@ -405,7 +430,7 @@ const VideosPage = ({ starName = '', starImage, starDataBase, starTags, dataVers
             <div className="card-grid videos-grid">
               {visibleFavorites.map((favorite) => (
                 <VideoCard
-                  key={`${favorite.starName}-${favorite.id}`}
+                  key={videoKey(favorite)}
                   favorite={favorite}
                   selectedTag={selectedTag}
                   onTagClick={setSelectedTag}
