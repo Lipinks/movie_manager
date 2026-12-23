@@ -4,6 +4,7 @@ import './VideosPage.css';
 import VideoDialog from '../common/VideoDialog';
 import Dropdown from '../common/Dropdown';
 import ShowMore from '../common/ShowMore';
+import CopyButton from '../common/CopyButton';
 import { usePaged } from '../../hooks/usePaged';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
@@ -298,7 +299,10 @@ const VideosPage = ({ starName = '', starImage, starDataBase, starTags, dataVers
             <div className="sidebar-star-image">
               <img src={starImage} alt={starName} />
             </div>
-            <h2 className="sidebar-star-name">{starName}</h2>
+            <div className="sidebar-star-name-row">
+              <h2 className="sidebar-star-name">{starName}</h2>
+              <CopyButton text={starName} label="star name" />
+            </div>
             {ownTags.length > 0 && (
               <div className="sidebar-star-tags" aria-label={`${starName}'s tags`}>
                 {ownTags.map((tag) => (
@@ -524,7 +528,10 @@ const VideoCard = React.memo(({ favorite, selectedTag, onTagClick, onEdit, onDel
     </div>
 
     <div className="card-content">
-      <h3 className="video-name">{favorite.name}</h3>
+      <div className="video-name-row">
+        <h3 className="video-name">{favorite.name}</h3>
+        <CopyButton text={favorite.name} label="video name" />
+      </div>
       <a className="star-name" href={`#/star/${encodeURIComponent(favorite.starName)}`}>
         {toDisplayName(favorite.starName)}
       </a>
