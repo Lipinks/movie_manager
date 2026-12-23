@@ -242,3 +242,30 @@ it('starts again from the first 50 when the category filter changes', () => {
   expect(cardCount(container)).toBe(50);
   expect(screen.getByRole('button', { name: 'Show more (10 left)' })).toBeInTheDocument();
 });
+
+it("moves a video off a star's page to the chosen star", () => {
+  storage.setItem(storage.KEYS.STARS, [
+    { Name: 'Test Star', Image_Link: '', Tags: ['even'] },
+    { Name: 'Other Star', Image_Link: '', Tags: ['odd'] },
+  ]);
+  const { container } = render(
+    <MemoryRouter>
+      <VideosPage starName="Test Star" starImage="x.jpg" starTags={['even']} />
+    </MemoryRouter>
+  );
+  const shown = () => [...container.querySelectorAll('.video-name')].map((name) => name.textContent);
+  expect(shown()[0]).toBe('Video 1');
+
+  fireEvent.click(container.querySelector('.video-card .edit-btn'));
+  fireEvent.click(screen.getByRole('button', { name: 'Move' }));
+  // Only the other star is offered.
+  expect([...container.querySelectorAll('.video-move .dropdown-option')].map((o) => o.textContent)).toEqual(['Other Star']);
+  fireEvent.click(screen.getByText('Other Star', { selector: '.dropdown-option' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Move' }));
+
+  expect(container.querySelector('.modal-dialog')).toBeNull();
+  expect(shown()).not.toContain('Video 1');
+  const stored = storage.getItem(storage.KEYS.FAVORITES);
+  expect(stored['test star']).toHaveLength(119);
+  expect(stored['other star']).toEqual([expect.objectContaining({ id: 1, name: 'Video 1', tags: ['odd'] })]);
+});
