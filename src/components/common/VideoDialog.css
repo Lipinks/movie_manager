@@ -1,45 +1,8 @@
 /* ====================================
    VIDEO DIALOG
-   The shell comes from styles/modal.css and the field styling from
-   VideoFormFields.css. This dialog is wide, and only its middle scrolls: the
-   title and the Save / Cancel buttons stay in view however many tags there are.
+   The shell and the two-column layout come from styles/modal.css and the field
+   styling from VideoFormFields.css.
    ==================================== */
-
-.video-dialog {
-  max-width: 1000px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-/* On phones 90vh can reach under the browser's toolbar, hiding the buttons;
-   dvh is the part of the screen actually visible. */
-@supports (height: 1dvh) {
-  .video-dialog {
-    max-height: min(90vh, calc(100dvh - 40px));
-  }
-}
-
-.video-dialog > * {
-  flex-shrink: 0;
-}
-
-/* The side padding leaves room for the inputs' focus glow, which this
-   scrolling box would otherwise cut off. */
-.video-dialog-body {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  margin: 0 -6px;
-  padding: 0 6px 4px;
-}
-
-/* One row even on phones, where stacked buttons would take room from the form. */
-.video-dialog .modal-buttons {
-  flex-direction: row;
-  gap: 12px;
-  margin-top: 14px;
-}
 
 /* Star picker — only rendered when the dialog is opened outside a star page. */
 .video-dialog-star {

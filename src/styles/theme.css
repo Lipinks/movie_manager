@@ -29,11 +29,9 @@
 
   /* Elevation */
   --shadow-dialog: 0 20px 40px rgba(0, 0, 0, 0.3);
-  --shadow-floating: 0 14px 30px rgba(0, 0, 0, 0.35);
 
   /* Layering — kept together so overlays never fight each other */
   --z-modal: 1000;
-  --z-modal-floating: 1001;
 }
 
 /* ====================================

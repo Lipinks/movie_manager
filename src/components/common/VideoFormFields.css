@@ -5,21 +5,6 @@
    component, so their styling does too — the dialogs no longer restyle them.
    ==================================== */
 
-.video-form-fields {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.video-form-details {
-  min-width: 0;
-}
-
-/* Under the inputs, in line with them. Wide screens only (see below). */
-.video-form-preview {
-  display: none;
-}
-
 /* -- Label + input rows ------------------------------------------------ */
 .video-form-fields .label-input {
   margin-top: 10px;
@@ -133,42 +118,15 @@
   border-radius: 12px;
 }
 
-/* -- Wide screens: details and preview on the left, tags on the right ----- */
+/* -- Wide screens: two columns (see .modal-columns in styles/modal.css) --- */
 @media (min-width: 860px) {
-  .video-form-fields {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 24px;
-  }
-
-  /* Exactly as tall as the details: the editor is laid over the column, so a
-     long tag list can't stretch the dialog and scrolls by itself instead,
-     keeping "Create new tag" in reach. */
   .video-form-fields .tag-section {
-    position: relative;
     margin-top: 10px;
     padding: 0;
   }
 
-  .video-form-fields .tag-editor {
-    position: absolute;
+  .video-form-fields .modal-tags-fill {
     inset: 6px 16px 14px;
-  }
-
-  .video-form-fields .tag-editor > * {
-    flex-shrink: 0;
-  }
-
-  .video-form-fields .tag-editor-selected {
-    max-height: 90px;
-    overflow-y: auto;
-  }
-
-  .video-form-fields .tag-editor-available {
-    flex: 1 1 0;
-    min-height: 0;
-    align-content: flex-start;
-    overflow-y: auto;
   }
 
   /* Same spacing as the other rows, so the form fits a laptop screen. */
@@ -176,9 +134,8 @@
     margin-top: 0;
   }
 
+  /* Under the inputs, in line with them. */
   .video-form-preview {
-    display: block;
-    width: 260px;
     margin: 10px 0 0 130px;
   }
 }

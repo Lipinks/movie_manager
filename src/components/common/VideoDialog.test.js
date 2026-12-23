@@ -38,7 +38,7 @@ it('closes with Esc, for adding and editing alike', () => {
 
 it('keeps Save and Cancel outside the part that scrolls', () => {
   renderDialog();
-  const scrolls = document.querySelector('.video-dialog-body');
+  const scrolls = document.querySelector('.modal-scroll');
   expect(scrolls).toContainElement(screen.getByPlaceholderText('Create new tag'));
   expect(scrolls).not.toContainElement(screen.getByRole('button', { name: 'Save' }));
   expect(scrolls).not.toContainElement(screen.getByRole('button', { name: 'Cancel' }));

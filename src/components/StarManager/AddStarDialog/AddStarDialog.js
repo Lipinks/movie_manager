@@ -44,45 +44,51 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
   };
 
   return (
-    <div className="modal-overlay add-star-overlay">
-      <ThumbnailPreview imageUrl={star.Image_Link} className="modal-floating-preview" />
-
-      <div className="modal-dialog modal-dialog--gold add-star-dialog">
+    <div className="modal-overlay">
+      <div className="modal-dialog modal-dialog--gold modal-dialog--wide add-star-dialog">
         <h2 className="modal-title">Add New Star</h2>
 
-        <div className="add-star-fields">
-          <input
-            type="text"
-            name="Name"
-            placeholder="Name"
-            value={star.Name}
-            onChange={handleInputChange}
-          />
-          <input
-            type="url"
-            name="Image_Link"
-            placeholder="Image Link"
-            value={star.Image_Link}
-            onChange={handleInputChange}
-          />
-          <input
-            type="url"
-            name="Data_Base"
-            placeholder="Data Base link (optional)"
-            value={star.Data_Base}
-            onChange={handleInputChange}
-          />
-        </div>
+        {/* Only this part scrolls, so the buttons below are always in view. */}
+        <div className="modal-scroll">
+          <div className="modal-columns">
+            <div className="add-star-fields">
+              <input
+                type="text"
+                name="Name"
+                placeholder="Name"
+                value={star.Name}
+                onChange={handleInputChange}
+              />
+              <input
+                type="url"
+                name="Image_Link"
+                placeholder="Image Link"
+                value={star.Image_Link}
+                onChange={handleInputChange}
+              />
+              <input
+                type="url"
+                name="Data_Base"
+                placeholder="Data Base link (optional)"
+                value={star.Data_Base}
+                onChange={handleInputChange}
+              />
+              <ThumbnailPreview imageUrl={star.Image_Link} className="modal-preview" />
+            </div>
 
-        <div className="star-tags-section">
-          <div className="star-tags-hint">New videos of this star start with these tags.</div>
-          <TagEditor
-            selectedTags={starTags.tags}
-            availableTags={starTags.vocabulary}
-            onAdd={starTags.add}
-            onRemove={starTags.remove}
-            onCreate={starTags.create}
-          />
+            <div className="modal-tags star-tags">
+              <div className="modal-tags-fill">
+                <div className="star-tags-hint">New videos of this star start with these tags.</div>
+                <TagEditor
+                  selectedTags={starTags.tags}
+                  availableTags={starTags.vocabulary}
+                  onAdd={starTags.add}
+                  onRemove={starTags.remove}
+                  onCreate={starTags.create}
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
         {error && <p className="modal-error" role="alert">{error}</p>}

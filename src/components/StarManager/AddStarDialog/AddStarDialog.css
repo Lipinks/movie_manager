@@ -1,17 +1,8 @@
 /* ====================================
    ADD STAR DIALOG
-   Overlay, dialog shell, title, buttons and floating preview all come from
-   styles/modal.css — only the width and this dialog's two inputs live here.
+   Overlay, dialog shell, two-column layout, title and buttons all come from
+   styles/modal.css — only this dialog's own fields live here.
    ==================================== */
-
-/* Drives the floating preview's offset in styles/modal.css. */
-.add-star-overlay {
-  --modal-half-width: 240px;
-}
-
-.add-star-dialog {
-  max-width: 480px;
-}
 
 .add-star-fields {
   display: flex;
@@ -43,13 +34,26 @@
   font-size: 13px;
 }
 
-/* Star tags (also used inside the Edit Star dialog). */
-.star-tags-section {
+/* Leaves room for the focus glow at the top of the scrolling part. */
+.add-star-dialog .modal-columns {
+  padding-top: 4px;
+}
+
+.add-star-dialog .star-tags {
   margin-top: 14px;
 }
 
 .star-tags-hint {
-  margin-bottom: 8px;
   font-size: 13px;
   color: var(--dark-text, #475569);
+}
+
+@media (min-width: 860px) {
+  .add-star-dialog .star-tags {
+    margin-top: 0;
+  }
+
+  .add-star-dialog .modal-preview {
+    width: 320px;
+  }
 }
