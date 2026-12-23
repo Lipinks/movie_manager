@@ -36,6 +36,14 @@ it('closes with Esc, for adding and editing alike', () => {
   expect(onCancel).toHaveBeenCalledTimes(2);
 });
 
+it('keeps Save and Cancel outside the part that scrolls', () => {
+  renderDialog();
+  const scrolls = document.querySelector('.video-dialog-body');
+  expect(scrolls).toContainElement(screen.getByPlaceholderText('Create new tag'));
+  expect(scrolls).not.toContainElement(screen.getByRole('button', { name: 'Save' }));
+  expect(scrolls).not.toContainElement(screen.getByRole('button', { name: 'Cancel' }));
+});
+
 describe('video duration', () => {
   it('adds the colon after the minutes', () => {
     renderDialog();

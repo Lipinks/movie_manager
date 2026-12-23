@@ -57,11 +57,11 @@ const StarCard = ({ star, onOpen, onDelete }) => {
         <button
           type="button"
           onClick={onDelete}
-          className="delete-star-btn"
+          className="action-btn delete-btn delete-star-btn"
           aria-label={`Delete ${star.Name}`}
           title="Delete star"
         >
-          🚮
+          <Icon name="trash" size={14} />
         </button>
       </div>
       <div className="star-info">

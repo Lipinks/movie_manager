@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import VideoFormFields from './VideoFormFields';
-import ThumbnailPreview from './ThumbnailPreview';
 import Dropdown from './Dropdown';
 import './VideoDialog.css';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
@@ -90,30 +89,31 @@ const VideoDialog = ({
   };
 
   return (
-    <div className="modal-overlay video-dialog-overlay">
-      <ThumbnailPreview imageUrl={formData.imageUrl} className="modal-floating-preview" />
-
+    <div className="modal-overlay">
       <div className="modal-dialog modal-dialog--gold video-dialog">
         <h2 className="modal-title">{title}</h2>
 
-        {starOptions && (
-          <div className="video-dialog-star">
-            <div className="label-content">Star</div>
-            <Dropdown
-              value={starName}
-              options={starOptions}
-              onSelect={handleStarChange}
-              placeholder="Select a star"
-            />
-          </div>
-        )}
-
-        <VideoFormFields
-          formData={formData}
-          setFormData={setFormData}
-          tags={tags}
-          onCreateTag={onCreateTag}
-        />
+        {/* Only this part scrolls, so the buttons below are always in view. */}
+        <div className="video-dialog-body">
+          <VideoFormFields
+            formData={formData}
+            setFormData={setFormData}
+            tags={tags}
+            onCreateTag={onCreateTag}
+          >
+            {starOptions && (
+              <div className="video-dialog-star">
+                <div className="label-content">Star</div>
+                <Dropdown
+                  value={starName}
+                  options={starOptions}
+                  onSelect={handleStarChange}
+                  placeholder="Select a star"
+                />
+              </div>
+            )}
+          </VideoFormFields>
+        </div>
 
         {error && <p className="modal-error" role="alert">{error}</p>}
 
