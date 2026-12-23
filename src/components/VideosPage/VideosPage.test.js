@@ -106,6 +106,53 @@ describe('clicking a video card', () => {
   });
 });
 
+describe('copying names', () => {
+  let writeText;
+
+  beforeEach(() => {
+    writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  });
+
+  afterEach(() => {
+    delete navigator.clipboard;
+  });
+
+  it("copies a video's name without opening the video", async () => {
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    const { container } = renderPage();
+    const card = container.querySelector('.video-card');
+
+    fireEvent.click(card.querySelector('.copy-btn'));
+
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(card.querySelector('.video-name').textContent);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("copies the star's name on their page", async () => {
+    render(
+      <MemoryRouter>
+        <VideosPage starName="Test Star" starImage="x.jpg" />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy star name' }));
+
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith('Test Star');
+  });
+
+  it('says so when the browser refuses', async () => {
+    writeText.mockRejectedValue(new Error('denied'));
+    const { container } = renderPage();
+
+    fireEvent.click(container.querySelector('.video-card .copy-btn'));
+
+    expect(await screen.findByRole('button', { name: "Couldn't copy" })).toBeInTheDocument();
+  });
+});
+
 describe('the order of the videos', () => {
   const inOrder = Array.from({ length: 50 }, (_, i) => `Video ${i + 1}`);
   const shown = (container) => [...container.querySelectorAll('.video-name')].map((el) => el.textContent);

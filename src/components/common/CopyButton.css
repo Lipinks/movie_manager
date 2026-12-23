@@ -1,0 +1,31 @@
+/* Takes the colour of the text it sits beside, so it works on the light and
+   dark sidebar and on a video's picture alike. */
+.copy-btn {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.copy-btn:hover,
+.copy-btn:focus-visible,
+.copy-btn.is-copied,
+.copy-btn.is-failed {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.25);
+}
+
+.copy-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
