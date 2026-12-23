@@ -1,9 +1,9 @@
 /* ====================================
    SHARED MODAL SHELL
    The add-star, edit-star, add-video and edit-video dialogs each carried their
-   own copy of the overlay, dialog container, gold accent bar, footer buttons
-   and floating-preview rules. Those primitives now live here exactly once;
-   the per-dialog stylesheets keep only what is genuinely different.
+   own copy of the overlay, dialog container, gold accent bar and footer
+   buttons. Those primitives, and the wide two-column layout, live here exactly
+   once; the per-dialog stylesheets keep only what is genuinely different.
    ==================================== */
 
 .modal-overlay {
@@ -124,31 +124,6 @@
   transform: translateY(0);
 }
 
-/* -- Floating thumbnail preview ---------------------------------------
-   Sits to the left of the dialog, outside it, so the form never covers the
-   image being previewed. Each overlay sets --modal-half-width to its own
-   dialog's half-width, which is the only thing that used to differ between
-   the four hand-written copies of this block. ---------------------------- */
-/* Scoped to the overlay so it outranks the component's own
-   .thumbnail-preview-panel width on specificity rather than on load order. */
-.modal-overlay .modal-floating-preview {
-  position: fixed;
-  top: 50%;
-  right: calc(50% + var(--modal-half-width, 300px) + 30px);
-  transform: translateY(-50%);
-  z-index: var(--z-modal-floating);
-  width: 320px;
-  box-shadow: var(--shadow-floating);
-  border-color: rgba(255, 215, 0, 0.35);
-}
-
-/* Below this width the preview would collide with the dialog. */
-@media (max-width: 1250px) {
-  .modal-overlay .modal-floating-preview {
-    display: none;
-  }
-}
-
 @media (max-width: 480px) {
   .modal-dialog--gold {
     padding: 20px 16px;
@@ -163,5 +138,119 @@
   .modal-buttons .cancel-btn {
     width: 100%;
     height: 34px;
+  }
+}
+
+/* -- Wide dialogs: details on the left, tags on the right ---------------
+   .modal-dialog--wide
+     title or header
+     .modal-scroll              the only part that scrolls
+       .modal-columns
+         details, .modal-preview
+         .modal-tags > .modal-tags-fill > TagEditor
+     error, Save / Cancel       always in view, however many tags there are
+   Below 860px it is one column, without the preview. --------------------- */
+.modal-dialog--wide {
+  max-width: 1000px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* On phones 90vh can reach under the browser's toolbar, hiding the buttons;
+   dvh is the part of the screen actually visible. */
+@supports (height: 1dvh) {
+  .modal-dialog--wide {
+    max-height: min(90vh, calc(100dvh - 40px));
+  }
+}
+
+.modal-dialog--wide > * {
+  flex-shrink: 0;
+}
+
+.modal-dialog--wide > .modal-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The side padding leaves room for the inputs' focus glow, which the
+   scrolling box would otherwise cut off. */
+.modal-dialog--gold > .modal-scroll {
+  margin: 0 -6px;
+  padding: 0 6px 4px;
+}
+
+/* One row even on phones, where stacked buttons would take room from the form. */
+.modal-dialog--wide > .modal-buttons {
+  flex-direction: row;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.modal-columns {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.modal-columns > * {
+  min-width: 0;
+}
+
+.modal-preview {
+  display: none;
+}
+
+@media (min-width: 860px) {
+  .modal-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .modal-columns .modal-preview {
+    display: block;
+    width: 260px;
+  }
+
+  /* Exactly as tall as the details: the editor is laid over the column, so a
+     long tag list can't stretch the dialog and scrolls by itself instead,
+     keeping "Create new tag" in reach. */
+  .modal-tags {
+    position: relative;
+  }
+
+  .modal-tags-fill {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-tags-fill > * {
+    flex-shrink: 0;
+  }
+
+  .modal-tags-fill > .tag-editor {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .modal-tags-fill .tag-editor > * {
+    flex-shrink: 0;
+  }
+
+  .modal-tags-fill .tag-editor-selected {
+    max-height: 90px;
+    overflow-y: auto;
+  }
+
+  .modal-tags-fill .tag-editor-available {
+    flex: 1 1 0;
+    min-height: 0;
+    align-content: flex-start;
+    overflow-y: auto;
   }
 }

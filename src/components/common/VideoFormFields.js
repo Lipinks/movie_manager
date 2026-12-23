@@ -52,7 +52,7 @@ const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, childr
   };
 
   return (
-    <div className="video-form-fields">
+    <div className="video-form-fields modal-columns">
       <div className="video-form-details">
         {children}
 
@@ -117,17 +117,19 @@ const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, childr
           </div>
         </div>
 
-        <ThumbnailPreview imageUrl={formData.imageUrl} className="video-form-preview" />
+        <ThumbnailPreview imageUrl={formData.imageUrl} className="modal-preview video-form-preview" />
       </div>
 
-      <div className="tag-section">
-        <TagEditor
-          selectedTags={Array.isArray(formData.tags) ? formData.tags : []}
-          availableTags={tags}
-          onAdd={addTag}
-          onRemove={removeTag}
-          onCreate={createTag}
-        />
+      <div className="tag-section modal-tags">
+        <div className="modal-tags-fill">
+          <TagEditor
+            selectedTags={Array.isArray(formData.tags) ? formData.tags : []}
+            availableTags={tags}
+            onAdd={addTag}
+            onRemove={removeTag}
+            onCreate={createTag}
+          />
+        </div>
       </div>
     </div>
   );

@@ -1,13 +1,11 @@
 /* ====================================
    EDIT STAR DIALOG
-   Overlay and floating preview come from styles/modal.css. This dialog keeps
+   Overlay and two-column layout come from styles/modal.css. This dialog keeps
    its own header/body/footer treatment, which is genuinely distinct rather
    than duplicated.
    ==================================== */
 
-/* Drives the floating preview's offset in styles/modal.css. */
 .edit-star-overlay {
-  --modal-half-width: 280px;
   background: rgba(15, 23, 42, 0.8);
   animation: esd-fadeIn 0.3s ease;
 }
@@ -18,8 +16,7 @@
 }
 
 .edit-star-dialog {
-  max-width: 560px;
-  background: var(--surface);
+  background: var(--surface-muted);
   border-radius: 20px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   animation: esd-slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -40,22 +37,15 @@
 .edit-star-header {
   background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
   color: white;
-  padding: 25px 30px;
+  padding: 16px 24px;
   position: relative;
   overflow: hidden;
 }
 
 .edit-star-header h2 {
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: 600;
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.edit-star-header h2 i {
-  font-size: 1.3rem;
 }
 
 .edit-star-header .header-decoration {
@@ -70,20 +60,15 @@
 
 /* -- Body ----------------------------- */
 .edit-star-body {
-  padding: 30px;
-  background: var(--surface-muted);
+  padding: 18px 24px;
 }
 
 .edit-star-body .input-group {
-  margin-bottom: 30px;
-}
-
-.edit-star-body .input-group:last-child {
-  margin-bottom: 0;
+  margin-bottom: 14px;
 }
 
 .edit-star-body .input-label {
-  margin-bottom: 10px;
+  margin-bottom: 6px;
   font-weight: 600;
   color: var(--dark-text, #334155);
   font-size: 0.95rem;
@@ -113,9 +98,9 @@
   border-color: var(--border-subtle);
 }
 
-.edit-star-body input {
+.edit-star-details input {
   width: 100%;
-  padding: 14px 16px;
+  padding: 10px 14px;
   border: none;
   background: transparent;
   font-size: 1rem;
@@ -124,12 +109,12 @@
   box-sizing: border-box;
 }
 
-.edit-star-body input::placeholder {
+.edit-star-details input::placeholder {
   color: var(--dark-text-faint, #94a3b8);
   font-style: italic;
 }
 
-.edit-star-body input:disabled {
+.edit-star-details input:disabled {
   color: var(--text-muted);
   background: transparent;
   cursor: not-allowed;
@@ -138,23 +123,48 @@
 .edit-star-body .input-hint {
   font-size: 0.85rem;
   color: var(--text-muted);
-  margin-top: 6px;
+  margin-top: 4px;
   margin-left: 5px;
   font-style: italic;
+}
+
+/* Wide screens: labels beside their inputs, and the preview in line with them. */
+@media (min-width: 860px) {
+  .edit-star-details .input-group {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+  }
+
+  .edit-star-details .input-label {
+    margin-bottom: 0;
+  }
+
+  .edit-star-details .input-hint {
+    grid-column: 2;
+  }
+
+  .edit-star-details .modal-preview {
+    margin-left: 122px;
+  }
+}
+
+.edit-star-dialog > .modal-error {
+  margin: 0 24px 14px;
 }
 
 /* -- Footer --------------------------- */
 .edit-star-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 15px;
-  padding: 20px 30px;
-  background: var(--surface-muted);
+  gap: 12px;
+  padding: 14px 24px;
   border-top: 1px solid var(--border-subtle);
 }
 
 .edit-star-footer .btn {
-  padding: 14px 28px;
+  padding: 10px 24px;
   border-radius: 12px;
   font-weight: 600;
   font-size: 1rem;
@@ -197,31 +207,23 @@
 
 /* -- Mobile ---------------------------- */
 @media (max-width: 600px) {
-  .edit-star-header {
-    padding: 18px 20px;
+  .edit-star-header,
+  .edit-star-body {
+    padding: 14px 18px;
   }
 
   .edit-star-header h2 {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
   }
 
-  .edit-star-body {
-    padding: 20px;
-  }
-
-  .edit-star-body .input-group {
-    margin-bottom: 20px;
-  }
-
+  /* One row, so the buttons leave more of the screen to the form. */
   .edit-star-footer {
-    padding: 16px 20px;
-    flex-direction: column-reverse;
-    gap: 10px;
+    padding: 12px 18px;
   }
 
   .edit-star-footer .btn {
-    width: 100%;
+    flex: 1;
     min-width: 0;
-    padding: 12px 20px;
+    padding: 10px 12px;
   }
 }

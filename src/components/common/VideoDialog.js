@@ -90,11 +90,11 @@ const VideoDialog = ({
 
   return (
     <div className="modal-overlay">
-      <div className="modal-dialog modal-dialog--gold video-dialog">
+      <div className="modal-dialog modal-dialog--gold modal-dialog--wide">
         <h2 className="modal-title">{title}</h2>
 
         {/* Only this part scrolls, so the buttons below are always in view. */}
-        <div className="video-dialog-body">
+        <div className="modal-scroll">
           <VideoFormFields
             formData={formData}
             setFormData={setFormData}
