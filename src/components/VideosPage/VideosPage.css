@@ -761,12 +761,20 @@
    styles/cards.css — they are shared with the category cards. */
 
 /* Duration tag styling */
-.video-duration-tag {
+/* The time, then VPN, at the top left: opposite the edit and delete buttons,
+   and clear of the name below. */
+.card-badges {
   position: absolute;
-  top: 48px;
-  right: 8px;
-  width: 68px; /* 32px + 4px + 32px (two buttons + gap) */
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+}
+
+.video-duration-tag {
   height: 24px;
+  padding: 0 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -775,7 +783,6 @@
   font-size: 15px;
   font-weight: 600;
   border-radius: 6px;
-  z-index: 10;
   opacity: 0;
   transform: translateY(-10px);
   transition: opacity 0.3s ease, transform 0.3s ease;
@@ -790,11 +797,8 @@
 
 /* VPN tag styling */
 .video-vpn-tag {
-  position: absolute;
-  top: 80px; /* 48px (duration top) + 24px (duration height) + 8px (gap) */
-  right: 8px;
-  width: 68px;
   height: 24px;
+  padding: 0 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -803,7 +807,6 @@
   font-size: 12px;
   font-weight: 700;
   border-radius: 6px;
-  z-index: 10;
   opacity: 0;
   transform: translateY(-10px);
   transition: opacity 0.3s ease, transform 0.3s ease;
@@ -1203,4 +1206,50 @@
 .sidebar-star-tag:hover,
 .sidebar-star-tag.is-active {
   border-color: currentColor;
+}
+
+/* Phones and small tablets, where the cards are small: smaller labels, and
+   names stop at two lines, so nothing overlaps. */
+@media (max-width: 768px) {
+  .video-duration-tag,
+  .video-vpn-tag {
+    height: 20px;
+    padding: 0 5px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .video-name-row {
+    margin-bottom: 4px;
+  }
+
+  .video-tags-container {
+    margin: 6px 0;
+    min-height: 32px;
+  }
+
+  .video-tags {
+    padding: 4px 6px;
+  }
+
+  .video-name {
+    font-size: 14px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+/* The narrowest phones: an hour-long time and VPN still fit beside the buttons. */
+@media (max-width: 380px) {
+  .card-badges {
+    gap: 3px;
+  }
+
+  .video-duration-tag,
+  .video-vpn-tag {
+    padding: 0 4px;
+    font-size: 10px;
+  }
 }

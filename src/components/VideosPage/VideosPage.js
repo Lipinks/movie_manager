@@ -515,8 +515,10 @@ const VideoCard = React.memo(({ favorite, selectedTag, onTagClick, onEdit, onDel
       </button>
     </div>
 
-    {favorite.videoDuration && <div className="video-duration-tag">{favorite.videoDuration}</div>}
-    {favorite.isVPN && <div className="video-vpn-tag">VPN</div>}
+    <div className="card-badges">
+      {favorite.videoDuration && <div className="video-duration-tag">{favorite.videoDuration}</div>}
+      {favorite.isVPN && <div className="video-vpn-tag">VPN</div>}
+    </div>
 
     <div className="media-card-image card-image">
       <img

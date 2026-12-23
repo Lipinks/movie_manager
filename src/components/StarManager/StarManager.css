@@ -38,29 +38,18 @@
     background: linear-gradient(135deg, var(--dark-surface-muted, #f8fafc) 0%, var(--dark-surface-strong, #e2e8f0) 100%);
   }
 
+  /* Looks come from .action-btn and .delete-btn (styles/cards.css), shared with
+     the video cards; this only places it and hides it until hover. */
   .delete-star-btn {
     position: absolute;
     top: 8px;
     right: 8px;
-    width: 24px;
-    height: 24px;
-    border: none;
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     opacity: 0;
-    transition: opacity 0.2s;
   }
 
-  .star-frame:hover .delete-star-btn {
+  .star-frame:hover .delete-star-btn,
+  .star-frame:focus-within .delete-star-btn {
     opacity: 1;
-  }
-
-  .delete-star-btn:hover {
-    background: rgb(234, 67, 53);
   }
 
   .image-container {
@@ -116,11 +105,9 @@
     }
   }
 
-  /* Touch devices have no hover: keep the delete button visible and legible. */
+  /* Touch devices have no hover: keep the delete button visible. */
   @media (hover: none) {
     .delete-star-btn {
       opacity: 1;
-      background: rgba(255, 255, 255, 0.85);
-      border-radius: 6px;
     }
   }
