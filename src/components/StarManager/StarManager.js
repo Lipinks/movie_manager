@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AddStarDialog from './AddStarDialog/AddStarDialog';
 import Icon from '../common/Icon';
@@ -6,7 +6,7 @@ import { HeaderPageActions } from '../Header/headerSlot';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
 import { toStarKey, isSameStar } from '../../utils/starName';
-import { shuffle } from '../../utils/arrayUtils';
+import { arrangeStars, getStarOrder, shuffleStarOrder, sortStarOrderByName } from './starOrder';
 import './StarManager.css';
 
 /** Up to two initials, for a star whose photo can't be shown. */
@@ -71,9 +71,6 @@ const StarCard = ({ star, onOpen, onDelete }) => {
   );
 };
 
-const byStarName = (a, b) =>
-  String(a.star?.Name ?? '').localeCompare(String(b.star?.Name ?? ''), undefined, { sensitivity: 'base' });
-
 const StarManager = ({ updateStarDetails, stars }) => {
   const navigate = useNavigate();
   const [showAddStar, setShowAddStar] = useState(false);
@@ -90,14 +87,11 @@ const StarManager = ({ updateStarDetails, stars }) => {
     [stars]
   );
 
-  const alphabetical = useMemo(() => [...keyedStars].sort(byStarName), [keyedStars]);
-
-  // Display order only. `stars` itself is never reordered, so nothing is
+  // Display order only: random when the site opens, then kept for the visit
+  // (see starOrder.js). `stars` itself is never reordered, so nothing is
   // persisted and add/delete/fetch keep working against the real list.
-  const [displayStars, setDisplayStars] = useState(alphabetical);
-  useEffect(() => {
-    setDisplayStars(alphabetical);
-  }, [alphabetical]);
+  const [order, setOrder] = useState(getStarOrder);
+  const displayStars = useMemo(() => arrangeStars(keyedStars, order), [keyedStars, order]);
 
   const openStar = (star) => navigate(`/star/${encodeURIComponent(toStarKey(star.Name))}`);
 
@@ -142,7 +136,7 @@ const StarManager = ({ updateStarDetails, stars }) => {
         <button
           type="button"
           className="header-btn"
-          onClick={() => setDisplayStars((prev) => shuffle(prev))}
+          onClick={() => setOrder(shuffleStarOrder())}
           aria-label="Shuffle stars"
           data-tooltip="Shuffle"
         >
@@ -151,7 +145,7 @@ const StarManager = ({ updateStarDetails, stars }) => {
         <button
           type="button"
           className="header-btn"
-          onClick={() => setDisplayStars(alphabetical)}
+          onClick={() => setOrder(sortStarOrderByName())}
           aria-label="Sort stars alphabetically"
           data-tooltip="Sort A–Z"
         >

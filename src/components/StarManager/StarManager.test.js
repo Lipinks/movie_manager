@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import StarManager from './StarManager';
+import { shuffleStarOrder } from './starOrder';
 import Header from '../Header/Header';
 import { HeaderSlotContext } from '../Header/headerSlot';
 
@@ -61,6 +62,60 @@ describe('star cards', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete Bea Noor' }));
     expect(updateStarDetails).toHaveBeenCalledWith([stars[0]]);
     expect(screen.queryByTestId('location')).toBeNull();
+  });
+});
+
+describe('the order of the stars', () => {
+  // Enough stars that a random order can't realistically come out A–Z.
+  const many = Array.from({ length: 30 }, (_, i) => ({ Name: `Star ${String(i).padStart(2, '0')}`, Image_Link: 'x' }));
+  const names = many.map((star) => star.Name);
+
+  const page = (list) => (
+    <MemoryRouter>
+      <StarManager stars={list} updateStarDetails={() => {}} />
+    </MemoryRouter>
+  );
+  const shown = (container) => [...container.querySelectorAll('.star-info h3')].map((h3) => h3.textContent);
+
+  beforeEach(() => {
+    shuffleStarOrder(); // what opening the site afresh does
+  });
+
+  it('is random when the site opens, with every star shown once', () => {
+    const { container } = render(page(many));
+    expect(shown(container)).not.toEqual(names);
+    expect([...shown(container)].sort()).toEqual(names);
+  });
+
+  it('stays the same when coming back to the page', () => {
+    const first = render(page(many));
+    const before = shown(first.container);
+    first.unmount();
+
+    expect(shown(render(page(many)).container)).toEqual(before);
+  });
+
+  it('leaves the other cards in place when stars are edited, added or deleted', () => {
+    const { container, rerender } = render(page(many));
+    const before = shown(container);
+
+    const edited = many.map((star) => (star.Name === 'Star 05' ? { ...star, Image_Link: 'new' } : star));
+    rerender(page(edited));
+    expect(shown(container)).toEqual(before);
+
+    rerender(page([{ Name: 'Brand New', Image_Link: 'x' }, ...edited.filter((star) => star.Name !== 'Star 07')]));
+    expect(shown(container)).toContain('Brand New');
+    expect(shown(container).filter((name) => name !== 'Brand New')).toEqual(before.filter((name) => name !== 'Star 07'));
+  });
+
+  it('can be sorted A–Z and shuffled again', () => {
+    const { container } = render(page(many));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort stars alphabetically' }));
+    expect(shown(container)).toEqual(names);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Shuffle stars' }));
+    expect(shown(container)).not.toEqual(names);
   });
 });
 

@@ -78,10 +78,11 @@ describe('clicking a video card', () => {
     ['the space around the tags', '.video-tags-container'],
   ])('opens the video from %s', (_, selector) => {
     const { container } = renderPage();
+    const number = firstCard(container).querySelector('.video-name').textContent.replace('Video ', '');
 
     fireEvent.click(firstCard(container).querySelector(selector));
 
-    expect(open).toHaveBeenCalledWith('https://example.test/watch/1', '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledWith(`https://example.test/watch/${number}`, '_blank', 'noopener,noreferrer');
   });
 
   it('follows the star link instead of opening the video', () => {
@@ -102,6 +103,61 @@ describe('clicking a video card', () => {
     fireEvent.click(firstCard(container).querySelector('.edit-btn svg'));
     expect(open).not.toHaveBeenCalled();
     expect(screen.getByRole('heading', { name: 'Edit Video' })).toBeInTheDocument();
+  });
+});
+
+describe('the order of the videos', () => {
+  const inOrder = Array.from({ length: 50 }, (_, i) => `Video ${i + 1}`);
+  const shown = (container) => [...container.querySelectorAll('.video-name')].map((el) => el.textContent);
+  const pickSort = (container, label) => {
+    fireEvent.click(container.querySelectorAll('.dropdown-trigger')[1]);
+    fireEvent.click(screen.getByText(label, { selector: '.dropdown-option' }));
+  };
+
+  it('is random on the Videos page, and the same when coming back to it', () => {
+    const first = renderPage();
+    const before = shown(first.container);
+    expect(before).not.toEqual(inOrder);
+    first.unmount();
+
+    expect(shown(renderPage().container)).toEqual(before);
+  });
+
+  it('keeps the other videos in place when one is deleted', () => {
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    const { container } = renderPage();
+    const before = shown(container);
+
+    fireEvent.click(container.querySelector('.video-card .delete-btn'));
+
+    expect(shown(container).slice(0, 49)).toEqual(before.slice(1));
+  });
+
+  it('changes with Shuffle, which also takes over from a date sort', () => {
+    const { container } = renderPage();
+    const before = shown(container);
+    fireEvent.click(screen.getByRole('button', { name: /Shuffle/ }));
+    const reshuffled = shown(container);
+    expect(reshuffled).not.toEqual(before);
+
+    // These videos have no dates, so a date sort leaves them as added.
+    pickSort(container, 'Creation Time');
+    expect(shown(container)).toEqual(inOrder);
+
+    fireEvent.click(screen.getByRole('button', { name: /Shuffle/ }));
+    expect(shown(container)).not.toEqual(inOrder);
+  });
+
+  it("stays as added on a star's own page, until Shuffle is pressed", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <VideosPage starName="Test Star" />
+      </MemoryRouter>
+    );
+    expect(shown(container)).toEqual(inOrder);
+
+    fireEvent.click(screen.getByRole('button', { name: /Shuffle/ }));
+    expect(shown(container)).not.toEqual(inOrder);
   });
 });
 
@@ -133,7 +189,7 @@ it('starts again from the first 50 when the category filter changes', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Show more (70 left)' }));
   expect(cardCount(container)).toBe(100);
 
-  // Clicking the first card's tag chip filters to its category: 60 "even" videos.
+  // Clicking the first card's tag chip filters to its category: 60 videos, even or odd.
   fireEvent.click(container.querySelector('.video-tag'));
 
   expect(cardCount(container)).toBe(50);
