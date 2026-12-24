@@ -37,7 +37,8 @@ export const MIN_QUERY_LENGTH = 3;
 export const isLongEnough = (query) => normalize(query).replace(/\s+/g, '').length >= MIN_QUERY_LENGTH;
 
 /** Searchable text of a video: its name, its star and its categories. */
-const videoText = (video) => normalize([video.name, video.starName, ...(video.tags || [])].join(' '));
+const videoText = (video) =>
+  normalize([video.name, video.starName, ...favoritesService.categoriesOf(video)].join(' '));
 
 /**
  * True when a video matches every word of `query`, in any of its fields.
@@ -100,10 +101,8 @@ export const buildIndex = () => {
   const videoCountByTag = new Map();
   videos.forEach((video) => {
     videoCountByStar.set(video.starName, (videoCountByStar.get(video.starName) || 0) + 1);
-    (video.tags || []).forEach((tag) => videoCountByTag.set(tag, (videoCountByTag.get(tag) || 0) + 1));
+    favoritesService.categoriesOf(video).forEach((tag) => videoCountByTag.set(tag, (videoCountByTag.get(tag) || 0) + 1));
   });
-
-  const tagNames = new Set([...tagService.getTags(), ...videoCountByTag.keys()]);
 
   return {
     stars: stars.map((star, i) =>
@@ -114,14 +113,14 @@ export const buildIndex = () => {
       })
     ),
     videos: videos.map((video) =>
-      entry(`video-${video.starName}-${video.id}`, video.name, [video.starName, ...(video.tags || [])], {
+      entry(`video-${video.starName}-${video.id}`, video.name, [video.starName, ...favoritesService.categoriesOf(video)], {
         imageUrl: video.imageUrl,
         url: video.url,
         starName: nameOfStar(video.starName),
-        tags: video.tags || [],
+        tags: favoritesService.categoriesOf(video),
       })
     ),
-    categories: [...tagNames].map((tag) =>
+    categories: tagService.getCategoryNames().map((tag) =>
       entry(`category-${tag}`, tag, [], { videoCount: videoCountByTag.get(tag) || 0 })
     ),
     updates: updatesService.getSites().map((site) =>

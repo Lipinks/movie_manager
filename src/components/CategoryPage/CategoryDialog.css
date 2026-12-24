@@ -12,6 +12,11 @@
   font-weight: 600;
 }
 
+.category-stars-hint {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
 .category-cover-hint {
   display: flex;
   flex-wrap: wrap;

@@ -85,12 +85,15 @@ describe('Add Star', () => {
     // Typing "drama" when "Drama" exists picks "Drama" rather than adding a twin.
     create('drama');
     create('Dancer');
+    create('dancer');
+    // The same goes for a tag that videos have: it is one category.
+    create('comedy');
     fireEvent.click(screen.getByRole('button', { name: 'Save Star' }));
 
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ Name: 'Bea Noor', Tags: ['Travel', 'Drama', 'Dancer'] })
+      expect.objectContaining({ Name: 'Bea Noor', Tags: ['Travel', 'Drama', 'Dancer', 'Comedy'] })
     );
-    // None of it became a video tag.
+    // None of it was added to the video tags.
     expect(storage.getItem(storage.KEYS.TAGS)).toEqual(['Comedy']);
   });
 });

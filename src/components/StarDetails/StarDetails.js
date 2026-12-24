@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import EmptyState from '../common/EmptyState';
 import EditStarDialog from './EditStarDialog/EditStarDialog';
 import StarLinks from './StarLinks/StarLinks';
 import VideosPage from '../VideosPage/VideosPage';
+import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
 import { isSameStar } from '../../utils/starName';
 
@@ -18,6 +19,7 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
 
   const starIndex = stars.findIndex((s) => isSameStar(s.Name, starName));
   const star = starIndex !== -1 ? stars[starIndex] : null;
+  const starTags = useMemo(() => starsService.getTags(star), [star]);
 
   const saveStar = (updatedStar) => {
     const updatedStars = [...stars];
@@ -28,6 +30,11 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
 
   const handleEditSave = (updatedStar) => {
     saveStar(updatedStar);
+    // The star's tags already file all of its videos, so the videos needn't
+    // repeat them. Tags the star no longer has are included, so that a repeat
+    // from an earlier version of the app doesn't turn up on the videos now.
+    // This comes last: if the star can't be saved, the videos keep their tags.
+    favoritesService.removeTagsFromVideosOf(star.Name, [...starTags, ...starsService.getTags(updatedStar)]);
     setShowEditStar(false);
   };
 
@@ -47,7 +54,7 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
         starName={star.Name}
         starImage={star.Image_Link}
         starDataBase={star.Data_Base}
-        starTags={starsService.getTags(star)}
+        starTags={starTags}
         onEditStar={() => setShowEditStar(true)}
         // The key clears a half-typed address when another star is opened.
         sidebarExtra={<StarLinks key={star.Name} star={star} onChange={saveStar} />}

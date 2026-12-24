@@ -70,7 +70,7 @@ const VideosPage = ({
   starName = '',
   starImage,
   starDataBase,
-  starTags = [], // about the star; the videos have tags of their own
+  starTags, // the star's own; a new list whenever the star was edited
   onEditStar,
   sidebarExtra = null, // shown in the sidebar, under the controls
 }) => {
@@ -81,16 +81,18 @@ const VideosPage = ({
   const reload = useCallback(() => setVersion((n) => n + 1), []);
   useRemoteRefresh(reload);
 
-  const { videos, availableTags, roster } = useMemo(
+  const { videos, videoTags, categories, roster } = useMemo(
     () => ({
       videos: isMainVideosTab ? favoritesService.listAll() : favoritesService.listForStar(starName),
-      availableTags: tagService.getTags(),
+      videoTags: tagService.getTags(),
+      categories: tagService.getCategoryNames(),
       // Every star, so those without videos are in the sidebar and the star
       // pickers too.
       roster: starsService.getStars(),
     }),
+    // Editing the star changes what these videos are filed under.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isMainVideosTab, starName, version]
+    [isMainVideosTab, starName, starTags, version]
   );
 
   // What is shown lives in the URL (?tag=…&sort=…). So the sidebar, the tags
@@ -170,8 +172,8 @@ const VideosPage = ({
   }, [starNames, starSearch]);
 
   const filterOptions = useMemo(
-    () => [{ value: '', label: 'All Categories' }, ...availableTags.map((tag) => ({ value: tag, label: tag }))],
-    [availableTags]
+    () => [{ value: '', label: 'All Categories' }, ...categories.map((name) => ({ value: name, label: name }))],
+    [categories]
   );
 
   const starSelectOptions = useMemo(
@@ -186,7 +188,7 @@ const VideosPage = ({
       result = result.filter((favorite) => favorite.starName === selectedStar);
     }
     if (selectedTag) {
-      result = result.filter((favorite) => favorite.tags?.includes(selectedTag));
+      result = result.filter((favorite) => favoritesService.isInCategory(favorite, selectedTag));
     }
     if (textQuery) {
       result = result.filter((favorite) => videoMatches(favorite, textQuery));
@@ -225,9 +227,10 @@ const VideosPage = ({
    * Mutations
    * ---------------------------------------------------------------- */
 
-  const handleCreateTag = (tag) => {
-    tagService.addTag(tag);
+  const handleCreateTag = (typed) => {
+    const tag = tagService.addTag(typed);
     reload();
+    return tag;
   };
 
   const handleAddVideo = (video) => {
@@ -307,7 +310,7 @@ const VideosPage = ({
           <h1>{starName}</h1>
           <CopyButton text={starName} label="star name" />
         </div>
-        {starTags.length > 0 && (
+        {starTags?.length > 0 && (
           <ul className="star-profile-tags" aria-label={`${starName}'s tags`}>
             {starTags.map((tag) => <li key={tag}>{tag}</li>)}
           </ul>
@@ -466,7 +469,7 @@ const VideosPage = ({
         <VideoDialog
           title="Add New Video"
           saveLabel="Save"
-          tags={availableTags}
+          tags={videoTags}
           onCreateTag={handleCreateTag}
           onSave={handleAddVideo}
           onCancel={() => setShowAddVideo(false)}
@@ -480,7 +483,7 @@ const VideosPage = ({
           title="Edit Video"
           saveLabel="Save Changes"
           initialValue={editingVideo}
-          tags={availableTags}
+          tags={videoTags}
           onCreateTag={handleCreateTag}
           onSave={handleUpdateVideo}
           onCancel={() => setEditingVideo(null)}
