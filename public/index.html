@@ -2,13 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#fffdf8" />
     <title>Heaven's Door</title>
     <script>
       // Apply a saved dark theme before anything paints, so the page never
       // flashes light first (see src/services/themeService.js).
       try {
-        if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+          document.querySelector('meta[name="theme-color"]').content = '#131315';
+        }
       } catch (e) {}
     </script>
     <link rel="icon" type="image/webp" href="%PUBLIC_URL%/favicon.webp" />
@@ -18,12 +22,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://www.googleapis.com" />
 
-    <!-- Every web font the app uses, in one request and only at the weights
-         used. Browsers download a font file only when text on screen needs it,
-         so the login-page fonts cost nothing once signed in. -->
+    <!-- Two fonts: Inter for everything (one file covers every weight), and
+         Playfair Display for the brand names only, cut down to just their
+         letters by "text=". They load without holding back the first paint;
+         until then text shows in a system font of the same width (see
+         'Inter Fallback' in src/styles/theme.css). -->
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Inter:wght@400&family=Montserrat:wght@400&family=Playfair+Display:wght@700&display=swap"
+      rel="preload"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap"
+    />
+    <link
+      rel="preload"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap&text=BigAndHeav%27%E2%80%99sDor%20Wlcmt"
     />
   </head>
   <body>

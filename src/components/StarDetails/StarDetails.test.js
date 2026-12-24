@@ -40,8 +40,8 @@ it("adds and removes a star's tags on all of that star's videos", () => {
   fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
   expect(screen.getByText(/all 2 of Amara Dawn's videos/)).toBeInTheDocument();
 
-  fireEvent.click(screen.getByText('Travel', { selector: '.tag-editor-tag.available' }));
-  fireEvent.click(screen.getByText('Drama', { selector: '.tag-editor-tag.selected' }));
+  fireEvent.click(screen.getByText('Travel', { selector: '.available .chip-text' }));
+  fireEvent.click(screen.getByText('Drama', { selector: '.selected .chip-text' }));
   fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
 
   // Saved: Travel added everywhere, Drama removed, other tags kept.

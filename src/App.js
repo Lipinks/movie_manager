@@ -1,22 +1,17 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback, useMemo } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import * as authService from './services/authService';
 import * as autoSyncService from './services/autoSyncService';
 import * as starsService from './services/starsService';
 import * as storage from './utils/storage';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import Feedback, { askToConfirm, notify } from './components/common/feedback';
+import ScrollKeeper from './components/common/ScrollKeeper';
 import LoginPage from './components/LoginPage/LoginPage';
 import LoadingPage from './components/LoadingPage/LoadingPage';
 import Header from './components/Header/Header';
 import { HeaderSlotContext } from './components/Header/headerSlot';
 import StarManager from './components/StarManager/StarManager';
-import StarDetails from './components/StarDetails/StarDetails';
-import VideosPage from './components/VideosPage/VideosPage';
-import CategoryPage from './components/CategoryPage/CategoryPage';
-import UpdatesPage from './components/UpdatesPage/UpdatesPage';
-import YoutubePage from './components/youtube/youtube';
-import Gallery from './components/gallery/gallery';
-import './App.css';
 
 const GOOGLE_CLIENT_ID =
   process.env.REACT_APP_GOOGLE_CLIENT_ID ||
@@ -25,6 +20,30 @@ const GOOGLE_CLIENT_ID =
 // The GIS script itself is loaded once by index.html; this only records which
 // OAuth client the token requests should use.
 authService.configure(GOOGLE_CLIENT_ID);
+
+/**
+ * Every page but Home is a separate file, so the first screen has less to
+ * download and run. They are fetched once the app is idle (see `preloadPages`),
+ * so opening one doesn't wait. A star's page is the videos page plus a little,
+ * so those two share a file.
+ */
+const loadPage = {
+  star: () => import(/* webpackChunkName: "videos" */ './components/StarDetails/StarDetails'),
+  videos: () => import(/* webpackChunkName: "videos" */ './components/VideosPage/VideosPage'),
+  category: () => import(/* webpackChunkName: "category" */ './components/CategoryPage/CategoryPage'),
+  updates: () => import(/* webpackChunkName: "updates" */ './components/UpdatesPage/UpdatesPage'),
+  youtube: () => import(/* webpackChunkName: "youtube" */ './components/youtube/youtube'),
+  gallery: () => import(/* webpackChunkName: "gallery" */ './components/gallery/gallery'),
+};
+const StarDetails = lazy(loadPage.star);
+const VideosPage = lazy(loadPage.videos);
+const CategoryPage = lazy(loadPage.category);
+const UpdatesPage = lazy(loadPage.updates);
+const YoutubePage = lazy(loadPage.youtube);
+const Gallery = lazy(loadPage.gallery);
+
+/** One that fails here is asked for again when the page is opened. */
+const preloadPages = () => Object.values(loadPage).forEach((load) => load().catch(() => {}));
 
 /** Turn any thrown value into something worth showing a user. */
 const describeError = (error, fallback) => {
@@ -36,20 +55,15 @@ const describeError = (error, fallback) => {
   return error?.message ? `${fallback}: ${error.message}` : fallback;
 };
 
-// Component to scroll to top on route change
-const ScrollToTop = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
-
-  return null;
-};
+/** Shows a page's crash in its place, until another page is opened. */
+const PageErrorBoundary = ({ children }) => (
+  <ErrorBoundary resetKey={useLocation().pathname}>{children}</ErrorBoundary>
+);
 
 const App = () => {
   const [accessToken, setAccessToken] = useState(() => authService.getAccessToken());
-  const [isLoading, setIsLoading] = useState(false);
+  /** What a Fetch or Sync from the menu is doing, while it runs. */
+  const [busy, setBusy] = useState(null);
   const [stars, setStars] = useState(() => starsService.getStars());
   // Where pages put their own header buttons (see headerSlot.js).
   const [headerSlot, setHeaderSlot] = useState(null);
@@ -87,13 +101,24 @@ const App = () => {
     };
   }, [isSignedIn]);
 
+  useEffect(() => {
+    if (!isSignedIn) return undefined;
+    // Safari has no requestIdleCallback.
+    if (!window.requestIdleCallback) {
+      const timer = setTimeout(preloadPages, 1500);
+      return () => clearTimeout(timer);
+    }
+    const id = window.requestIdleCallback(preloadPages, { timeout: 4000 });
+    return () => window.cancelIdleCallback(id);
+  }, [isSignedIn]);
+
   const handleSignIn = useCallback(async () => {
     try {
       await authService.signIn();
     } catch (error) {
       // A user who simply closes the Google popup does not need an alert.
       if (error?.code !== 'popup_closed') {
-        alert(describeError(error, 'Sign-in failed'));
+        notify(describeError(error, 'Sign-in failed'), 'error');
       }
     }
   }, []);
@@ -104,11 +129,14 @@ const App = () => {
       try {
         await autoSyncService.syncNow();
       } catch {
-        const signOutAnyway = window.confirm(
-          "Some changes couldn't be uploaded to Drive yet. Sign out anyway? " +
-            "They stay in this browser and upload the next time you sign in here."
-        );
-        if (!signOutAnyway) return;
+        askToConfirm({
+          title: 'Sign out anyway?',
+          message:
+            "Some changes couldn't be uploaded to Drive yet. They stay in this browser and upload the next time you sign in here.",
+          confirmLabel: 'Sign out',
+          onConfirm: authService.signOut,
+        });
+        return;
       }
     }
     authService.signOut();
@@ -119,54 +147,65 @@ const App = () => {
     setStars(starsService.saveStars(newStars));
   }, []);
 
+  // Pages follow what is fetched by themselves (see hooks/useRemoteRefresh.js),
+  // so the one that is open stays as it is under the "Fetching" cover.
   const handleFetchData = useCallback(async () => {
-    setIsLoading(true);
+    setBusy('Fetching from Drive…');
     try {
       const fetchedStars = await autoSyncService.fetchNow();
       if (fetchedStars) setStars(fetchedStars);
+      notify('Fetched from Drive.');
     } catch (error) {
       console.error('Error fetching data from Drive:', error);
-      alert(describeError(error, 'Failed to fetch data from Drive'));
+      notify(describeError(error, 'Failed to fetch data from Drive'), 'error');
     } finally {
-      setIsLoading(false);
+      setBusy(null);
     }
   }, []);
 
-  const handleSync = useCallback(async () => {
-    const isConfirmed = window.confirm(
-      'Are you sure you want to sync current data to Drive? This will overwrite the existing data on Drive.'
-    );
-    if (!isConfirmed) return;
-
-    setIsLoading(true);
-    try {
-      await autoSyncService.syncNow();
-    } catch (error) {
-      console.error('Error syncing to Drive:', error);
-      alert(describeError(error, 'Failed to sync with Drive'));
-    } finally {
-      setIsLoading(false);
-    }
+  const handleSync = useCallback(() => {
+    askToConfirm({
+      title: 'Sync to Drive?',
+      message: "This browser's data will replace the copy on Google Drive.",
+      confirmLabel: 'Sync to Drive',
+      tone: 'primary',
+      onConfirm: async () => {
+        setBusy('Syncing to Drive…');
+        try {
+          await autoSyncService.syncNow();
+          notify('Synced to Drive.');
+        } catch (error) {
+          console.error('Error syncing to Drive:', error);
+          notify(describeError(error, 'Failed to sync with Drive'), 'error');
+        } finally {
+          setBusy(null);
+        }
+      },
+    });
   }, []);
 
   if (!accessToken) {
-    return <LoginPage handleAuth={handleSignIn} />;
+    return (
+      <>
+        <LoginPage handleAuth={handleSignIn} />
+        <Feedback />
+      </>
+    );
   }
 
   return (
     <HashRouter>
       <HeaderSlotContext.Provider value={headerSlotValue}>
-        <ScrollToTop />
-        <div>
+        <ScrollKeeper />
+        {/* Nothing can be changed while all the data is being replaced. */}
+        <div inert={Boolean(busy)}>
           <Header
             onSignOut={handleSignOut}
             onSync={handleSync}
             onFetchData={handleFetchData}
           />
-          <ErrorBoundary>
-            {isLoading ? (
-              <LoadingPage />
-            ) : (
+          <PageErrorBoundary>
+            <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
               <Routes>
                 <Route
                   path="/"
@@ -187,10 +226,12 @@ const App = () => {
                 <Route path="/youtube" element={<YoutubePage />} />
                 <Route path="/gallery" element={<Gallery />} />
               </Routes>
-            )}
-          </ErrorBoundary>
+            </Suspense>
+          </PageErrorBoundary>
         </div>
+        {busy && <LoadingPage message={busy} />}
       </HeaderSlotContext.Provider>
+      <Feedback />
     </HashRouter>
   );
 };

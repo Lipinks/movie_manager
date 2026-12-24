@@ -1,6 +1,10 @@
 import { useState, useMemo, useEffect, useRef, useDeferredValue, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import Icon from '../common/Icon';
+import MediaImage from '../common/MediaImage';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useScrollLock } from '../../hooks/useScrollLock';
 import { buildIndex, search, isLongEnough, MIN_QUERY_LENGTH } from '../../services/searchService';
 import { getFaviconUrl } from '../../utils/url';
 import { viewerUrl } from '../../utils/driveImage';
@@ -13,69 +17,59 @@ const EXPANDED_LIMIT = 100;
 
 const openInNewTab = (url) => window.open(url, '_blank', 'noopener,noreferrer');
 
-const ResultRow = ({ row }) => {
-  const { group, item } = row;
-  if (group === 'stars') {
-    return (
-      <>
-        <img className="search-thumb search-thumb--round" src={item.imageUrl} alt="" loading="lazy" />
-        <span className="search-row-text">
-          <span className="search-row-title">{item.title}</span>
-          <span className="search-row-sub">{item.videoCount} video{item.videoCount === 1 ? '' : 's'}</span>
-        </span>
-      </>
-    );
+const countVideos = (count) => `${count} video${count === 1 ? '' : 's'}`;
+
+/** What stands beside a result's name: its picture (or an icon), and a line about it. */
+const describe = (group, item) => {
+  switch (group) {
+    case 'stars':
+      return { shape: 'is-round', image: item.imageUrl, detail: countVideos(item.videoCount) };
+    case 'videos':
+      return { image: item.imageUrl, detail: [item.starName, item.tags.join(', ')].filter(Boolean).join(' · ') };
+    case 'categories':
+      return { shape: 'is-icon', icon: 'tag', detail: countVideos(item.videoCount) };
+    case 'updates':
+      return {
+        shape: 'is-icon',
+        image: getFaviconUrl(item.url, 32),
+        icon: 'globe',
+        detail: item.hostname + (item.isVPN ? ' · VPN required' : ''),
+      };
+    default:
+      return { image: item.image.thumbnailLink, icon: 'image', detail: item.folderName };
   }
-  if (group === 'videos') {
-    return (
-      <>
-        <img className="search-thumb" src={item.imageUrl} alt="" loading="lazy" />
-        <span className="search-row-text">
-          <span className="search-row-title">{item.title}</span>
-          <span className="search-row-sub">{[item.starName, item.tags.join(', ')].filter(Boolean).join(' · ')}</span>
-        </span>
-      </>
-    );
-  }
-  if (group === 'categories') {
-    return (
-      <>
-        <span className="search-thumb search-thumb--icon" aria-hidden="true">🗂️</span>
-        <span className="search-row-text">
-          <span className="search-row-title">{item.title}</span>
-          <span className="search-row-sub">{item.videoCount} video{item.videoCount === 1 ? '' : 's'}</span>
-        </span>
-      </>
-    );
-  }
-  if (group === 'updates') {
-    return (
-      <>
-        <img className="search-thumb search-thumb--icon" src={getFaviconUrl(item.url, 32)} alt="" loading="lazy" />
-        <span className="search-row-text">
-          <span className="search-row-title">{item.title}</span>
-          <span className="search-row-sub">{item.hostname}{item.isVPN ? ' · VPN required' : ''}</span>
-        </span>
-      </>
-    );
-  }
+};
+
+const ResultRow = ({ group, item }) => {
+  const { shape = '', image, icon, detail } = describe(group, item);
   return (
     <>
-      <img className="search-thumb" src={item.image.thumbnailLink} alt="" loading="lazy" />
+      <span className={`search-thumb ${shape}`.trim()}>
+        <MediaImage src={image} fallback={icon ? <Icon name={icon} size={18} /> : item.title.charAt(0)} />
+      </span>
       <span className="search-row-text">
         <span className="search-row-title">{item.title}</span>
-        <span className="search-row-sub">{item.folderName}</span>
+        <span className="search-row-detail">{detail}</span>
       </span>
     </>
   );
 };
 
 /**
- * Search everything, from one box. Opened from the 🔍 header button or with
- * Ctrl/⌘+K or "/". Arrow keys move, Enter opens, Esc closes.
+ * Search everything, from one box. Opened from the header's search button or
+ * with Ctrl/⌘+K or "/". Arrow keys move, Enter opens, Esc closes.
  */
 const SearchPanel = ({ onClose }) => {
   const navigate = useNavigate();
+
+  // Closed without picking anything: the keyboard goes back to where it was.
+  const [opener] = useState(() => document.activeElement);
+  const close = () => {
+    onClose();
+    opener?.focus?.({ preventScroll: true });
+  };
+  useEscapeKey(close);
+  useScrollLock();
   // A fresh snapshot per opening, so recent edits and synced changes show.
   const index = useMemo(() => buildIndex(), []);
   const [query, setQuery] = useState('');
@@ -146,10 +140,6 @@ const SearchPanel = ({ onClose }) => {
     } else if (event.key === 'Enter') {
       event.preventDefault();
       choose(rows[active]);
-    } else if (event.key === 'Escape') {
-      // Don't also close something underneath, like the Gallery viewer.
-      event.stopPropagation();
-      onClose();
     } else if (event.key === 'Tab') {
       // The input is the only focusable part; keep focus inside the panel.
       event.preventDefault();
@@ -159,16 +149,25 @@ const SearchPanel = ({ onClose }) => {
   const activeId = rows[active] ? `search-option-${rows[active].id}` : undefined;
   let rowIndex = -1;
 
+  const hint = !deferredQuery.trim()
+    ? `Type at least ${MIN_QUERY_LENGTH} letters to search stars, videos, categories and Updates sites. ` +
+      'Gallery photos are searched in the folders you’ve opened this visit.'
+    : !isLongEnough(deferredQuery)
+    ? `Keep typing: search starts at ${MIN_QUERY_LENGTH} letters.`
+    : groups.length === 0
+    ? `Nothing matches “${deferredQuery.trim()}”.`
+    : null;
+
   return createPortal(
     <div
-      className="search-overlay"
+      className="modal-overlay search-overlay"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) close();
       }}
     >
-      <div className="search-panel" role="dialog" aria-modal="true" aria-label="Search">
-        <div className="search-input-row">
-          <span className="search-input-icon" aria-hidden="true">🔍</span>
+      <div className="modal-dialog search-panel" role="dialog" aria-modal="true" aria-label="Search">
+        <div className="search-bar">
+          <Icon name="search" size={20} />
           <input
             className="search-input"
             type="text"
@@ -183,31 +182,22 @@ const SearchPanel = ({ onClose }) => {
             aria-activedescendant={activeId}
             autoComplete="off"
             spellCheck="false"
+            enterKeyHint="go"
             autoFocus
           />
-          <button type="button" className="search-close" onClick={onClose} aria-label="Close search">
-            Esc
+          <button type="button" className="icon-btn" onClick={close} aria-label="Close search" title="Close (Esc)">
+            <Icon name="x" size={18} />
           </button>
         </div>
 
         <div className="search-results" id="search-results" role="listbox" aria-label="Results" ref={listRef}>
-          {!deferredQuery.trim() && (
-            <p className="search-empty">
-              Type at least {MIN_QUERY_LENGTH} letters to search stars, videos, categories and Updates sites.
-              Gallery photos are searched in the folders you’ve opened this visit.
-            </p>
-          )}
-          {deferredQuery.trim() && !isLongEnough(deferredQuery) && (
-            <p className="search-empty">Keep typing: search starts at {MIN_QUERY_LENGTH} letters.</p>
-          )}
-          {isLongEnough(deferredQuery) && groups.length === 0 && (
-            <p className="search-empty">Nothing matches “{deferredQuery.trim()}”.</p>
-          )}
+          {hint && <p className="search-hint">{hint}</p>}
 
           {groups.map((group) => (
             <div className="search-group" key={group.key} role="group" aria-label={group.label}>
               <div className="search-group-label" aria-hidden="true">
-                {group.label} <span className="search-group-count">{group.total}</span>
+                {group.label}
+                <span>{group.total.toLocaleString()}</span>
               </div>
               {rows
                 .filter((row) => row.group === group.key)
@@ -221,13 +211,18 @@ const SearchPanel = ({ onClose }) => {
                       id={`search-option-${row.id}`}
                       role="option"
                       aria-selected={isActive}
-                      className={`search-row ${row.kind ? 'search-row--more' : ''} ${isActive ? 'is-active' : ''}`}
+                      className={`search-row ${row.kind ? 'search-row--more' : ''}`.trim()}
                       onMouseMove={() => !isActive && setActive(index)}
                       onClick={() => choose(row)}
                     >
-                      {row.kind === 'see-all' && <>See all {row.total.toLocaleString()} videos →</>}
+                      {!row.kind && <ResultRow group={row.group} item={row.item} />}
                       {row.kind === 'expand' && <>Show all {row.total.toLocaleString()}</>}
-                      {!row.kind && <ResultRow row={row} />}
+                      {row.kind === 'see-all' && (
+                        <>
+                          See all {row.total.toLocaleString()} videos
+                          <Icon name="arrow-right" size={15} />
+                        </>
+                      )}
                     </div>
                   );
                 })}
@@ -235,7 +230,7 @@ const SearchPanel = ({ onClose }) => {
           ))}
         </div>
 
-        <div className="search-footer" aria-hidden="true">
+        <div className="search-keys" aria-hidden="true">
           <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
           <span><kbd>Enter</kbd> open</span>
           <span><kbd>Esc</kbd> close</span>

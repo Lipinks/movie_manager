@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from './Icon';
 import './TagEditor.css';
 
 /**
@@ -12,8 +13,9 @@ import './TagEditor.css';
  * @param {(tag:string)=>void} onAdd     add an existing tag to the selection
  * @param {(tag:string)=>void} onRemove  remove a tag from the selection
  * @param {(tag:string)=>void} onCreate  create a new tag (and select it)
+ * @param {string} [hint]           what picking tags here does
  */
-const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onCreate }) => {
+const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onCreate, hint }) => {
   const [newTag, setNewTag] = useState('');
 
   const createTag = () => {
@@ -34,51 +36,56 @@ const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onC
 
   return (
     <div className="tag-editor">
-      <div className="tag-editor-label">Selected Tags</div>
+      <div className="field-label">Selected Tags</div>
       <div className="tag-editor-selected">
-        {selectedTags.length === 0 && <span className="tag-editor-empty">None selected</span>}
+        {selectedTags.length === 0 && <span className="field-hint">None selected</span>}
         {selectedTags.map((tag) => (
-          <span
+          <button
             key={tag}
-            className="tag-editor-tag selected"
+            type="button"
+            className="chip is-active tag-editor-tag selected"
             onClick={() => onRemove?.(tag)}
-            title="Click to remove"
+            title={`Remove ${tag}`}
           >
-            {tag}
-            <span className="tag-editor-icon">×</span>
-          </span>
+            <span className="chip-text">{tag}</span>
+            <Icon name="x" size={13} strokeWidth={2.5} />
+          </button>
         ))}
       </div>
 
-      <div className="tag-editor-label">Available Tags</div>
+      <div className="field-label">Available Tags</div>
       <div className="tag-editor-available">
-        {selectable.length === 0 && <span className="tag-editor-empty">No more tags</span>}
+        {selectable.length === 0 && <span className="field-hint">No more tags</span>}
         {selectable.map((tag) => (
-          <span
+          <button
             key={tag}
-            className="tag-editor-tag available"
+            type="button"
+            className="chip tag-editor-tag available"
             onClick={() => onAdd?.(tag)}
-            title="Click to add"
+            title={`Add ${tag}`}
           >
-            {tag}
-            <span className="tag-editor-icon">+</span>
-          </span>
+            <span className="chip-text">{tag}</span>
+            <Icon name="plus" size={13} strokeWidth={2.5} />
+          </button>
         ))}
       </div>
 
       <div className="tag-editor-create">
         <input
           type="text"
-          className="tag-editor-input"
+          className="input"
           placeholder="Create new tag"
+          aria-label="Create new tag"
           value={newTag}
           onChange={(e) => setNewTag(e.target.value)}
           onKeyDown={handleKeyDown}
         />
-        <button type="button" onClick={createTag} className="tag-editor-create-btn">
+        <button type="button" onClick={createTag} className="btn" disabled={!newTag.trim()}>
           Create Tag
         </button>
       </div>
+
+      {hint && <p className="field-hint">{hint}</p>}
     </div>
   );
 };

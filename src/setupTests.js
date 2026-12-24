@@ -9,3 +9,6 @@ import { TextEncoder, TextDecoder } from 'util';
 // react-scripts 5 doesn't provide.
 if (typeof global.TextEncoder === 'undefined') global.TextEncoder = TextEncoder;
 if (typeof global.TextDecoder === 'undefined') global.TextDecoder = TextDecoder;
+
+// jsdom has no layout to scroll; without this it only logs an error.
+window.scrollTo = () => {};

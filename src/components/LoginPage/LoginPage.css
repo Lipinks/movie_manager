@@ -1,51 +1,71 @@
-.home-container {
+/* Nothing to scroll here, so no empty scrollbar (see html in theme.css). */
+html:has(.login) {
+  overflow-y: auto;
+}
+
+.login {
+  display: grid;
+  place-items: center;
   min-height: 100vh;
+  padding: 24px;
+  background: radial-gradient(60% 55% at 50% 38%, var(--accent-soft), transparent) var(--page);
+}
+
+.login-box {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  background: radial-gradient(circle at 50% 30%, #fffbe6 0%, #ffe9b3 100%);
-  animation: fadeIn 1.2s ease;
+  max-width: 440px;
+  text-align: center;
+  animation: dialog-in 0.5s var(--ease);
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(30px);}
-  to { opacity: 1; transform: translateY(0);}
+.login-mark {
+  color: var(--accent);
+  font-size: 34px;
+  line-height: 1;
 }
 
-.home-container h1 {
-  font-family: 'Cinzel Decorative', cursive, serif;
-  font-size: 2.8rem;
-  color: #c5a133ff;
-  margin-bottom: 2rem;
-  letter-spacing: 2px;
-  text-shadow: 0 2px 12px #ffe066, 0 1px 0 #fffbe6;
+.login-title {
+  margin-top: 14px;
+  font-family: var(--font-brand);
+  font-size: clamp(38px, 8vw, 54px);
+  font-weight: 700;
+  line-height: 1.12;
 }
 
-.signin-btn {
-  padding: 0.8em 2.2em;
-  font-size: 1.2rem;
-  font-family: 'Montserrat', sans-serif;
-  background: linear-gradient(90deg, #ffd700 0%, #ffecb3 100%);
-  color: #7c6f27;
-  border: none;
-  border-radius: 32px;
-  box-shadow: 0 4px 18px rgba(191, 161, 74, 0.12);
-  cursor: pointer;
-  transition: background 0.3s, transform 0.2s, box-shadow 0.2s;
-  outline: none;
+.login-title span {
+  display: block;
+  color: var(--text-2);
+  font-size: 0.45em;
+  line-height: 1.6;
 }
 
-.signin-btn:hover, .signin-btn:focus {
-  background: linear-gradient(90deg, #ffecb3 0%, #ffd700 100%);
-  transform: scale(1.07);
-  box-shadow: 0 8px 24px rgba(191, 161, 74, 0.18);
-}
-/* Dark mode: a dark backdrop with the same warm glow behind the title. */
-[data-theme='dark'] .home-container {
-  background: radial-gradient(circle at 50% 30%, #2b2414 0%, #111318 100%);
+.login-text {
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: 15px;
+  text-wrap: balance;
 }
 
-[data-theme='dark'] .home-container h1 {
-  text-shadow: 0 2px 14px rgba(255, 215, 0, 0.35);
+.login-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  margin-top: 30px;
+  padding: 0 24px 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1f1f1f;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+  transition: box-shadow 0.2s ease, transform 0.2s var(--ease);
+}
+
+.login-btn:hover {
+  box-shadow: var(--shadow-3);
+  transform: translateY(-1px);
 }

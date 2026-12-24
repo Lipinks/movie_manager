@@ -10,8 +10,8 @@ Live site: <https://lipinks.github.io/movie_manager>
 ## Features
 
 - **Stars**: a photo grid of stars, in a new random order each time the site
-  opens, that can be reshuffled or sorted alphabetically. Each star has a page with its videos, an optional database
-  link, and an edit dialog.
+  opens, that can be reshuffled or sorted alphabetically. Each star has a page
+  with its videos, an optional database link, and an edit dialog.
 - **Videos**: every video across all stars, in a new random order each time the
   site opens. Filterable by category and star, sortable by creation or modified
   time, and shuffleable.
@@ -96,4 +96,5 @@ is alive; if renewal needs you, the app returns to the login screen.
 - `src/utils/`: the localStorage cache, URL validation, and date and name helpers.
 - `src/components/`: one folder per page, plus `common/` for shared dialogs and
   controls.
-- `src/styles/`: shared theme tokens and modal and card styles.
+- `src/styles/`: the design system. Theme tokens (light and dark), and the page,
+  control, card and pop-up styles every screen is built from.

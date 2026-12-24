@@ -1,10 +1,17 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import './VideosPage.css';
+import SidebarSection from './SidebarSection';
+import VideoCard from './VideoCard';
 import VideoDialog from '../common/VideoDialog';
-import Dropdown from '../common/Dropdown';
-import ShowMore from '../common/ShowMore';
 import CopyButton from '../common/CopyButton';
+import Dropdown from '../common/Dropdown';
+import EmptyState from '../common/EmptyState';
+import Icon from '../common/Icon';
+import MediaImage from '../common/MediaImage';
+import PageHeader from '../common/PageHeader';
+import ShowMore from '../common/ShowMore';
+import { askToConfirm } from '../common/feedback';
 import { usePaged } from '../../hooks/usePaged';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
@@ -18,6 +25,7 @@ import { videoMatches } from '../../services/searchService';
 import { isHttpUrl } from '../../utils/url';
 
 const sortOptions = [
+  { value: '', label: 'None' },
   { value: 'creation', label: 'Creation Time' },
   { value: 'modification', label: 'Modified Time' },
 ];
@@ -48,6 +56,14 @@ const videoKey = (video) => `${video.starName}-${video.id}`;
  */
 let visitRanks = new Map();
 
+/** Something the list is filtered by; clicking it takes the filter away. */
+const FilterChip = ({ children, clearLabel, onClear }) => (
+  <button type="button" className="chip is-active" onClick={onClear} aria-label={clearLabel} title={clearLabel}>
+    <span className="chip-text">{children}</span>
+    <Icon name="x" size={14} strokeWidth={2.5} />
+  </button>
+);
+
 /**
  * Video browser, used both as the standalone /videos page (starName === '')
  * and embedded in a star's page (starName set). All reads and writes go
@@ -64,42 +80,46 @@ const VideosPage = ({
 }) => {
   const isMainVideosTab = starName === '';
 
-  const [videos, setVideos] = useState([]);
-  const [availableTags, setAvailableTags] = useState(() => tagService.getTags());
-  // The full roster, so stars with zero videos still appear in the sidebar
-  // and in the add-video star picker.
-  const [roster, setRoster] = useState(() => starsService.getStars());
+  // Bumped when something stored has changed, so it is read again.
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((n) => n + 1), []);
+  useRemoteRefresh(reload);
 
-  // The active category lives in the URL (?tag=…) so it is one mechanism
-  // shared by the sidebar filter, the tag chips on a card, and the links from
-  // the Category page — and so a filtered view stays shareable and
-  // back-button friendly.
+  const { videos, availableTags, roster } = useMemo(
+    () => ({
+      videos: isMainVideosTab ? favoritesService.listAll() : favoritesService.listForStar(starName),
+      availableTags: tagService.getTags(),
+      // Every star, so those without videos are in the sidebar and the star
+      // pickers too.
+      roster: starsService.getStars(),
+    }),
+    // `dataVersion` is the star page's own `version`: it changes when that page
+    // edits these videos (a star's tags carried over to all of them, say).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isMainVideosTab, starName, version, dataVersion]
+  );
+
+  // What is shown lives in the URL (?tag=…&sort=…). So the sidebar, the tags
+  // on a card and links from other pages all work the same way, and going back
+  // to this page finds it as it was left.
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedTag = searchParams.get('tag') || '';
   // Text from the site-wide search's "See all videos" (?q=…).
   const textQuery = searchParams.get('q') || '';
-
-  const clearTextQuery = useCallback(() => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.delete('q');
-        return next;
-      },
-      { replace: true }
-    );
-  }, [setSearchParams]);
+  const selectedStar = (isMainVideosTab && searchParams.get('star')) || '';
+  const selectedSort = sortOptions.find(({ value }) => value === searchParams.get('sort'))?.value || '';
+  const selectedOrder = searchParams.get('order') === 'old' ? 'old' : 'new';
 
   // Uses the functional form so this callback does not depend on `searchParams`.
   // Depending on it would give the callback a new identity on every URL change,
-  // which defeats React.memo on every card in the grid.
-  const setSelectedTag = useCallback(
-    (tag) => {
+  // which defeats the memo on every card in the grid.
+  const setUrlFilter = useCallback(
+    (name, value) => {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          if (tag) next.set('tag', tag);
-          else next.delete('tag');
+          if (value) next.set(name, value);
+          else next.delete(name);
           return next;
         },
         { replace: true }
@@ -107,6 +127,8 @@ const VideosPage = ({
     },
     [setSearchParams]
   );
+  const setSelectedTag = useCallback((tag) => setUrlFilter('tag', tag), [setUrlFilter]);
+  const setSelectedStar = (star) => setUrlFilter('star', star);
 
   // Set by the Shuffle button, for the page it was pressed on: a star's page
   // lists videos in the order they were added until then, while the Videos
@@ -115,31 +137,10 @@ const VideosPage = ({
   const pageRanks = isMainVideosTab ? visitRanks : null;
   const ranks = shuffled.page === starName ? shuffled.ranks : pageRanks;
 
-  const [selectedSort, setSelectedSort] = useState('');
-  const [selectedOrder, setSelectedOrder] = useState('new');
-  const [selectedStar, setSelectedStar] = useState('');
   const [starSearch, setStarSearch] = useState('');
 
   const [editingVideo, setEditingVideo] = useState(null);
   const [showAddVideo, setShowAddVideo] = useState(false);
-
-  const reload = useCallback(() => {
-    setVideos(isMainVideosTab ? favoritesService.listAll() : favoritesService.listForStar(starName));
-    setAvailableTags(tagService.getTags());
-  }, [isMainVideosTab, starName]);
-
-  // `dataVersion` changes when the star page edits these videos itself
-  // (for example, a star's tags carried over to all of its videos).
-  useEffect(() => {
-    reload();
-  }, [reload, dataVersion]);
-
-  useRemoteRefresh(
-    useCallback(() => {
-      setRoster(starsService.getStars());
-      reload();
-    }, [reload])
-  );
 
   /* ---------------------------------------------------------------- *
    * Derived data
@@ -161,6 +162,13 @@ const VideosPage = ({
     videos.forEach((video) => names.add(video.starName));
     return [...names].sort(byName);
   }, [roster, videos]);
+
+  /** Videos are filed under a lowercased name; this is how the star spells it. */
+  const displayNames = useMemo(
+    () => new Map(roster.map((star) => [toStarKey(star.Name), star.Name])),
+    [roster]
+  );
+  const displayName = (key) => displayNames.get(key) || toDisplayName(key);
 
   const filteredStarNames = useMemo(() => {
     const query = SHOW_STAR_SEARCH ? starSearch.trim().toLowerCase() : '';
@@ -213,23 +221,29 @@ const VideosPage = ({
 
   // Render a page of cards at a time. Changing what is shown starts again
   // from the first page; edits, deletes and shuffles keep the current length.
+  const filters = [selectedStar, selectedTag, textQuery, selectedSort, selectedOrder].join('|');
   const {
     visible: visibleFavorites,
     remaining: hiddenCount,
     showMore,
-  } = usePaged(
-    filteredFavorites,
-    VIDEOS_PER_PAGE,
-    [starName, selectedStar, selectedTag, textQuery, selectedSort, selectedOrder].join('|')
-  );
+  } = usePaged(filteredFavorites, VIDEOS_PER_PAGE, `${starName}|${filters}`);
+
+  // A different list is read from its start, however far down the last one was.
+  const shownFilters = useRef(filters);
+  useEffect(() => {
+    if (shownFilters.current === filters) return;
+    shownFilters.current = filters;
+    window.scrollTo(0, 0);
+  }, [filters]);
 
   /* ---------------------------------------------------------------- *
    * Mutations
    * ---------------------------------------------------------------- */
 
-  const handleCreateTag = useCallback((tag) => {
-    setAvailableTags(tagService.addTag(tag));
-  }, []);
+  const handleCreateTag = (tag) => {
+    tagService.addTag(tag);
+    reload();
+  };
 
   const handleAddVideo = (video) => {
     const { starName: pickedStar, ...fields } = video;
@@ -256,13 +270,16 @@ const VideosPage = ({
   // Stable identities matter here: VideoCard is memoized, and a fresh arrow
   // per card per render made every card re-render on any state change at all.
   const handleDeleteVideo = useCallback(
-    (video) => {
-      if (!window.confirm('Are you sure you want to delete this video? This action cannot be undone.')) {
-        return;
-      }
-      favoritesService.remove(video.starName, video.id);
-      reload();
-    },
+    (video) =>
+      askToConfirm({
+        title: 'Delete this video?',
+        message: `“${video.name}” will be removed. This can't be undone.`,
+        confirmLabel: 'Delete',
+        onConfirm: () => {
+          favoritesService.remove(video.starName, video.id);
+          reload();
+        },
+      }),
     [reload]
   );
 
@@ -270,196 +287,198 @@ const VideosPage = ({
     const fresh = new Map();
     if (isMainVideosTab) visitRanks = fresh;
     setShuffled({ page: starName, ranks: fresh });
-    // A date sort would hide the shuffle, and has no "None" to go back to.
-    setSelectedSort('');
+    // A date sort would hide the shuffle.
+    setUrlFilter('sort', '');
+    window.scrollTo(0, 0);
   };
-
-  const handleEditVideo = useCallback((video) => setEditingVideo(video), []);
-
-  const handleStarSelect = useCallback(
-    (name) => setSelectedStar((prev) => (prev === name ? '' : name)),
-    []
-  );
 
   /* ---------------------------------------------------------------- *
    * Render
    * ---------------------------------------------------------------- */
 
-  const renderFilterControls = () => (
-    <>
-      <div className="sidebar-control-group">
-        <label className="filter-label">Filter by Category:</label>
-        <Dropdown value={selectedTag} options={filterOptions} onSelect={setSelectedTag} />
-      </div>
+  // Every video belongs to a star, so there has to be one to choose.
+  const needsStar = isMainVideosTab && roster.length === 0;
 
-      <div className="sidebar-control-group">
-        <label className="filter-label">Sort by:</label>
-        <Dropdown value={selectedSort} options={sortOptions} onSelect={setSelectedSort} placeholder="None" />
-      </div>
-
-      <div className="sidebar-control-group">
-        <label className="filter-label">Order:</label>
-        <Dropdown value={selectedOrder} options={orderOptions} onSelect={setSelectedOrder} />
-      </div>
-
-      <button
-        className="shuffle-button"
-        onClick={handleShuffle}
-        title="Shuffle videos"
-      >🔀 Shuffle</button>
-    </>
+  const addVideoButton = (
+    <button
+      type="button"
+      className="btn btn--primary sidebar-add"
+      onClick={() => setShowAddVideo(true)}
+      disabled={needsStar}
+      title={needsStar ? 'Add a star first' : undefined}
+    >
+      <Icon name="plus" size={17} strokeWidth={2.4} />
+      Add Video
+    </button>
   );
 
-  return (
-    <div className={`videos-page with-sidebar ${isMainVideosTab ? 'with-header-padding' : ''}`}>
-      <aside className={`videos-left-sidebar ${isMainVideosTab ? '' : 'on-star-page'}`.trim()}>
-        {!isMainVideosTab && starImage && (
-          <div className="sidebar-star-profile">
-            <div className="sidebar-star-image">
-              <img src={starImage} alt={starName} />
-            </div>
-            <div className="sidebar-star-name-row">
-              <h2 className="sidebar-star-name">{starName}</h2>
-              <CopyButton text={starName} label="star name" />
-            </div>
-            {ownTags.length > 0 && (
-              <div className="sidebar-star-tags" aria-label={`${starName}'s tags`}>
-                {ownTags.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    className={`sidebar-star-tag ${selectedTag === tag ? 'is-active' : ''}`}
-                    onClick={() => setSelectedTag(selectedTag === tag ? '' : tag)}
-                    title={`Show ${starName}'s ${tag} videos`}
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="sidebar-star-actions">
-              {isHttpUrl(starDataBase) && (
-                <a
-                  className="sidebar-action-btn sidebar-db-btn"
-                  href={starDataBase.trim()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={starDataBase.trim()}
-                >
-                  🗃️ Data Base
-                </a>
-              )}
-              <button className="sidebar-action-btn sidebar-add-vid-btn" onClick={() => setShowAddVideo(true)}>
-                📺 Add Video
-              </button>
-              <button className="sidebar-action-btn sidebar-edit-star-btn" onClick={onEditStar}>
-                ✂️ Edit Star
-              </button>
-            </div>
-          </div>
-        )}
-
-        {isMainVideosTab && (
-          <div className="sidebar-add-video-section">
-            <button className="sidebar-action-btn sidebar-add-vid-btn" onClick={() => setShowAddVideo(true)}>
-              📺 Add Video
-            </button>
-          </div>
-        )}
-
-        <div className="sidebar-controls-section">
-          <h3 className="sidebar-section-title">Controls</h3>
-          {renderFilterControls()}
+  const starProfile = () => (
+    <div className="star-profile">
+      <div className="star-photo">
+        <MediaImage src={starImage} alt={starName} fallback={starName.charAt(0)} />
+      </div>
+      <div className="star-profile-text">
+        <div className="star-profile-name">
+          <h1>{starName}</h1>
+          <CopyButton text={starName} label="star name" />
         </div>
+        {ownTags.length > 0 && (
+          <div className="star-profile-tags" aria-label={`${starName}'s tags`}>
+            {ownTags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                className={`chip ${selectedTag === tag ? 'is-active' : ''}`.trim()}
+                aria-pressed={selectedTag === tag}
+                onClick={() => setSelectedTag(selectedTag === tag ? '' : tag)}
+                title={`Show ${starName}'s ${tag} videos`}
+              >
+                <span className="chip-text">{tag}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="star-profile-actions">
+        {addVideoButton}
+        <button type="button" className="btn" onClick={onEditStar}>
+          <Icon name="edit" size={15} />
+          Edit Star
+        </button>
+        {isHttpUrl(starDataBase) && (
+          <a
+            className="btn"
+            href={starDataBase.trim()}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={starDataBase.trim()}
+          >
+            <Icon name="database" size={15} />
+            Data Base
+          </a>
+        )}
+      </div>
+    </div>
+  );
+
+  const starList = () => (
+    <SidebarSection title="Stars" count={starNames.length} closeWhen={selectedStar}>
+      {SHOW_STAR_SEARCH && (
+        <input
+          type="search"
+          className="input"
+          placeholder="Search stars..."
+          aria-label="Search stars"
+          value={starSearch}
+          onChange={(e) => setStarSearch(e.target.value)}
+        />
+      )}
+      <div className="star-list">
+        {['', ...filteredStarNames].map((name) => {
+          const active = selectedStar === name;
+          return (
+            <button
+              key={name}
+              type="button"
+              className={`star-list-item ${active ? 'is-active' : ''}`.trim()}
+              aria-pressed={active}
+              onClick={() => setSelectedStar(active ? '' : name)}
+            >
+              <span className="star-list-name">{name ? displayName(name) : 'All Stars'}</span>
+              <span className="star-list-count">{name ? videoCountByStar[name] || 0 : videos.length}</span>
+            </button>
+          );
+        })}
+      </div>
+    </SidebarSection>
+  );
+
+  const nothingFound = () => {
+    if (videos.length === 0 && needsStar) {
+      return (
+        <EmptyState icon="film" title="No videos yet" hint="Add a star first, then their videos.">
+          <Link className="btn btn--primary" to="/">Go to Stars</Link>
+        </EmptyState>
+      );
+    }
+    if (videos.length === 0) {
+      return (
+        <EmptyState icon="film" title="No videos yet" hint="The ones you add will be listed here.">
+          <button type="button" className="btn btn--primary" onClick={() => setShowAddVideo(true)}>
+            Add your first video
+          </button>
+        </EmptyState>
+      );
+    }
+    return (
+      <EmptyState
+        icon="search"
+        title={textQuery ? `No videos match “${textQuery}”` : 'No videos here'}
+        hint="Remove a filter above to see more."
+      />
+    );
+  };
+
+  return (
+    <main className="videos-page">
+      <aside className={`sidebar ${isMainVideosTab ? 'sidebar--videos' : 'sidebar--star'}`}>
+        {isMainVideosTab ? addVideoButton : starProfile()}
+
+        <SidebarSection
+          title="Controls"
+          action={
+            <button type="button" className="btn btn--text" onClick={handleShuffle} title="Shuffle videos">
+              <Icon name="shuffle" size={15} />
+              Shuffle
+            </button>
+          }
+        >
+          <Dropdown label="Category" value={selectedTag} options={filterOptions} onSelect={setSelectedTag} />
+          <Dropdown label="Sort by" value={selectedSort} options={sortOptions} onSelect={(sort) => setUrlFilter('sort', sort)} />
+          {/* Newest or oldest means nothing until there is a time to sort by. */}
+          <Dropdown
+            label="Order"
+            value={selectedOrder}
+            options={orderOptions}
+            onSelect={(order) => setUrlFilter('order', order)}
+            disabled={!selectedSort}
+          />
+        </SidebarSection>
 
         {sidebarExtra}
-
-        {isMainVideosTab && (
-          <div className="sidebar-stars-section">
-            <h3 className="sidebar-section-title">Stars ({starNames.length})</h3>
-            {SHOW_STAR_SEARCH && (
-              <div className="sidebar-star-search">
-                <input
-                  type="text"
-                  placeholder="Search stars..."
-                  value={starSearch}
-                  onChange={(e) => setStarSearch(e.target.value)}
-                  className="star-search-input"
-                  aria-label="Search stars"
-                />
-                {starSearch && (
-                  <button className="star-search-clear" onClick={() => setStarSearch('')} aria-label="Clear search">×</button>
-                )}
-              </div>
-            )}
-            <div
-              className={`sidebar-star-item all-stars ${selectedStar === '' ? 'active' : ''}`}
-              onClick={() => setSelectedStar('')}
-            >
-              All Stars
-              <span className="star-video-count">{videos.length}</span>
-            </div>
-            <div className="sidebar-star-list">
-              {filteredStarNames.map((name) => (
-                <div
-                  key={name}
-                  className={`sidebar-star-item ${selectedStar === name ? 'active' : ''}`}
-                  onClick={() => handleStarSelect(name)}
-                  title={name}
-                >
-                  <span className="star-item-name">{name}</span>
-                  <span className="star-video-count">{videoCountByStar[name] || 0}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {isMainVideosTab && starList()}
       </aside>
 
-      <div
-        className="videos-main-content"
-        style={
-          !isMainVideosTab
-            ? {
-                // A light wash over the photo; dark mode swaps in a dark one.
-                backgroundImage: `linear-gradient(var(--dark-image-wash, rgba(255,255,255,0.2)), var(--dark-image-wash, rgba(255,255,255,0.2))), url(${starImage})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                backgroundRepeat: 'no-repeat',
-                minHeight: '100vh',
-              }
-            : {}
-        }
-      >
-        {textQuery && (
-          <div className="videos-text-filter">
-            <span>
-              Videos matching <strong>“{textQuery}”</strong> ({filteredFavorites.length.toLocaleString()})
-            </span>
-            <button type="button" onClick={clearTextQuery} aria-label="Clear search">✕</button>
-          </div>
-        )}
+      <div className="videos-main">
+        {!isMainVideosTab && starImage && <img className="star-backdrop" src={starImage} alt="" />}
+
+        <PageHeader title="Videos" as={isMainVideosTab ? 'h1' : 'h2'} count={filteredFavorites.length}>
+          {textQuery && (
+            <FilterChip clearLabel="Clear search" onClear={() => setUrlFilter('q', '')}>“{textQuery}”</FilterChip>
+          )}
+          {selectedTag && (
+            <FilterChip clearLabel="Show every category" onClear={() => setSelectedTag('')}>{selectedTag}</FilterChip>
+          )}
+          {selectedStar && (
+            <FilterChip clearLabel="Show every star" onClear={() => setSelectedStar('')}>
+              {displayName(selectedStar)}
+            </FilterChip>
+          )}
+        </PageHeader>
 
         {filteredFavorites.length === 0 ? (
-          <p className="no-data">
-            {textQuery
-              ? `No videos match "${textQuery}"`
-              : selectedStar
-              ? `No videos found for "${selectedStar}"`
-              : selectedTag
-              ? `No videos found for category "${selectedTag}"`
-              : 'No videos found'}
-          </p>
+          nothingFound()
         ) : (
           <>
-            <div className="card-grid videos-grid">
+            <div className="card-grid">
               {visibleFavorites.map((favorite) => (
                 <VideoCard
                   key={videoKey(favorite)}
-                  favorite={favorite}
+                  video={favorite}
+                  starLabel={isMainVideosTab ? displayName(favorite.starName) : undefined}
                   selectedTag={selectedTag}
                   onTagClick={setSelectedTag}
-                  onEdit={handleEditVideo}
+                  onEdit={setEditingVideo}
                   onDelete={handleDeleteVideo}
                 />
               ))}
@@ -499,90 +518,8 @@ const VideosPage = ({
           onMove={handleMoveVideo}
         />
       )}
-    </div>
+    </main>
   );
 };
-
-/**
- * Clicks inside these keep their own action (the star link, a tag filter, the
- * edit/delete buttons) instead of opening the video.
- */
-const OWN_ACTION = 'a, button, .video-tag';
-
-/**
- * Open the video from a click anywhere on its card. The name, star and tags
- * sit in an overlay on top of the picture, so a handler on the picture alone
- * missed every click that landed on the overlay.
- */
-const openVideoFromCard = (event, url) => {
-  if (!url || event.target.closest(OWN_ACTION)) return;
-  // Dragging to select text (say, to copy the name) also ends in a click.
-  if (window.getSelection?.()?.toString()) return;
-  window.open(url, '_blank', 'noopener,noreferrer');
-};
-
-const VideoCard = React.memo(({ favorite, selectedTag, onTagClick, onEdit, onDelete }) => (
-  <div className="media-card video-card" onClick={(event) => openVideoFromCard(event, favorite.url)}>
-    <div className="card-actions">
-      <button className="action-btn edit-btn" onClick={() => onEdit(favorite)} title="Edit video" aria-label="Edit video">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-        </svg>
-      </button>
-      <button className="action-btn delete-btn" onClick={() => onDelete(favorite)} title="Delete video" aria-label="Delete video">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <polyline points="3,6 5,6 21,6"></polyline>
-          <path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2V6"></path>
-          <line x1="10" y1="11" x2="10" y2="17"></line>
-          <line x1="14" y1="11" x2="14" y2="17"></line>
-        </svg>
-      </button>
-    </div>
-
-    <div className="card-badges">
-      {favorite.videoDuration && <div className="video-duration-tag">{favorite.videoDuration}</div>}
-      {favorite.isVPN && <div className="video-vpn-tag">VPN</div>}
-    </div>
-
-    <div className="media-card-image card-image">
-      <img
-        src={favorite.imageUrl}
-        alt={favorite.name}
-        loading="lazy"
-        decoding="async"
-      />
-    </div>
-
-    <div className="card-content">
-      <div className="video-name-row">
-        <h3 className="video-name">{favorite.name}</h3>
-        <CopyButton text={favorite.name} label="video name" />
-      </div>
-      <a className="star-name" href={`#/star/${encodeURIComponent(favorite.starName)}`}>
-        {toDisplayName(favorite.starName)}
-      </a>
-
-      {favorite.tags?.length > 0 && (
-        <div className="video-tags-container">
-          <div className="video-tags">
-            {favorite.tags.map((tag) => (
-              <span
-                key={tag}
-                className={`video-tag ${selectedTag === tag ? 'highlighted' : ''}`}
-                onClick={() => onTagClick(tag)}
-                title="Click to filter by this tag"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  </div>
-));
-
-VideoCard.displayName = 'VideoCard';
 
 export default VideosPage;

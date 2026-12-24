@@ -1,7 +1,11 @@
 import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AddStarDialog from './AddStarDialog/AddStarDialog';
+import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
+import MediaImage from '../common/MediaImage';
+import PageHeader from '../common/PageHeader';
+import { askToConfirm } from '../common/feedback';
 import { HeaderPageActions } from '../Header/headerSlot';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
@@ -18,58 +22,30 @@ const initialsOf = (name) =>
     .map((word) => word.charAt(0).toUpperCase())
     .join('');
 
-/**
- * One star in the grid. The whole card opens the star (the delete button
- * keeps its own action), and a photo that fails to load shows the star's
- * initials across the image area instead of a stray alt text in its corner.
- */
-const StarCard = ({ star, onOpen, onDelete }) => {
-  const [imageFailed, setImageFailed] = useState(false);
-  const showImage = Boolean(star.Image_Link) && !imageFailed;
+const starPath = (star) => `/star/${encodeURIComponent(toStarKey(star.Name))}`;
 
-  return (
-    <div
-      className="star-frame"
-      role="link"
-      tabIndex={0}
-      onClick={(event) => {
-        if (!event.target.closest('button')) onOpen(star);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && event.target === event.currentTarget) onOpen(star);
-      }}
-    >
-      <div className="image-container">
-        {showImage ? (
-          // Lazy: only photos near the screen download, not the whole roster.
-          <img
-            src={star.Image_Link}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <div className="star-image-fallback" aria-hidden="true">
-            {initialsOf(star.Name)}
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={onDelete}
-          className="action-btn delete-btn delete-star-btn"
-          aria-label={`Delete ${star.Name}`}
-          title="Delete star"
-        >
-          <Icon name="trash" size={14} />
-        </button>
-      </div>
-      <div className="star-info">
-        <h3>{star.Name}</h3>
-      </div>
+/** One star in the grid. The whole card opens the star, except its delete button. */
+const StarCard = ({ star, onDelete }) => (
+  <div className="media-card cover-card star-card">
+    <div className="media-card-image">
+      <MediaImage src={star.Image_Link} fallback={initialsOf(star.Name)} />
     </div>
-  );
-};
+    <h2 className="cover-card-name">
+      <Link to={starPath(star)} className="card-link">{star.Name}</Link>
+    </h2>
+    <div className="card-actions">
+      <button
+        type="button"
+        onClick={onDelete}
+        className="action-btn delete-btn"
+        aria-label={`Delete ${star.Name}`}
+        title="Delete star"
+      >
+        <Icon name="trash" size={15} />
+      </button>
+    </div>
+  </div>
+);
 
 const StarManager = ({ updateStarDetails, stars }) => {
   const navigate = useNavigate();
@@ -93,20 +69,14 @@ const StarManager = ({ updateStarDetails, stars }) => {
   const [order, setOrder] = useState(getStarOrder);
   const displayStars = useMemo(() => arrangeStars(keyedStars, order), [keyedStars, order]);
 
-  const openStar = (star) => navigate(`/star/${encodeURIComponent(toStarKey(star.Name))}`);
-
   const handleSave = (newStar) => {
     updateStarDetails([...stars, newStar]);
     setShowAddStar(false);
     // Straight to the new star's page, ready to add their videos.
-    openStar(newStar);
+    navigate(starPath(newStar));
   };
 
-  const handleDelete = ({ star, index }) => {
-    if (!window.confirm(`Are you sure you want to delete ${star.Name}? Their videos will be removed too.`)) {
-      return;
-    }
-
+  const deleteStar = ({ star, index }) => {
     // Remove by position, not by name: the grid may be showing a shuffled
     // order, and a name can be shared by more than one star.
     const remaining = stars.filter((_, i) => i !== index);
@@ -120,38 +90,70 @@ const StarManager = ({ updateStarDetails, stars }) => {
     }
   };
 
+  const handleDelete = (entry) =>
+    askToConfirm({
+      title: `Delete ${entry.star.Name}?`,
+      message: 'Their videos will be removed too.',
+      confirmLabel: 'Delete',
+      onConfirm: () => deleteStar(entry),
+    });
+
   return (
-    <div className="star-manager">
-      {/* The grid's own controls, shown in the header while this page is open. */}
-      <HeaderPageActions>
-        <button
-          type="button"
-          className="header-btn"
-          onClick={() => setShowAddStar(true)}
-          aria-label="Add star"
-          data-tooltip="Add star"
+    <main className="page">
+      <PageHeader
+        title="Stars"
+        count={stars.length}
+        actions={
+          // Shown in the header while this page is open; on phones, here.
+          <HeaderPageActions>
+            <button
+              type="button"
+              className="header-btn header-btn--primary"
+              onClick={() => setShowAddStar(true)}
+              aria-label="Add star"
+              data-tooltip="Add star"
+            >
+              <Icon name="user-plus" />
+            </button>
+            <button
+              type="button"
+              className="header-btn"
+              onClick={() => setOrder(shuffleStarOrder())}
+              aria-label="Shuffle stars"
+              data-tooltip="Shuffle"
+            >
+              <Icon name="shuffle" />
+            </button>
+            <button
+              type="button"
+              className="header-btn"
+              onClick={() => setOrder(sortStarOrderByName())}
+              aria-label="Sort stars alphabetically"
+              data-tooltip="Sort A–Z"
+            >
+              <Icon name="sort" />
+            </button>
+          </HeaderPageActions>
+        }
+      />
+
+      {stars.length === 0 ? (
+        <EmptyState
+          icon="star"
+          title="No stars yet"
+          hint="Add your first star, or bring in your saved data with “Fetch from Drive” in the menu at the top right."
         >
-          <Icon name="user-plus" />
-        </button>
-        <button
-          type="button"
-          className="header-btn"
-          onClick={() => setOrder(shuffleStarOrder())}
-          aria-label="Shuffle stars"
-          data-tooltip="Shuffle"
-        >
-          <Icon name="shuffle" />
-        </button>
-        <button
-          type="button"
-          className="header-btn"
-          onClick={() => setOrder(sortStarOrderByName())}
-          aria-label="Sort stars alphabetically"
-          data-tooltip="Sort A–Z"
-        >
-          <Icon name="sort" />
-        </button>
-      </HeaderPageActions>
+          <button type="button" className="btn btn--primary" onClick={() => setShowAddStar(true)}>
+            Add your first star
+          </button>
+        </EmptyState>
+      ) : (
+        <div className="stars-grid">
+          {displayStars.map((entry) => (
+            <StarCard key={entry.key} star={entry.star} onDelete={() => handleDelete(entry)} />
+          ))}
+        </div>
+      )}
 
       {showAddStar && (
         <AddStarDialog
@@ -160,18 +162,7 @@ const StarManager = ({ updateStarDetails, stars }) => {
           isDuplicateName={(name) => starsService.exists(stars, name)}
         />
       )}
-
-      <div className="stars-grid">
-        {displayStars.map((entry) => (
-          <StarCard
-            key={entry.key}
-            star={entry.star}
-            onOpen={openStar}
-            onDelete={() => handleDelete(entry)}
-          />
-        ))}
-      </div>
-    </div>
+    </main>
   );
 };
 

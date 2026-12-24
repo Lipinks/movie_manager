@@ -25,35 +25,26 @@ const renderPage = (updateStarDetails = jest.fn()) => {
   return { ...result, updateStarDetails };
 };
 
-const card = (container, name) =>
-  [...container.querySelectorAll('.star-frame')].find((el) => el.textContent.includes(name));
-
 describe('star cards', () => {
-  it.each([
-    ['the photo', '.image-container img'],
-    ['the name', '.star-info h3'],
-    ['the empty space around the name', '.star-info'],
-  ])('open the star from %s', (_, selector) => {
-    const { container } = renderPage();
-    fireEvent.click(card(container, 'Bea Noor').querySelector(selector));
+  it('are links, laid over the whole card (.card-link), to the star', () => {
+    renderPage();
+    const link = screen.getByRole('link', { name: 'Bea Noor' });
+    expect(link).toHaveClass('card-link');
+    // The delete button is beside the link, not in it.
+    expect(link.closest('.media-card')).toContainElement(screen.getByRole('button', { name: 'Delete Bea Noor' }));
+    expect(link).not.toContainElement(screen.getByRole('button', { name: 'Delete Bea Noor' }));
+
+    fireEvent.click(link);
     expect(screen.getByTestId('location')).toHaveTextContent('/star/bea%20noor');
   });
 
-  it('show initials across the card when the photo fails, and still open', () => {
-    const { container } = renderPage();
-    const frame = card(container, 'Amara Dawn');
-    fireEvent.error(frame.querySelector('img'));
+  it('show initials when the photo fails', () => {
+    renderPage();
+    const card = screen.getByRole('link', { name: 'Amara Dawn' }).closest('.media-card');
+    fireEvent.error(card.querySelector('img'));
 
-    expect(frame.querySelector('img')).toBeNull();
-    expect(frame.querySelector('.star-image-fallback')).toHaveTextContent('AD');
-    fireEvent.click(frame.querySelector('.star-image-fallback'));
-    expect(screen.getByTestId('location')).toHaveTextContent('/star/amara%20dawn');
-  });
-
-  it('open with the keyboard', () => {
-    const { container } = renderPage();
-    fireEvent.keyDown(card(container, 'Bea Noor'), { key: 'Enter' });
-    expect(screen.getByTestId('location')).toHaveTextContent('/star/bea%20noor');
+    expect(card.querySelector('img')).toBeNull();
+    expect(card.querySelector('.media-fallback')).toHaveTextContent('AD');
   });
 
   it('delete without opening the star', () => {
@@ -75,7 +66,7 @@ describe('the order of the stars', () => {
       <StarManager stars={list} updateStarDetails={() => {}} />
     </MemoryRouter>
   );
-  const shown = (container) => [...container.querySelectorAll('.star-info h3')].map((h3) => h3.textContent);
+  const shown = (container) => [...container.querySelectorAll('.card-link')].map((link) => link.textContent);
 
   beforeEach(() => {
     shuffleStarOrder(); // what opening the site afresh does
@@ -134,8 +125,8 @@ it("opens the new star's page straight after Save Star", () => {
   const { updateStarDetails } = renderPage();
 
   fireEvent.click(screen.getByRole('button', { name: 'Add star' }));
-  fireEvent.change(screen.getByPlaceholderText('Name'), { target: { value: 'Cleo Vance' } });
-  fireEvent.change(screen.getByPlaceholderText('Image Link'), { target: { value: 'https://example.test/c.jpg' } });
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cleo Vance' } });
+  fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/c.jpg' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save Star' }));
 
   expect(updateStarDetails).toHaveBeenCalledWith([...stars, expect.objectContaining({ Name: 'Cleo Vance' })]);
@@ -146,7 +137,7 @@ it('closes the Add Star dialog with Esc', () => {
   const { updateStarDetails } = renderPage();
 
   fireEvent.click(screen.getByRole('button', { name: 'Add star' }));
-  fireEvent.keyDown(screen.getByPlaceholderText('Name'), { key: 'Escape' });
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' });
 
   expect(screen.queryByRole('heading', { name: 'Add New Star' })).toBeNull();
   expect(updateStarDetails).not.toHaveBeenCalled();

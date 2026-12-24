@@ -35,7 +35,7 @@ const ShowMore = ({ remaining, onShowMore }) => {
 
   return (
     <div className="show-more" ref={ref}>
-      <button type="button" className="show-more-btn" onClick={onShowMore}>
+      <button type="button" className="btn" onClick={onShowMore}>
         Show more ({remaining.toLocaleString()} left)
       </button>
     </div>

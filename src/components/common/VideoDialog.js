@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import Modal from './Modal';
 import VideoFormFields from './VideoFormFields';
 import Dropdown from './Dropdown';
+import Icon from './Icon';
 import './VideoDialog.css';
-import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 /**
  * The one dialog used for both adding and editing a video.
@@ -65,8 +66,6 @@ const VideoDialog = ({
   }));
   const [starName, setStarName] = useState(initialStarName);
   const [error, setError] = useState('');
-  // Esc closes the dialog, like Cancel.
-  useEscapeKey(onCancel);
 
   // Tags that came from the picked star (not chosen by hand), so picking a
   // different star can swap them out without touching the user's own picks.
@@ -109,7 +108,7 @@ const VideoDialog = ({
   /** Runs `send` when the form is complete; otherwise says what is missing. */
   const submit = (send) => {
     if (!formData.name.trim() || !formData.imageUrl.trim()) {
-      setError('Video name and thumbnail URL are both required.');
+      setError('A name and an image link are both required.');
       return;
     }
     if (starOptions && !starName) {
@@ -124,60 +123,56 @@ const VideoDialog = ({
   const handleSave = () => submit(() => onSave(starOptions ? { ...formData, starName } : formData));
   const handleMove = () => submit(() => onMove(formData, moving.to));
 
+  const buttons = moving ? (
+    <div className="video-move" role="group" aria-label="Move to another star">
+      <span className="field-label">Move to</span>
+      <Dropdown
+        value={moving.to}
+        options={moveOptions}
+        onSelect={handleMoveTarget}
+        placeholder="Select a star"
+        openUp
+        defaultOpen
+      />
+      <button type="button" onClick={stopMoving} className="btn">Back</button>
+      <button type="button" onClick={handleMove} className="btn btn--primary" disabled={!moving.to}>Move</button>
+    </div>
+  ) : (
+    <>
+      {moveOptions.length > 0 && (
+        <button type="button" onClick={startMoving} className="btn modal-buttons-start" title="Move to another star">
+          <Icon name="arrow-right" size={16} />
+          Move
+        </button>
+      )}
+      <button type="button" onClick={onCancel} className="btn">Cancel</button>
+      <button type="button" onClick={handleSave} className="btn btn--primary">{saveLabel}</button>
+    </>
+  );
+
   return (
-    <div className="modal-overlay">
-      <div className="modal-dialog modal-dialog--gold modal-dialog--wide">
-        <h2 className="modal-title">{title}</h2>
-
-        {/* Only this part scrolls, so the buttons below are always in view. */}
-        <div className="modal-scroll">
-          <VideoFormFields
-            formData={formData}
-            setFormData={setFormData}
-            tags={tags}
-            onCreateTag={onCreateTag}
-          >
-            {starOptions && (
-              <div className="video-dialog-star">
-                <div className="label-content">Star</div>
-                <Dropdown
-                  value={starName}
-                  options={starOptions}
-                  onSelect={handleStarChange}
-                  placeholder="Select a star"
-                />
-              </div>
-            )}
-          </VideoFormFields>
-        </div>
-
-        {error && <p className="modal-error" role="alert">{error}</p>}
-
-        {moving ? (
-          <div className="modal-buttons video-move" role="group" aria-label="Move to another star">
-            <span className="video-move-label">Move to</span>
+    <Modal
+      title={title}
+      className="modal-dialog--wide"
+      onClose={onCancel}
+      error={error}
+      footer={buttons}
+      startInFirstField={!initialValue}
+    >
+      <VideoFormFields formData={formData} setFormData={setFormData} tags={tags} onCreateTag={onCreateTag}>
+        {starOptions && (
+          <div className="field">
+            <span className="field-label">Star</span>
             <Dropdown
-              value={moving.to}
-              options={moveOptions}
-              onSelect={handleMoveTarget}
+              value={starName}
+              options={starOptions}
+              onSelect={handleStarChange}
               placeholder="Select a star"
-              openUp
-              defaultOpen
             />
-            <button type="button" onClick={handleMove} className="save-btn" disabled={!moving.to}>Move</button>
-            <button type="button" onClick={stopMoving} className="cancel-btn">Back</button>
-          </div>
-        ) : (
-          <div className="modal-buttons">
-            <button type="button" onClick={handleSave} className="save-btn">{saveLabel}</button>
-            {moveOptions.length > 0 && (
-              <button type="button" onClick={startMoving} className="move-btn" title="Move to another star">Move</button>
-            )}
-            <button type="button" onClick={onCancel} className="cancel-btn">Cancel</button>
           </div>
         )}
-      </div>
-    </div>
+      </VideoFormFields>
+    </Modal>
   );
 };
 

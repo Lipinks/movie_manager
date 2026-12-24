@@ -1,307 +1,134 @@
-/* ====================================
-   UPDATES PAGE
-   Card frame comes from styles/cards.css (.media-card) and the status
-   messages from styles/modal.css, so only this page's own layout lives here.
-   ==================================== */
-
-.updates-page {
-  /* 50px clears the fixed header, matching the other pages. */
-  padding: 50px 20px 24px;
-  min-height: 100vh;
-}
-
-.updates-page-title {
-  margin: 20px 0 24px;
-  text-align: center;
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--dark-text-strong, #2d3748);
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-/* -- Add form ----------------------------------------------------------- */
-.updates-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid rgba(218, 165, 32, 0.25);
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
-}
-
-.updates-input {
-  flex: 1 1 220px;
-  min-width: 0;
-  padding: 10px 14px;
-  border: 1.5px solid var(--dark-border, #e8e0c5);
-  border-radius: 8px;
-  font-size: 14px;
-  font-family: 'Inter', sans-serif;
-  background: var(--surface);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  box-sizing: border-box;
-}
-
-.updates-input:focus {
-  outline: none;
-  border-color: var(--gold-primary);
-  box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.15);
-}
-
-.updates-input::placeholder {
-  color: var(--dark-text-faint, #a0a0a0);
-  font-size: 13px;
-}
-
-.updates-vpn-toggle {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--dark-surface-muted, #f3f4f6);
-  border: 1px solid var(--dark-border-strong, #d1d5db);
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--dark-text, #374151);
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-  white-space: nowrap;
-}
-
-.updates-vpn-toggle:hover {
-  background: var(--dark-surface-strong, #e5e7eb);
-  border-color: var(--dark-border-stronger, #9ca3af);
-}
-
-.updates-vpn-toggle input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  cursor: pointer;
-  accent-color: #ef4444;
-}
-
-.updates-vpn-toggle:has(input:checked) {
-  background: var(--dark-danger-bg, #fef2f2);
-  border-color: #ef4444;
-  color: var(--danger);
-  font-weight: 600;
-}
-
-.updates-add-btn {
-  flex: 0 0 auto;
-  height: 40px;
-  padding: 0 20px;
-  border: none;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--gold-primary) 0%, var(--gold-dark) 100%);
-  color: #1a1a1a;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 3px 8px rgba(218, 165, 32, 0.3);
-  transition: transform 0.2s ease;
-}
-
-.updates-add-btn:hover {
-  transform: translateY(-1px);
-}
-
-/* -- Open-all controls --------------------------------------------------- */
-.updates-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  max-width: 1000px;
-  margin: 16px auto 0;
-}
-
-.updates-open-btn {
-  padding: 10px 18px;
-  border: none;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--accent-indigo) 0%, var(--accent-purple) 100%);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.updates-open-btn.secondary {
-  background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
-  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.3);
-}
-
-.updates-open-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-.updates-open-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.updates-count {
-  margin-left: auto;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.updates-page .modal-error,
-.updates-page .modal-success {
-  max-width: 1000px;
-  margin: 12px auto 0;
-}
-
-/* -- Saved sites: two columns -------------------------------------------- */
-.updates-grid {
+.site-form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  max-width: 1000px;
-  margin: 20px auto 0;
+  grid-template-columns: minmax(150px, 1fr) minmax(220px, 2fr) auto auto;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 20px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
 }
 
-.update-card {
-  display: flex;
-  align-items: center;
+.site-form .btn {
+  height: 40px;
+}
+
+.site-form .message {
+  grid-column: 1 / -1;
+}
+
+.site-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 12px;
-  padding: 14px 16px;
 }
 
-.update-card-icon {
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
+.site-card {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: var(--surface-muted);
-  color: var(--text-muted);
-  overflow: hidden;
+  gap: 13px;
+  padding: 13px 10px 13px 14px;
 }
 
-.update-card-icon img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
+.site-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface-3);
+  color: var(--text-3);
 }
 
-.update-card-icon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.update-card-body {
+.site-text {
+  display: grid;
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: flex-start;
+  line-height: 1.4;
 }
 
-.update-card-name {
-  max-width: 100%;
-  color: var(--accent-indigo);
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
+.site-name,
+.site-url {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.update-card-name:hover {
-  color: var(--accent-purple);
-  text-decoration: underline;
+.site-name {
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.update-vpn-badge {
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+.site-url {
+  color: var(--text-3);
+  font-size: 12.5px;
 }
 
-.update-vpn-badge.required {
-  background: var(--dark-danger-bg, #fef2f2);
-  border: 1px solid var(--dark-danger-border, #fecaca);
+.site-vpn {
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.site-vpn.is-needed {
   color: var(--danger);
+  font-weight: 600;
 }
 
-.update-vpn-badge.not-required {
-  background: var(--dark-success-bg, #f0fdf4);
-  border: 1px solid var(--dark-success-border, #bbf7d0);
-  color: var(--dark-success-text, #15803d);
+/* Above the link stretched over the card. */
+.site-remove {
+  position: relative;
+  z-index: 2;
+  opacity: 0;
 }
 
-.update-card-remove {
-  flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.05);
-  color: var(--dark-text-muted, #64748b);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+.site-card:hover .site-remove,
+.site-card:has(:focus-visible) .site-remove {
+  opacity: 1;
 }
 
-.update-card-remove:hover {
-  background: var(--danger);
-  color: #fff;
+@media (hover: none) {
+  .site-remove {
+    opacity: 1;
+  }
 }
 
-/* -- Responsive ---------------------------------------------------------- */
-@media (max-width: 700px) {
-  .updates-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 768px) {
+  /* Side by side: the longer wording doesn't fit. */
+  .page-header-actions:has(.open-all) {
+    flex-wrap: nowrap;
+    width: 100%;
   }
 
-  .updates-page {
-    padding: 50px 12px 16px;
+  .open-all {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 10px;
   }
 
-  .updates-page-title {
-    font-size: 24px;
-    margin: 14px 0 16px;
+  .open-all-links {
+    display: none;
   }
 
-  .updates-form {
+  /* The switch and the button share the last row where both fit. */
+  .site-form {
+    display: flex;
+    flex-wrap: wrap;
     padding: 12px;
   }
 
-  .updates-input,
-  .updates-vpn-toggle,
-  .updates-add-btn {
-    flex: 1 1 100%;
+  .site-form > * {
+    flex: 1 1 auto;
   }
 
-  .updates-open-btn {
-    flex: 1 1 100%;
+  .site-form > .input,
+  .site-form > .message {
+    flex-basis: 100%;
   }
 
-  .updates-count {
-    margin-left: 0;
+  .site-form .btn {
+    height: 44px;
   }
 }

@@ -1,6 +1,7 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import * as storage from '../../utils/storage';
+import ScrollKeeper from '../common/ScrollKeeper';
 import VideosPage from './VideosPage';
 
 /** 120 videos for one star; even ones tagged "even", odd ones "odd". */
@@ -63,45 +64,53 @@ it('loads the next 50 by itself when the end of the list nears the screen', () =
   expect(cardCount(container)).toBe(100);
 });
 
-describe('clicking a video card', () => {
-  const firstCard = (container) => container.querySelector('.video-card');
-  let open;
+describe('a video card', () => {
+  const firstCard = (container) => within(container.querySelector('.video-card'));
+  const videoLink = (card) => card.getByRole('link', { name: /^Video/ });
 
-  beforeEach(() => {
-    open = jest.spyOn(window, 'open').mockImplementation(() => null);
+  it('is a link, laid over the whole card (.card-link), that opens the video in a new tab', () => {
+    const { container } = renderPage();
+    const link = videoLink(firstCard(container));
+    const number = link.textContent.replace('Video ', '');
+
+    expect(link).toHaveClass('card-link');
+    expect(link).toHaveAttribute('href', `https://example.test/watch/${number}`);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it.each([
-    ['the picture', '.card-image img'],
-    ['the video name', '.video-name'],
-    ['the empty space beside the name and star', '.card-content'],
-    ['the space around the tags', '.video-tags-container'],
-  ])('opens the video from %s', (_, selector) => {
+  it('keeps the star, the tags and the buttons out of that link', () => {
     const { container } = renderPage();
-    const number = firstCard(container).querySelector('.video-name').textContent.replace('Video ', '');
+    const card = firstCard(container);
+    const link = videoLink(card);
 
-    fireEvent.click(firstCard(container).querySelector(selector));
-
-    expect(open).toHaveBeenCalledWith(`https://example.test/watch/${number}`, '_blank', 'noopener,noreferrer');
+    expect(card.getByRole('link', { name: 'Test Star' })).toHaveAttribute('href', '/star/test%20star');
+    expect(link).not.toContainElement(card.getByRole('link', { name: 'Test Star' }));
+    card.getAllByRole('button').forEach((button) => expect(link).not.toContainElement(button));
   });
 
-  it('follows the star link instead of opening the video', () => {
+  it('is not a link when the video has no address', () => {
+    storage.setItem(storage.KEYS.FAVORITES, { 'test star': [{ id: 1, name: 'Video 1', imageUrl: 'x' }] });
     const { container } = renderPage();
-    fireEvent.click(firstCard(container).querySelector('.star-name'));
-    expect(open).not.toHaveBeenCalled();
+    expect(firstCard(container).queryByRole('link', { name: 'Video 1' })).toBeNull();
+    expect(firstCard(container).getByText('Video 1')).toBeInTheDocument();
   });
 
-  it('filters by a tag instead of opening the video', () => {
+  it('filters by a tag when it is clicked, and stops when it is clicked again', () => {
     const { container } = renderPage();
-    fireEvent.click(firstCard(container).querySelector('.video-tag'));
-    expect(open).not.toHaveBeenCalled();
-    expect(firstCard(container).querySelector('.video-tag')).toHaveClass('highlighted');
+    const tag = () => firstCard(container).getByRole('button', { name: /even|odd/ });
+
+    fireEvent.click(tag());
+    expect(tag()).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('.page-count')).toHaveTextContent('60');
+
+    fireEvent.click(tag());
+    expect(container.querySelector('.page-count')).toHaveTextContent('120');
   });
 
-  it('edits instead of opening the video', () => {
+  it('opens the pop-up from its edit button', () => {
     const { container } = renderPage();
-    fireEvent.click(firstCard(container).querySelector('.edit-btn svg'));
-    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(firstCard(container).getByRole('button', { name: 'Edit video' }));
     expect(screen.getByRole('heading', { name: 'Edit Video' })).toBeInTheDocument();
   });
 });
@@ -118,8 +127,7 @@ describe('copying names', () => {
     delete navigator.clipboard;
   });
 
-  it("copies a video's name without opening the video", async () => {
-    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+  it("copies a video's name", async () => {
     const { container } = renderPage();
     const card = container.querySelector('.video-card');
 
@@ -127,7 +135,6 @@ describe('copying names', () => {
 
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(card.querySelector('.video-name').textContent);
-    expect(open).not.toHaveBeenCalled();
   });
 
   it("copies the star's name on their page", async () => {
@@ -220,15 +227,60 @@ describe('"See all" from the site search (?q=)', () => {
     // Every word must appear: "11" is in "Video 11" and "Video 110"–"Video 119".
     const { container } = renderWithQuery('video 11');
     expect(cardCount(container)).toBe(11);
-    expect(screen.getByText(/Videos matching/)).toHaveTextContent('Videos matching “video 11” (11)');
+    expect(container.querySelector('.page-count')).toHaveTextContent('11');
+    expect(screen.getByRole('button', { name: 'Clear search' })).toHaveTextContent('“video 11”');
   });
 
   it('goes back to every video when the filter is cleared', () => {
     const { container } = renderWithQuery('video 11');
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(cardCount(container)).toBe(50);
-    expect(screen.queryByText(/Videos matching/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull();
   });
+
+  it('says so when nothing matches', () => {
+    renderWithQuery('nothing like it');
+    expect(screen.getByText('No videos match “nothing like it”')).toBeInTheDocument();
+  });
+});
+
+it('points to adding a star when there is none to add a video for', () => {
+  storage.removeItem(storage.KEYS.STARS);
+  storage.removeItem(storage.KEYS.FAVORITES);
+  renderPage();
+  expect(screen.getByRole('button', { name: 'Add Video' })).toBeDisabled();
+  expect(screen.getByRole('link', { name: 'Go to Stars' })).toHaveAttribute('href', '/');
+});
+
+it('finds the page as it was left when going back to it', () => {
+  const StarPage = () => {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate(-1)}>Back</button>;
+  };
+  const { container } = render(
+    <MemoryRouter initialEntries={['/videos']}>
+      <ScrollKeeper />
+      <Routes>
+        <Route path="/videos" element={<VideosPage starName="" />} />
+        <Route path="/star/:name" element={<StarPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
+  const boxes = () => [...container.querySelectorAll('.dropdown-trigger')].map((box) => box.textContent);
+
+  fireEvent.click(container.querySelectorAll('.dropdown-trigger')[1]);
+  fireEvent.click(screen.getByText('Creation Time', { selector: '.dropdown-option' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Test Star 120' })); // in the sidebar
+  fireEvent.click(screen.getByRole('button', { name: 'Show more (70 left)' }));
+  const before = boxes();
+
+  fireEvent.click(container.querySelector('.video-card .star-name'));
+  expect(cardCount(container)).toBe(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+  expect(cardCount(container)).toBe(100);
+  expect(boxes()).toEqual(before);
+  expect(screen.getByRole('button', { name: 'Show every star' })).toHaveTextContent('Test Star');
 });
 
 it('starts again from the first 50 when the category filter changes', () => {

@@ -1,12 +1,11 @@
 import { useState } from 'react';
+import Modal from '../../common/Modal';
 import ThumbnailPreview from '../../common/ThumbnailPreview';
 import TagEditor from '../../common/TagEditor';
 import { useTagSelection } from '../../../hooks/useTagSelection';
-import { useEscapeKey } from '../../../hooks/useEscapeKey';
-import './EditStarDialog.css';
 
 /**
- * Edit a star's thumbnail, Data Base link and tags.
+ * Edit a star's picture, Data Base link and tags.
  *
  * The name is deliberately read-only: it is the route param *and* the key its
  * videos are filed under, so renaming would orphan them.
@@ -22,8 +21,6 @@ const EditStarDialog = ({ star, videoCount = 0, onSave, onCancel }) => {
     Data_Base: star.Data_Base || '',
   });
   const starTags = useTagSelection(star.Tags);
-  // Esc closes the dialog, like Cancel.
-  useEscapeKey(onCancel);
   const [error, setError] = useState('');
 
   const handleInputChange = (e) => {
@@ -34,7 +31,7 @@ const EditStarDialog = ({ star, videoCount = 0, onSave, onCancel }) => {
   const handleSave = () => {
     const imageLink = form.Image_Link.trim();
     if (!imageLink) {
-      setError('A thumbnail URL is required.');
+      setError('An image link is required.');
       return;
     }
 
@@ -44,87 +41,67 @@ const EditStarDialog = ({ star, videoCount = 0, onSave, onCancel }) => {
   };
 
   return (
-    <div className="modal-overlay edit-star-overlay">
-      <div className="modal-dialog modal-dialog--wide edit-star-dialog">
-        <div className="edit-star-header">
-          <h2>Edit Star Profile</h2>
-          <div className="header-decoration"></div>
+    <Modal
+      title="Edit Star"
+      className="modal-dialog--wide"
+      onClose={onCancel}
+      error={error}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onCancel}>Cancel</button>
+          <button type="button" className="btn btn--primary" onClick={handleSave}>Save Changes</button>
+        </>
+      }
+    >
+      <div className="modal-columns">
+        <div className="modal-fields">
+          <label className="field">
+            <span className="field-label">Name (can’t be changed)</span>
+            <input type="text" className="input" value={star.Name} disabled readOnly />
+          </label>
+          <label className="field">
+            <span className="field-label">Image link</span>
+            <input
+              type="url"
+              className="input"
+              name="Image_Link"
+              placeholder="https://example.com/picture.jpg"
+              autoComplete="off"
+              value={form.Image_Link}
+              onChange={handleInputChange}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Data Base link (leave empty to hide its button)</span>
+            <input
+              type="url"
+              className="input"
+              name="Data_Base"
+              placeholder="https://example.com/profile"
+              autoComplete="off"
+              value={form.Data_Base}
+              onChange={handleInputChange}
+            />
+          </label>
+          <ThumbnailPreview imageUrl={form.Image_Link} portrait className="modal-preview" />
         </div>
 
-        {/* Only this part scrolls, so the buttons below are always in view. */}
-        <div className="modal-scroll edit-star-body">
-          <div className="modal-columns">
-            <div className="edit-star-details">
-              <div className="input-group">
-                <div className="input-label">Name</div>
-                <div className="input-wrapper disabled">
-                  <input type="text" value={star.Name} disabled readOnly />
-                </div>
-                <div className="input-hint">Name cannot be modified</div>
-              </div>
-
-              <div className="input-group">
-                <div className="input-label">Thumbnail URL</div>
-                <div className="input-wrapper">
-                  <input
-                    type="url"
-                    name="Image_Link"
-                    placeholder="Image URL"
-                    value={form.Image_Link}
-                    onChange={handleInputChange}
-                  />
-                </div>
-                <div className="input-hint">Enter a valid image URL (JPG, PNG, GIF)</div>
-              </div>
-
-              <div className="input-group">
-                <div className="input-label">Data Base</div>
-                <div className="input-wrapper">
-                  <input
-                    type="url"
-                    name="Data_Base"
-                    placeholder="https://example.com/profile"
-                    value={form.Data_Base}
-                    onChange={handleInputChange}
-                  />
-                </div>
-                <div className="input-hint">Optional — leave blank to hide the Data Base button</div>
-              </div>
-
-              <ThumbnailPreview imageUrl={form.Image_Link} className="modal-preview" />
-            </div>
-
-            <div className="modal-tags">
-              <div className="modal-tags-fill">
-                <TagEditor
-                  selectedTags={starTags.tags}
-                  availableTags={starTags.vocabulary}
-                  onAdd={starTags.add}
-                  onRemove={starTags.remove}
-                  onCreate={starTags.create}
-                />
-                <div className="input-hint">
-                  {videoCount > 0
-                    ? `Tags you add or remove here are also added to or removed from all ${videoCount} of ${star.Name}'s videos, and new videos start with them.`
-                    : 'New videos of this star start with these tags.'}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {error && <p className="modal-error" role="alert">{error}</p>}
-
-        <div className="edit-star-footer">
-          <button type="button" className="btn cancel-btn" onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="btn save-btn" onClick={handleSave}>
-            Save Changes
-          </button>
+        <div className="modal-tags">
+          <TagEditor
+            selectedTags={starTags.tags}
+            availableTags={starTags.vocabulary}
+            onAdd={starTags.add}
+            onRemove={starTags.remove}
+            onCreate={starTags.create}
+            hint={
+              videoCount > 0
+                ? `Tags you add or remove here are also added to or removed from all ${videoCount} of ${star.Name}'s videos, and new videos start with them.`
+                : 'New videos of this star start with these tags.'
+            }
+          />
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

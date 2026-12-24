@@ -1,3 +1,7 @@
+/** The address of a Drive thumbnail with its longest side at `size` pixels, or null. */
+const resized = (image, size) =>
+  /=s\d+$/.test(image?.thumbnailLink || '') ? image.thumbnailLink.replace(/=s\d+$/, `=s${size}`) : null;
+
 /**
  * URL of a screen-sized rendition of a Drive image, from Drive's thumbnail
  * service. A phone photo's original is often 3–8 MB; this is typically a few
@@ -8,8 +12,9 @@
  * @returns the URL, or null when Drive gave no resizable thumbnail
  */
 export const viewerUrl = (image) => {
-  if (!image?.thumbnailLink || !/=s\d+$/.test(image.thumbnailLink)) return null;
   const longestSide = Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1);
-  const size = [1024, 1600, 2048].find((step) => step >= longestSide) || 2048;
-  return image.thumbnailLink.replace(/=s\d+$/, `=s${size}`);
+  return resized(image, [1024, 1600, 2048].find((step) => step >= longestSide) || 2048);
 };
+
+/** The picture for a tile in the grid. Drive's own link is 220px, which looks soft there. */
+export const tileUrl = (image) => resized(image, 480) || image?.thumbnailLink || null;

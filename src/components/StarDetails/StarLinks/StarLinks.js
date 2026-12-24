@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from '../../common/Icon';
+import SidebarSection from '../../VideosPage/SidebarSection';
 import * as starsService from '../../../services/starsService';
 import { toShortUrl } from '../../../utils/url';
 import './StarLinks.css';
@@ -28,9 +29,7 @@ const StarLinks = ({ star, onChange }) => {
   };
 
   return (
-    <section className="star-links" aria-label="Sites">
-      <h3 className="sidebar-section-title">Sites</h3>
-
+    <SidebarSection title="Sites" count={links.length}>
       {links.length > 0 && (
         <ul className="star-links-list">
           {links.map((url) => (
@@ -40,7 +39,7 @@ const StarLinks = ({ star, onChange }) => {
               </a>
               <button
                 type="button"
-                className="star-link-remove"
+                className="icon-btn icon-btn--danger star-link-remove"
                 onClick={() => onChange(starsService.removeLink(star, url))}
                 aria-label={`Remove ${toShortUrl(url)}`}
                 title="Remove"
@@ -52,9 +51,10 @@ const StarLinks = ({ star, onChange }) => {
         </ul>
       )}
 
-      <form className="star-links-add" onSubmit={handleAdd}>
+      <form onSubmit={handleAdd}>
         <input
           type="text"
+          className="input star-links-input"
           inputMode="url"
           autoCapitalize="none"
           autoComplete="off"
@@ -68,9 +68,9 @@ const StarLinks = ({ star, onChange }) => {
             setError('');
           }}
         />
-        {error && <p role="alert">{error}</p>}
+        {error && <p className="star-links-error" role="alert">{error}</p>}
       </form>
-    </section>
+    </SidebarSection>
   );
 };
 

@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import VideoDialog from './VideoDialog';
 
 const selectedTags = () =>
-  [...document.querySelectorAll('.tag-editor-tag.selected')].map((el) => el.textContent.replace('×', '').trim());
+  [...document.querySelectorAll('.tag-editor-tag.selected')].map((el) => el.textContent);
 
 const durationField = () => screen.getByPlaceholderText('mm:ss');
 
@@ -25,7 +25,7 @@ it('closes with Esc, for adding and editing alike', () => {
   const { unmount } = render(
     <VideoDialog title="Add New Video" onSave={() => {}} onCancel={onCancel} />
   );
-  fireEvent.keyDown(screen.getByPlaceholderText('Video Name'), { key: 'Escape' });
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' });
   unmount();
 
   render(
@@ -86,8 +86,8 @@ describe("a new video starts with its star's tags", () => {
     expect(selectedTags()).toEqual(['Drama', 'Travel']);
 
     // The user picks one tag by hand and removes one of Amara's.
-    fireEvent.click(screen.getByText('Music', { selector: '.tag-editor-tag.available' }));
-    fireEvent.click(screen.getByText('Travel', { selector: '.tag-editor-tag.selected' }));
+    fireEvent.click(screen.getByText('Music', { selector: '.available .chip-text' }));
+    fireEvent.click(screen.getByText('Travel', { selector: '.selected .chip-text' }));
     expect(selectedTags()).toEqual(['Drama', 'Music']);
 
     // Switching star swaps Amara's remaining tag for Bea's, keeping "Music".
@@ -97,8 +97,8 @@ describe("a new video starts with its star's tags", () => {
 
   it('saves the tags with the video, and editing leaves tags alone', () => {
     const onSave = renderDialog({ defaultTags: ['Drama'] });
-    fireEvent.change(screen.getByPlaceholderText('Video Name'), { target: { value: 'Clip' } });
-    fireEvent.change(screen.getByPlaceholderText('Image URL'), { target: { value: 'https://example.test/i.jpg' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clip' } });
+    fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/i.jpg' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Clip', tags: ['Drama'] }));
   });
@@ -129,7 +129,7 @@ describe('moving a video to another star', () => {
 
   it('lists the stars at once, and moves only after one is chosen and confirmed', () => {
     const { onMove, onSave } = renderEdit();
-    fireEvent.change(screen.getByPlaceholderText('Video Name'), { target: { value: 'Clip 2' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clip 2' } });
     fireEvent.click(button('Move'));
 
     expect(button('Save')).toBeNull();
@@ -159,11 +159,11 @@ describe('moving a video to another star', () => {
 
   it('does not move a video with its name missing', () => {
     const { onMove } = renderEdit();
-    fireEvent.change(screen.getByPlaceholderText('Video Name'), { target: { value: ' ' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: ' ' } });
     fireEvent.click(button('Move'));
     pick('Cora');
     fireEvent.click(button('Move'));
-    expect(screen.getByRole('alert')).toHaveTextContent(/name and thumbnail/);
+    expect(screen.getByRole('alert')).toHaveTextContent('A name and an image link are both required.');
     expect(onMove).not.toHaveBeenCalled();
   });
 

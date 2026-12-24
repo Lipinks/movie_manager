@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import './ThumbnailPreview.css';
 
-const ThumbnailPreview = ({ imageUrl, className = '' }) => {
+/**
+ * The picture at `imageUrl`, cropped the way its card will show it.
+ *
+ * @param {boolean} [portrait]  a star's card is upright; a video's is wide
+ */
+const ThumbnailPreview = ({ imageUrl, portrait = false, className = '' }) => {
   const [previewError, setPreviewError] = useState(false);
   const thumbnailUrl = (imageUrl || '').trim();
 
@@ -10,22 +15,14 @@ const ThumbnailPreview = ({ imageUrl, className = '' }) => {
   }, [thumbnailUrl]);
 
   return (
-    <div className={`thumbnail-preview-panel ${className}`.trim()}>
-      <div className="thumbnail-preview-title">Thumbnail Preview</div>
-      <div className="thumbnail-preview-frame">
-        {thumbnailUrl && !previewError ? (
-          <img
-            src={thumbnailUrl}
-            alt="Thumbnail preview"
-            className="thumbnail-preview-image"
-            onError={() => setPreviewError(true)}
-          />
-        ) : (
-          <div className="thumbnail-preview-placeholder">
-            {thumbnailUrl ? 'Unable to load image' : 'Paste Thumbnail URL to preview'}
-          </div>
-        )}
-      </div>
+    <div className={`thumbnail-preview ${portrait ? 'is-portrait' : ''} ${className}`.trim()}>
+      {thumbnailUrl && !previewError ? (
+        <img src={thumbnailUrl} alt="Thumbnail preview" onError={() => setPreviewError(true)} />
+      ) : (
+        <span className="field-hint">
+          {thumbnailUrl ? 'Unable to load image' : 'Paste a picture’s address to see it here'}
+        </span>
+      )}
     </div>
   );
 };

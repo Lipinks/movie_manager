@@ -1,94 +1,229 @@
 /* ====================================
-   DESIGN TOKENS
-   Previously these lived inside AddStarDialog.css, which meant every other
-   stylesheet that used --gold-* silently depended on that one component's CSS
-   being bundled. They are global tokens, so they live in a global file.
+   DESIGN TOKENS AND BASE STYLES
+   Every colour, corner, shadow and layer in the app comes from here. Dark mode
+   is <html data-theme="dark"> (see services/themeService.js): it only swaps
+   these values, so component styles never mention a theme. When a component
+   needs a colour, use the token for its role rather than a new value.
    ==================================== */
-/* Web fonts are loaded once, from public/index.html, so the browser finds them
-   with the page instead of only after this stylesheet has downloaded. */
+
+/* Shown until Inter has loaded, at Inter's width and height, so the text
+   doesn't move when it arrives. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  size-adjust: 107.12%;
+}
 
 :root {
-  /* Brand */
-  --gold-primary: #FFD700;
-  --gold-dark: #B8860B;
-  --gold-accent: #DAA520;
-  --cream-bg: #fef9e7;
+  color-scheme: light;
 
-  --accent-indigo: #667eea;
-  --accent-purple: #764ba2;
+  --font: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-brand: 'Playfair Display', Georgia, 'Times New Roman', serif;
 
-  /* Neutrals */
+  /* Surfaces, from the page up. 2 and 3 are quiet and hovered areas on 1. */
+  --page: #f7f5f0;
   --surface: #ffffff;
-  --surface-muted: #f8fafc;
-  --border-subtle: #e2e8f0;
-  --text-strong: #1e293b;
-  --text-muted: #64748b;
+  --surface-2: #fbf9f4;
+  --surface-3: #f2eee4;
+  --line: #e9e4d9;
+  --line-strong: #d6cebd;
 
-  /* Feedback */
-  --danger: #dc2626;
+  /* Text: main, secondary, hints. All readable (4.5:1) on every surface. */
+  --text: #1c1913;
+  --text-2: #585145;
+  --text-3: #736b5d;
 
-  /* Elevation */
-  --shadow-dialog: 0 20px 40px rgba(0, 0, 0, 0.3);
+  /* Gold: the one accent. `accent` for lines and marks, `accent-text` for
+     words, `accent-fill` for the main button, `accent-soft` for selected. */
+  --accent: #d6a01c;
+  --accent-text: #7b5a05;
+  --accent-fill: linear-gradient(180deg, #f8d569, #e8b32b);
+  --accent-fill-hover: linear-gradient(180deg, #fadd80, #f0bf3f);
+  --accent-soft: #fcf2d5;
+  --accent-line: #ebd394;
+  --on-accent: #281d00;
+  --ring: rgba(214, 160, 28, 0.3);
 
-  /* Layering — kept together so overlays never fight each other */
-  --z-modal: 1000;
+  --danger: #c22f2f;
+  --danger-fill: #d23b3b;
+  --danger-soft: #fdeeec;
+  --danger-line: #f3cac5;
+  --ok: #15803d;
+  --warn: #9f5606;
+  --warn-soft: #fff4df;
+  --warn-line: #f0d49d;
+
+  /* The header, and the tab bar it becomes on phones. */
+  --bar: #fffdf8;
+  --bar-line: #ece2c8;
+
+  --scrim: rgba(28, 22, 8, 0.56);
+  --shadow-1: 0 1px 2px rgba(64, 48, 12, 0.07);
+  --shadow-2: 0 10px 24px -10px rgba(64, 48, 12, 0.26), 0 2px 6px -2px rgba(64, 48, 12, 0.1);
+  --shadow-3: 0 28px 64px -16px rgba(40, 30, 8, 0.42), 0 8px 20px -8px rgba(40, 30, 8, 0.2);
+
+  --radius-s: 8px;
+  --radius: 10px;
+  --radius-l: 14px;
+  --radius-xl: 20px;
+
+  --header-h: 56px;
+  /* Room the phone tab bar takes at the bottom; none on wider screens. */
+  --tabbar-h: 0px;
+  --page-x: 24px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* Layers, lowest first. */
+  --z-header: 1000;
+  --z-menu: 1050;
+  --z-modal: 1100;
+  --z-search: 1200;
+  --z-confirm: 1300;
+  --z-toast: 1400;
 }
 
-/* ====================================
-   DARK MODE
-   Switched on by <html data-theme="dark"> (see services/themeService.js).
+@media (max-width: 920px) {
+  :root {
+    --page-x: 16px;
+  }
+}
 
-   Component styles write neutral colours as
-       background: var(--dark-surface, #ffffff);
-   The --dark-* variables below exist only in dark mode, so light mode always
-   uses the original colour after the comma and is unchanged. When adding a
-   neutral colour to a stylesheet, wrap it the same way with the matching
-   role, or it will stay light in dark mode.
-   ==================================== */
+@media (max-width: 768px) {
+  :root {
+    --header-h: 52px;
+    --tabbar-h: calc(58px + env(safe-area-inset-bottom, 0px));
+    --page-x: 12px;
+  }
+}
+
 [data-theme='dark'] {
-  /* Native controls, scrollbars and form fields render dark too. */
-  color-scheme: dark;
+  color-scheme: dark; /* native controls and scrollbars too */
 
-  --dark-page: #111318;
-  --dark-surface: #1b1e24;
-  --dark-surface-muted: #20242b;
-  --dark-surface-strong: #2a2f37;
-  --dark-surface-stronger: #3a404b;
+  --page: #0e0e10;
+  --surface: #17171a;
+  --surface-2: #1d1d21;
+  --surface-3: #28282d;
+  --line: #29292f;
+  --line-strong: #3d3d45;
 
-  --dark-border: #2e333b;
-  --dark-border-strong: #3d434e;
-  --dark-border-stronger: #565d6a;
+  --text: #f3f1ec;
+  --text-2: #bfbbb2;
+  --text-3: #97938a;
 
-  --dark-text-strong: #eceef1;
-  --dark-text: #cdd2d9;
-  --dark-text-muted: #a3abb7;
-  --dark-text-faint: #7f8794;
+  --accent: #e2b344;
+  --accent-text: #f0cb6b;
+  --accent-soft: #2b2412;
+  --accent-line: #57481f;
+  --ring: rgba(226, 179, 68, 0.3);
 
-  /* Tinted backgrounds are solid (each is the tint mixed over --dark-surface),
-     because some fill dialogs and overlays that must not be see-through. */
-  --dark-accent-bg: #292f48;
-  --dark-accent-text: #a5b4fc;
-  --dark-danger-bg: #3a2329;
-  --dark-danger-border: rgba(239, 68, 68, 0.4);
-  --dark-success-bg: #1c352c;
-  --dark-success-border: rgba(34, 197, 94, 0.4);
-  --dark-success-text: #4ade80;
-  --dark-gold-bg: #2d2b1f;
-  --dark-gold-text: #e6c158;
+  --danger: #f58f88;
+  --danger-fill: #cf3d3d;
+  --danger-soft: #331b1b;
+  --danger-line: #612f2d;
+  --ok: #63d48c;
+  --warn: #f2b760;
+  --warn-soft: #30250f;
+  --warn-line: #5e471c;
 
-  /* Wash laid over a star's photo behind their videos (VideosPage.js). */
-  --dark-image-wash: rgba(0, 0, 0, 0.45);
+  --bar: #131315;
+  --bar-line: #2a2822;
 
-  /* The shared tokens above, for components that use them directly. */
-  --surface: var(--dark-surface);
-  --surface-muted: var(--dark-surface-muted);
-  --border-subtle: var(--dark-border);
-  --text-strong: var(--dark-text-strong);
-  --text-muted: var(--dark-text-muted);
-  --cream-bg: var(--dark-surface-muted);
+  --scrim: rgba(0, 0, 0, 0.7);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 12px 28px -10px rgba(0, 0, 0, 0.75), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 28px 64px -12px rgba(0, 0, 0, 0.8), 0 8px 20px -8px rgba(0, 0, 0, 0.6);
 }
 
-[data-theme='dark'] body {
-  background: var(--dark-page);
-  color: var(--dark-text);
+/* ── Base ── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--page);
+  /* Always there, so going from a long page to a short one doesn't shift the
+     header sideways. */
+  overflow-y: scroll;
+  scrollbar-color: var(--line-strong) var(--page);
+}
+
+body {
+  margin: 0;
+  /* No stray sideways scrolling on phones. "clip" rather than "hidden", which
+     would stop the sticky sidebars from sticking. */
+  overflow-x: clip;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  /* A long name or address without spaces wraps rather than sticking out. */
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+img {
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-line);
+}
+
+/* A dialog is open: the page behind it stays put. The gap is the width of the
+   scrollbar that disappears (see hooks/useScrollLock.js). */
+.scroll-locked {
+  overflow: hidden;
+}
+
+.scroll-locked body {
+  padding-right: var(--scrollbar-gap, 0px);
+}
+
+.scroll-locked .header {
+  right: var(--scrollbar-gap, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

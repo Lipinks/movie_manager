@@ -22,10 +22,14 @@ const readSaved = () => {
   }
 };
 
+/** The colour of a phone browser's own bar above the page: the header's. */
+const BAR_COLORS = { [THEMES.LIGHT]: '#fffdf8', [THEMES.DARK]: '#131315' };
+
 const apply = (theme) => {
-  // Light mode is the page exactly as it was before themes existed: no attribute.
+  // Light mode has no attribute: it is what the stylesheets start from.
   if (theme === THEMES.DARK) document.documentElement.dataset.theme = THEMES.DARK;
   else delete document.documentElement.dataset.theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLORS[theme]);
 };
 
 let current = readSaved();

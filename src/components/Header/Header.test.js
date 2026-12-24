@@ -42,19 +42,20 @@ afterEach(() => {
 });
 
 describe('navigation', () => {
-  it('uses icon buttons named for their page, and marks the current one', () => {
+  it('uses icon links named for their page, and marks the current one', () => {
     renderHeader();
     const nav = screen.getByRole('navigation', { name: 'Main' });
+    const link = (name) => within(nav).getByRole('link', { name });
 
-    expect(within(nav).getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-    fireEvent.click(within(nav).getByRole('button', { name: 'Videos' }));
+    expect(link('Home')).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(link('Videos'));
 
     expect(location()).toBe('/videos');
-    expect(within(nav).getByRole('button', { name: 'Videos' })).toHaveAttribute('aria-current', 'page');
-    expect(within(nav).getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current');
+    expect(link('Videos')).toHaveAttribute('aria-current', 'page');
+    expect(link('Home')).not.toHaveAttribute('aria-current');
     // Icons, not text or emoji.
-    expect(within(nav).getByRole('button', { name: 'Videos' }).querySelector('svg')).not.toBeNull();
-    expect(within(nav).getByRole('button', { name: 'Videos' }).textContent).toBe('');
+    expect(link('Videos').querySelector('svg')).not.toBeNull();
+    expect(link('Videos').textContent).toBe('');
   });
 });
 
@@ -123,12 +124,15 @@ describe('sync and sign-out menu', () => {
 describe('search', () => {
   const searchBox = () => screen.findByRole('combobox', { name: 'Search' });
 
-  it('opens from the 🔍 button, Ctrl+K and "/"', async () => {
+  it('opens from the search button, Ctrl+K and "/"', async () => {
     renderHeader();
+    const button = screen.getByRole('button', { name: 'Search' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    button.focus();
+    fireEvent.click(button);
     fireEvent.keyDown(await searchBox(), { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull();
+    expect(button).toHaveFocus();
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     fireEvent.keyDown(await searchBox(), { key: 'Escape' });

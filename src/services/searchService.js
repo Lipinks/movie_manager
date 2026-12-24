@@ -37,7 +37,7 @@ export const MIN_QUERY_LENGTH = 3;
 export const isLongEnough = (query) => normalize(query).replace(/\s+/g, '').length >= MIN_QUERY_LENGTH;
 
 /** Searchable text of a video: its name, its star and its categories. */
-const videoText = (video) => normalize([video.name, toDisplayName(video.starName), ...(video.tags || [])].join(' '));
+const videoText = (video) => normalize([video.name, video.starName, ...(video.tags || [])].join(' '));
 
 /**
  * True when a video matches every word of `query`, in any of its fields.
@@ -90,6 +90,11 @@ const entry = (id, title, fields, payload) => ({
  */
 export const buildIndex = () => {
   const videos = favoritesService.listAll();
+  const stars = starsService.getStars();
+
+  // Videos only know their star's lowercased name; show it as it was typed.
+  const starNames = new Map(stars.map((star) => [toStarKey(star.Name), star.Name]));
+  const nameOfStar = (key) => starNames.get(key) || toDisplayName(key);
 
   const videoCountByStar = new Map();
   const videoCountByTag = new Map();
@@ -101,7 +106,7 @@ export const buildIndex = () => {
   const tagNames = new Set([...tagService.getTags(), ...videoCountByTag.keys()]);
 
   return {
-    stars: starsService.getStars().map((star, i) =>
+    stars: stars.map((star, i) =>
       entry(`star-${i}`, star.Name, star.Tags || [], {
         imageUrl: star.Image_Link,
         starKey: toStarKey(star.Name),
@@ -109,10 +114,10 @@ export const buildIndex = () => {
       })
     ),
     videos: videos.map((video) =>
-      entry(`video-${video.starName}-${video.id}`, video.name, [toDisplayName(video.starName), ...(video.tags || [])], {
+      entry(`video-${video.starName}-${video.id}`, video.name, [video.starName, ...(video.tags || [])], {
         imageUrl: video.imageUrl,
         url: video.url,
-        starName: toDisplayName(video.starName),
+        starName: nameOfStar(video.starName),
         tags: video.tags || [],
       })
     ),
