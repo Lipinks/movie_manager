@@ -1,19 +1,39 @@
 {
   "files": {
-    "main.css": "/movie_manager/static/css/main.40ac9cd9.css",
-    "main.js": "/movie_manager/static/js/main.e0bebf7d.js",
-    "static/css/931.d710fa52.chunk.css": "/movie_manager/static/css/931.d710fa52.chunk.css",
-    "static/js/931.1d77ce52.chunk.js": "/movie_manager/static/js/931.1d77ce52.chunk.js",
-    "static/js/453.b00c3c42.chunk.js": "/movie_manager/static/js/453.b00c3c42.chunk.js",
+    "main.css": "/movie_manager/static/css/main.6612c9ff.css",
+    "main.js": "/movie_manager/static/js/main.7c159c7a.js",
+    "videos.css": "/movie_manager/static/css/videos.9a531dac.chunk.css",
+    "videos.js": "/movie_manager/static/js/videos.6a76c7ad.chunk.js",
+    "category.css": "/movie_manager/static/css/category.afd75cba.chunk.css",
+    "category.js": "/movie_manager/static/js/category.d98e823c.chunk.js",
+    "updates.css": "/movie_manager/static/css/updates.25647f4c.chunk.css",
+    "updates.js": "/movie_manager/static/js/updates.d96d65e0.chunk.js",
+    "youtube.css": "/movie_manager/static/css/youtube.9b4d3dec.chunk.css",
+    "youtube.js": "/movie_manager/static/js/youtube.41f25ada.chunk.js",
+    "gallery.css": "/movie_manager/static/css/gallery.81df1bb1.chunk.css",
+    "gallery.js": "/movie_manager/static/js/gallery.6380e3e8.chunk.js",
+    "static/css/931.8b2ec640.chunk.css": "/movie_manager/static/css/931.8b2ec640.chunk.css",
+    "static/js/931.a6a39501.chunk.js": "/movie_manager/static/js/931.a6a39501.chunk.js",
+    "static/js/453.f9ebe850.chunk.js": "/movie_manager/static/js/453.f9ebe850.chunk.js",
     "index.html": "/movie_manager/index.html",
-    "main.40ac9cd9.css.map": "/movie_manager/static/css/main.40ac9cd9.css.map",
-    "main.e0bebf7d.js.map": "/movie_manager/static/js/main.e0bebf7d.js.map",
-    "931.d710fa52.chunk.css.map": "/movie_manager/static/css/931.d710fa52.chunk.css.map",
-    "931.1d77ce52.chunk.js.map": "/movie_manager/static/js/931.1d77ce52.chunk.js.map",
-    "453.b00c3c42.chunk.js.map": "/movie_manager/static/js/453.b00c3c42.chunk.js.map"
+    "main.6612c9ff.css.map": "/movie_manager/static/css/main.6612c9ff.css.map",
+    "main.7c159c7a.js.map": "/movie_manager/static/js/main.7c159c7a.js.map",
+    "videos.9a531dac.chunk.css.map": "/movie_manager/static/css/videos.9a531dac.chunk.css.map",
+    "videos.6a76c7ad.chunk.js.map": "/movie_manager/static/js/videos.6a76c7ad.chunk.js.map",
+    "category.afd75cba.chunk.css.map": "/movie_manager/static/css/category.afd75cba.chunk.css.map",
+    "category.d98e823c.chunk.js.map": "/movie_manager/static/js/category.d98e823c.chunk.js.map",
+    "updates.25647f4c.chunk.css.map": "/movie_manager/static/css/updates.25647f4c.chunk.css.map",
+    "updates.d96d65e0.chunk.js.map": "/movie_manager/static/js/updates.d96d65e0.chunk.js.map",
+    "youtube.9b4d3dec.chunk.css.map": "/movie_manager/static/css/youtube.9b4d3dec.chunk.css.map",
+    "youtube.41f25ada.chunk.js.map": "/movie_manager/static/js/youtube.41f25ada.chunk.js.map",
+    "gallery.81df1bb1.chunk.css.map": "/movie_manager/static/css/gallery.81df1bb1.chunk.css.map",
+    "gallery.6380e3e8.chunk.js.map": "/movie_manager/static/js/gallery.6380e3e8.chunk.js.map",
+    "931.8b2ec640.chunk.css.map": "/movie_manager/static/css/931.8b2ec640.chunk.css.map",
+    "931.a6a39501.chunk.js.map": "/movie_manager/static/js/931.a6a39501.chunk.js.map",
+    "453.f9ebe850.chunk.js.map": "/movie_manager/static/js/453.f9ebe850.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.40ac9cd9.css",
-    "static/js/main.e0bebf7d.js"
+    "static/css/main.6612c9ff.css",
+    "static/js/main.7c159c7a.js"
   ]
 }
