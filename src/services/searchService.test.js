@@ -57,6 +57,13 @@ it('finds categories with their video counts', () => {
   expect(category).toMatchObject({ title: 'Travel', videoCount: 2 });
 });
 
+it("finds a star by a tag of its own, which isn't a category", () => {
+  storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara Dawn', Image_Link: 'a.jpg', Tags: ['Dancer'] }]);
+  const groups = search(buildIndex(), 'dancer');
+  expect(groups.map((group) => group.key)).toEqual(['stars']);
+  expect(titles(groups, 'stars')).toEqual(['Amara Dawn']);
+});
+
 it('searches Gallery photos from folders opened this visit', () => {
   sessionStorage.setItem('galleryFolderId', 'root');
   sessionStorage.setItem(

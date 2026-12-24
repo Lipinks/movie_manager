@@ -9,7 +9,7 @@ const tagsOf = (id) => storage.getItem(storage.KEYS.FAVORITES).amara.find((v) =>
 
 beforeEach(() => {
   Object.values(storage.KEYS).forEach((key) => storage.removeItem(key));
-  storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara', Image_Link: 'x', Tags: ['Drama'] }]);
+  storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara', Image_Link: 'x', Tags: ['Drama', 'Dancer'] }]);
   storage.setItem(storage.KEYS.TAGS, ['Drama', 'Travel']);
   storage.setItem(storage.KEYS.FAVORITES, { amara: [video(1, ['Drama']), video(2, ['Drama', 'Travel']), video(3, [])] });
 });
@@ -25,10 +25,11 @@ const openDrama = () => {
   return within(screen.getByRole('dialog'));
 };
 
-it('links each category to its videos', () => {
+it('links each category to its videos, leaving out the star tags', () => {
   openDrama();
   expect(screen.getByRole('link', { name: 'Drama' })).toHaveAttribute('href', '/videos?tag=Drama');
   expect(screen.getByRole('link', { name: 'Travel' })).toHaveAttribute('href', '/videos?tag=Travel');
+  expect(screen.queryByRole('link', { name: 'Dancer' })).toBeNull();
 });
 
 it('adds the chosen videos to a category', () => {
@@ -66,11 +67,11 @@ it('takes a video out of a category, and picks the cover', () => {
   expect(dialog.queryByText('Cover')).toBeNull();
 });
 
-it('deletes a category only after asking, keeping its videos', () => {
+it('deletes a category only after asking, keeping its videos and the star tags', () => {
   const dialog = openDrama();
   fireEvent.click(dialog.getByRole('button', { name: 'Delete Category' }));
   const question = screen.getByRole('alertdialog', { name: 'Delete the category “Drama”?' });
-  expect(question).toHaveTextContent('It will be removed from 2 videos and 1 star.');
+  expect(question).toHaveTextContent('It will be removed from 2 videos.');
   expect(storage.getItem(storage.KEYS.TAGS)).toContain('Drama');
 
   fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
@@ -79,4 +80,5 @@ it('deletes a category only after asking, keeping its videos', () => {
   expect(screen.queryByRole('link', { name: 'Drama' })).toBeNull();
   expect(storage.getItem(storage.KEYS.TAGS)).toEqual(['Travel']);
   expect(storage.getItem(storage.KEYS.FAVORITES).amara).toHaveLength(3);
+  expect(storage.getItem(storage.KEYS.STARS)[0].Tags).toEqual(['Drama', 'Dancer']);
 });

@@ -319,5 +319,6 @@ it("moves a video off a star's page to the chosen star", () => {
   expect(shown()).not.toContain('Video 1');
   const stored = storage.getItem(storage.KEYS.FAVORITES);
   expect(stored['test star']).toHaveLength(119);
-  expect(stored['other star']).toEqual([expect.objectContaining({ id: 1, name: 'Video 1', tags: ['odd'] })]);
+  // It takes its own tags along, whatever tags the two stars have.
+  expect(stored['other star']).toEqual([expect.objectContaining({ id: 1, name: 'Video 1', tags: ['even'] })]);
 });

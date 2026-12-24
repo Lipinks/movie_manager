@@ -9,13 +9,12 @@ import './TagEditor.css';
  * edit-video dialogs.
  *
  * @param {string[]} selectedTags   tags currently applied to the item
- * @param {string[]} availableTags  the global list of known tags
+ * @param {string[]} availableTags  every tag there is to choose from
  * @param {(tag:string)=>void} onAdd     add an existing tag to the selection
  * @param {(tag:string)=>void} onRemove  remove a tag from the selection
  * @param {(tag:string)=>void} onCreate  create a new tag (and select it)
- * @param {string} [hint]           what picking tags here does
  */
-const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onCreate, hint }) => {
+const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onCreate }) => {
   const [newTag, setNewTag] = useState('');
 
   const createTag = () => {
@@ -84,8 +83,6 @@ const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onC
           Create Tag
         </button>
       </div>
-
-      {hint && <p className="field-hint">{hint}</p>}
     </div>
   );
 };

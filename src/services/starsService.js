@@ -38,6 +38,22 @@ export const findByName = (stars, name) =>
 export const exists = (stars, name) => Boolean(findByName(stars, name));
 
 /* ------------------------------------------------------------------ *
+ * Tags: `star.Tags`. The star tags are simply every tag some star has, so
+ * there is no separate list to store or sync. Videos have tags of their own
+ * (see tagService), and the two are never mixed.
+ * ------------------------------------------------------------------ */
+
+/** A star's tags, ignoring anything malformed in older data. */
+export const getTags = (star) =>
+  Array.isArray(star?.Tags) ? star.Tags.filter((tag) => typeof tag === 'string' && tag.trim()) : [];
+
+/** Every tag that some star has, alphabetically. */
+export const getAllTags = () =>
+  [...new Set(getStars().flatMap((star) => getTags(star)))].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: 'base' })
+  );
+
+/* ------------------------------------------------------------------ *
  * Site links: `star.Links`, a list of http(s) addresses in the order they
  * were added. These return a new star; the caller saves the roster.
  * ------------------------------------------------------------------ */

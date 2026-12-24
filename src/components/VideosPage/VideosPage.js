@@ -37,9 +37,6 @@ const orderOptions = [
 
 const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
-/** A star's tags, ignoring anything malformed in older data. */
-const tagList = (tags) => (Array.isArray(tags) ? tags.filter((tag) => typeof tag === 'string' && tag.trim()) : []);
-
 /** Cards rendered at first and per "show more"; the rest load as you scroll. */
 const VIDEOS_PER_PAGE = 50;
 
@@ -73,8 +70,7 @@ const VideosPage = ({
   starName = '',
   starImage,
   starDataBase,
-  starTags,
-  dataVersion = 0,
+  starTags = [], // about the star; the videos have tags of their own
   onEditStar,
   sidebarExtra = null, // shown in the sidebar, under the controls
 }) => {
@@ -93,10 +89,8 @@ const VideosPage = ({
       // pickers too.
       roster: starsService.getStars(),
     }),
-    // `dataVersion` is the star page's own `version`: it changes when that page
-    // edits these videos (a star's tags carried over to all of them, say).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isMainVideosTab, starName, version, dataVersion]
+    [isMainVideosTab, starName, version]
   );
 
   // What is shown lives in the URL (?tag=…&sort=…). So the sidebar, the tags
@@ -183,15 +177,6 @@ const VideosPage = ({
   const starSelectOptions = useMemo(
     () => roster.map((star) => ({ value: star.Name, label: star.Name })),
     [roster]
-  );
-
-  // New videos start with their star's tags (see VideoDialog).
-  const ownTags = useMemo(() => tagList(starTags), [starTags]);
-  // Read when asked: on a star's page their tags can be edited while this
-  // page is open, which `roster` here doesn't follow.
-  const starTagsFor = useCallback(
-    (name) => tagList(starsService.findByName(starsService.getStars(), name)?.Tags),
-    []
   );
 
   const filteredFavorites = useMemo(() => {
@@ -322,21 +307,10 @@ const VideosPage = ({
           <h1>{starName}</h1>
           <CopyButton text={starName} label="star name" />
         </div>
-        {ownTags.length > 0 && (
-          <div className="star-profile-tags" aria-label={`${starName}'s tags`}>
-            {ownTags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                className={`chip ${selectedTag === tag ? 'is-active' : ''}`.trim()}
-                aria-pressed={selectedTag === tag}
-                onClick={() => setSelectedTag(selectedTag === tag ? '' : tag)}
-                title={`Show ${starName}'s ${tag} videos`}
-              >
-                <span className="chip-text">{tag}</span>
-              </button>
-            ))}
-          </div>
+        {starTags.length > 0 && (
+          <ul className="star-profile-tags" aria-label={`${starName}'s tags`}>
+            {starTags.map((tag) => <li key={tag}>{tag}</li>)}
+          </ul>
         )}
       </div>
       <div className="star-profile-actions">
@@ -492,8 +466,6 @@ const VideosPage = ({
         <VideoDialog
           title="Add New Video"
           saveLabel="Save"
-          defaultTags={isMainVideosTab ? [] : ownTags}
-          starTagsFor={isMainVideosTab ? starTagsFor : null}
           tags={availableTags}
           onCreateTag={handleCreateTag}
           onSave={handleAddVideo}
@@ -512,8 +484,6 @@ const VideosPage = ({
           onCreateTag={handleCreateTag}
           onSave={handleUpdateVideo}
           onCancel={() => setEditingVideo(null)}
-          initialStarName={editingVideo.starName}
-          starTagsFor={starTagsFor}
           moveOptions={starSelectOptions.filter((option) => !isSameStar(option.value, editingVideo.starName))}
           onMove={handleMoveVideo}
         />

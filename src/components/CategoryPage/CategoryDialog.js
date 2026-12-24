@@ -1,7 +1,6 @@
 import { useState, useMemo, useCallback, useLayoutEffect, useRef } from 'react';
 import * as favoritesService from '../../services/favoritesService';
 import * as tagService from '../../services/tagService';
-import * as starsService from '../../services/starsService';
 import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
 import MediaImage from '../common/MediaImage';
@@ -134,18 +133,13 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
 
   const handleDeleteCategory = () => {
     const count = assigned.length;
-    const starCount = starsService
-      .getStars()
-      .filter((star) => Array.isArray(star.Tags) && star.Tags.includes(categoryName)).length;
-    const users = [
-      count && `${count} video${count === 1 ? '' : 's'}`,
-      starCount && `${starCount} star${starCount === 1 ? '' : 's'}`,
-    ].filter(Boolean);
-    const impact = users.length ? `It will be removed from ${users.join(' and ')}.` : 'No videos or stars are using it.';
+    const impact = count
+      ? `It will be removed from ${count} video${count === 1 ? '' : 's'}.`
+      : 'No videos are using it.';
 
     askToConfirm({
       title: `Delete the category “${categoryName}”?`,
-      message: `${impact}\nThe videos and stars themselves will not be deleted.`,
+      message: `${impact}\nThe videos themselves will not be deleted, and star tags stay as they are.`,
       confirmLabel: 'Delete',
       onConfirm: () => {
         if (commit(() => tagService.deleteTag(categoryName), `Deleted the category ${categoryName}.`)) {

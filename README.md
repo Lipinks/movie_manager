@@ -11,11 +11,12 @@ Live site: <https://lipinks.github.io/movie_manager>
 
 - **Stars**: a photo grid of stars, in a new random order each time the site
   opens, that can be reshuffled or sorted alphabetically. Each star has a page
-  with its videos, an optional database link, and an edit dialog.
+  with its videos, an optional database link, and an edit dialog. Star tags
+  describe the star only; they are separate from the video tags.
 - **Videos**: every video across all stars, in a new random order each time the
   site opens. Filterable by category and star, sortable by creation or modified
   time, and shuffleable.
-- **Categories**: one card per tag, with a cover picked automatically (or
+- **Categories**: one card per video tag, with a cover picked automatically (or
   pinned by hand). Videos can be added to or removed from a category, and a
   category can be deleted without deleting its videos.
 - **YouTube**: saved embeds. Paste a watch URL, a `youtu.be` link or an
@@ -51,6 +52,7 @@ The two header buttons still force a full transfer:
 
 The documents are JSON files in your Drive: `star.json`, `favorites.json`,
 `tags.json`, `youtube.json`, `categoryThumbnails.json` and `updates.json`.
+`tags.json` holds the video tags; a star's tags are saved with it in `star.json`.
 
 Sign-in uses Google Identity Services with the full `drive` scope. Access
 tokens last about an hour and are renewed silently while your Google session

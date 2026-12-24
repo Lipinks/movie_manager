@@ -1,54 +1,67 @@
 import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import * as starsService from '../../services/starsService';
 import * as storage from '../../utils/storage';
 import StarDetails from './StarDetails';
 
-const tagsOfVideo = (name) =>
-  storage.getItem(storage.KEYS.FAVORITES)['amara dawn'].find((video) => video.name === name).tags;
-
-const chipsOnCard = (container, name) =>
-  [...container.querySelectorAll('.video-card')]
-    .find((card) => card.textContent.includes(name))
-    .querySelectorAll('.video-tag');
-
-const Page = () => {
-  const [stars, setStars] = useState([{ Name: 'Amara Dawn', Image_Link: 'a.jpg', Tags: ['Drama'] }]);
-  return <StarDetails stars={stars} onStarsUpdate={setStars} />;
-};
+const texts = (selector) => [...document.querySelectorAll(selector)].map((el) => el.textContent);
 
 beforeEach(() => {
   Object.values(storage.KEYS).forEach((key) => storage.removeItem(key));
-  storage.setItem(storage.KEYS.TAGS, ['Drama', 'Travel', 'Music']);
-  storage.setItem(storage.KEYS.FAVORITES, {
-    'amara dawn': [
-      { id: 1, name: 'Desert Road Trip', imageUrl: '1.jpg', url: 'https://example.test/1', tags: ['Drama', 'Music'] },
-      { id: 2, name: 'Night Walk', imageUrl: '2.jpg', url: 'https://example.test/2', tags: [] },
-    ],
-  });
 });
 
-it("adds and removes a star's tags on all of that star's videos", () => {
-  const { container } = render(
-    <MemoryRouter initialEntries={['/star/amara%20dawn']}>
-      <Routes>
-        <Route path="/star/:starName" element={<Page />} />
-      </Routes>
-    </MemoryRouter>
-  );
+describe("a star's tags", () => {
+  const renderStar = () => {
+    storage.setItem(storage.KEYS.STARS, [
+      { Name: 'Amara Dawn', Image_Link: 'a.jpg', Tags: ['Dancer', 'Drama'] },
+      { Name: 'Bela Stone', Image_Link: 'b.jpg', Tags: ['Singer'] },
+    ]);
+    storage.setItem(storage.KEYS.TAGS, ['Drama', 'Music', 'Travel']);
+    storage.setItem(storage.KEYS.FAVORITES, {
+      'amara dawn': [{ id: 1, name: 'Night Walk', imageUrl: '1.jpg', url: '', tags: ['Drama', 'Music'] }],
+    });
 
-  fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
-  expect(screen.getByText(/all 2 of Amara Dawn's videos/)).toBeInTheDocument();
+    const StarPage = () => {
+      const [stars, setStars] = useState(() => starsService.getStars());
+      return <StarDetails stars={stars} onStarsUpdate={(next) => setStars(starsService.saveStars(next))} />;
+    };
+    render(
+      <MemoryRouter initialEntries={['/star/amara%20dawn']}>
+        <Routes>
+          <Route path="/star/:starName" element={<StarPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+  const storedVideos = () => localStorage.getItem(storage.KEYS.FAVORITES);
 
-  fireEvent.click(screen.getByText('Travel', { selector: '.available .chip-text' }));
-  fireEvent.click(screen.getByText('Drama', { selector: '.selected .chip-text' }));
-  fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+  it('are edited without touching the videos or the video tags', () => {
+    renderStar();
+    const videosBefore = storedVideos();
+    fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
+    // The other stars' tags are offered, not the videos' ones.
+    expect(texts('.tag-editor-tag.available')).toEqual(['Singer']);
 
-  // Saved: Travel added everywhere, Drama removed, other tags kept.
-  expect(tagsOfVideo('Desert Road Trip')).toEqual(['Music', 'Travel']);
-  expect(tagsOfVideo('Night Walk')).toEqual(['Travel']);
-  // And the page shows it straight away.
-  expect([...chipsOnCard(container, 'Desert Road Trip')].map((chip) => chip.textContent)).toEqual(['Music', 'Travel']);
+    fireEvent.click(screen.getByText('Singer', { selector: '.available .chip-text' }));
+    fireEvent.click(screen.getByText('Drama', { selector: '.selected .chip-text' }));
+    fireEvent.change(screen.getByPlaceholderText('Create new tag'), { target: { value: 'Model' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Tag' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+
+    expect(texts('.star-profile-tags li')).toEqual(['Dancer', 'Singer', 'Model']);
+    expect(starsService.getStars()[0].Tags).toEqual(['Dancer', 'Singer', 'Model']);
+    // "Drama" came off the star, but it is also this video's own tag.
+    expect(storedVideos()).toBe(videosBefore);
+    expect(storage.getItem(storage.KEYS.TAGS)).toEqual(['Drama', 'Music', 'Travel']);
+  });
+
+  it('are not given to a new video, nor offered for it', () => {
+    renderStar();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Video' }));
+    expect(texts('.tag-editor-tag.selected')).toEqual([]);
+    expect(texts('.tag-editor-tag.available')).toEqual(['Drama', 'Music', 'Travel']);
+  });
 });
 
 describe('site links', () => {

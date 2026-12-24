@@ -1,26 +1,23 @@
 import * as storage from '../utils/storage';
 import * as favoritesService from './favoritesService';
-import * as starsService from './starsService';
 
 /**
- * The global tag vocabulary shared by stars and videos.
+ * The video tags, which the Categories page shows as categories.
  *
- * Replaces four near-identical "create tag if new, then persist" handlers that
- * lived in StarManager, StarDetails, VideosPage and VideoFormFields — one of
- * which sorted the cached array in place, corrupting the storage cache.
+ * Stars have tags of their own (see starsService). Nothing here reads or
+ * changes those, even when a star and a video have a tag with the same name.
  */
 
 const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
-/** Every known tag, alphabetically sorted. Always a fresh array. */
+/** Every video tag, alphabetically sorted. Always a fresh array. */
 export const getTags = () => {
   const stored = storage.getItem(storage.KEYS.TAGS, []);
   return Array.isArray(stored) ? [...stored].sort(byName) : [];
 };
 
 /**
- * Add a tag to the global vocabulary if it isn't already there
- * (case-insensitively).
+ * Add a video tag if it isn't already there (case-insensitively).
  * @returns the full, sorted tag list — new or unchanged.
  */
 export const addTag = (tag) => {
@@ -39,9 +36,9 @@ export const addTag = (tag) => {
  * Delete a category.
  *
  * The tag is dropped from the vocabulary *and* un-assigned from every video
- * and star that carried it. No video or star is deleted, and each keeps all
- * of its other tags and fields — a category is metadata, so removing it only
- * severs the relationship.
+ * that carried it. No video is deleted, and each keeps all of its other tags
+ * and fields — a category is metadata, so removing it only severs the
+ * relationship.
  *
  * @returns the remaining, sorted tag list
  */
@@ -49,17 +46,6 @@ export const deleteTag = (tag) => {
   // Un-tag first: if this throws (e.g. storage quota) the vocabulary is left
   // intact, so the category is still visible rather than silently orphaned.
   favoritesService.removeTagEverywhere(tag);
-  // Stars too, or a star would hand the deleted tag to its next new video.
-  const stars = starsService.getStars();
-  if (stars.some((star) => Array.isArray(star.Tags) && star.Tags.includes(tag))) {
-    starsService.saveStars(
-      stars.map((star) =>
-        Array.isArray(star.Tags) && star.Tags.includes(tag)
-          ? { ...star, Tags: star.Tags.filter((existing) => existing !== tag) }
-          : star
-      )
-    );
-  }
   clearCategoryThumbnail(tag);
 
   const next = getTags().filter((existing) => existing !== tag);
