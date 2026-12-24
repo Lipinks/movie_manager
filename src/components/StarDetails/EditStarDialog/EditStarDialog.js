@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Modal from '../../common/Modal';
 import ThumbnailPreview from '../../common/ThumbnailPreview';
 import TagEditor from '../../common/TagEditor';
-import { useTagSelection } from '../../../hooks/useTagSelection';
+import { useStarTags } from '../../../hooks/useStarTags';
 
 /**
  * Edit a star's picture, Data Base link and tags.
@@ -11,16 +11,15 @@ import { useTagSelection } from '../../../hooks/useTagSelection';
  * videos are filed under, so renaming would orphan them.
  *
  * @param {object}   star     the star being edited
- * @param {number}   [videoCount]  how many videos the star has (tag edits apply to them)
  * @param {Function} onSave   receives the updated star
  * @param {Function} onCancel
  */
-const EditStarDialog = ({ star, videoCount = 0, onSave, onCancel }) => {
+const EditStarDialog = ({ star, onSave, onCancel }) => {
   const [form, setForm] = useState({
     Image_Link: star.Image_Link || '',
     Data_Base: star.Data_Base || '',
   });
-  const starTags = useTagSelection(star.Tags);
+  const starTags = useStarTags(star);
   const [error, setError] = useState('');
 
   const handleInputChange = (e) => {
@@ -93,11 +92,6 @@ const EditStarDialog = ({ star, videoCount = 0, onSave, onCancel }) => {
             onAdd={starTags.add}
             onRemove={starTags.remove}
             onCreate={starTags.create}
-            hint={
-              videoCount > 0
-                ? `Tags you add or remove here are also added to or removed from all ${videoCount} of ${star.Name}'s videos, and new videos start with them.`
-                : 'New videos of this star start with these tags.'
-            }
           />
         </div>
       </div>

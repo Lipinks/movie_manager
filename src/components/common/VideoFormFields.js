@@ -11,7 +11,7 @@ import './VideoFormFields.css';
  *
  * @param {object} formData
  * @param {(updater: object|Function) => void} setFormData
- * @param {string[]} tags               global tag vocabulary
+ * @param {string[]} tags               every video tag there is to choose from
  * @param {(tag: string) => void} onCreateTag  persists a brand-new tag
  * @param {React.ReactNode} [children]  shown above the details (the star picker)
  */

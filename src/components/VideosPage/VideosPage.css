@@ -110,13 +110,21 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.star-profile-tags .chip {
-  height: 26px;
-  padding: 0 10px;
+/* Plain labels, so they don't look like the video tags that filter. */
+.star-profile-tags li {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--text-2);
   font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .star-profile-actions {

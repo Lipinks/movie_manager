@@ -16,19 +16,13 @@ import './VideoDialog.css';
  * @param {string}   title
  * @param {string}   saveLabel
  * @param {object}   [initialValue]   existing video when editing
- * @param {string[]} [tags]           global tag vocabulary
+ * @param {string[]} [tags]           every video tag there is to choose from
  * @param {Function} [onCreateTag]    persists a brand-new tag
  * @param {Function} onSave           receives the completed video object
  * @param {Function} onCancel
  * @param {Array}    [starOptions]    when supplied, a star picker is shown —
  *                                    used by the videos page, where the target
  *                                    star is not implied by the route
- * @param {string}   [initialStarName]  the star the video belongs to now
- * @param {string[]} [defaultTags]    a new video's starting tags (its star's
- *                                    tags, on that star's page)
- * @param {Function} [starTagsFor]    name -> that star's tags, applied when a
- *                                    star is picked in the star picker or to
- *                                    move the video to
  * @param {Array}    [moveOptions]    the stars an existing video can move to;
  *                                    when there are any, a Move button is shown
  * @param {Function} [onMove]         receives the completed video object and
@@ -53,55 +47,23 @@ const VideoDialog = ({
   onSave,
   onCancel,
   starOptions = null,
-  initialStarName = '',
-  defaultTags = [],
-  starTagsFor = null,
   moveOptions = [],
   onMove,
 }) => {
   const [formData, setFormData] = useState(() => ({
     ...EMPTY_VIDEO,
     ...initialValue,
-    tags: Array.isArray(initialValue?.tags) ? initialValue.tags : [...defaultTags],
+    tags: Array.isArray(initialValue?.tags) ? initialValue.tags : [],
   }));
-  const [starName, setStarName] = useState(initialStarName);
+  const [starName, setStarName] = useState('');
   const [error, setError] = useState('');
 
-  // Tags that came from the picked star (not chosen by hand), so picking a
-  // different star can swap them out without touching the user's own picks.
-  const [starAddedTags, setStarAddedTags] = useState([]);
-
-  const swapStarTags = (incoming) => {
-    const kept = formData.tags.filter((tag) => !starAddedTags.includes(tag));
-    const added = incoming.filter((tag) => !kept.includes(tag));
-    setFormData((prev) => ({ ...prev, tags: [...kept, ...added] }));
-    setStarAddedTags(added);
-  };
-
-  const handleStarChange = (name) => {
-    swapStarTags(starTagsFor?.(name) || []);
-    setStarName(name);
-  };
-
-  // While choosing where to move the video: { to, tagsBefore }, where
-  // tagsBefore are its tags that come from its present star. Otherwise null.
-  const [moving, setMoving] = useState(null);
-
-  const startMoving = () => {
-    const present = starTagsFor?.(initialStarName) || [];
-    const tagsBefore = formData.tags.filter((tag) => present.includes(tag));
-    setStarAddedTags(tagsBefore);
-    setMoving({ to: '', tagsBefore });
-  };
-
-  const handleMoveTarget = (name) => {
-    swapStarTags(starTagsFor?.(name) || []);
-    setMoving((prev) => ({ ...prev, to: name }));
-  };
+  // The star to move the video to: null until Move is pressed, then '' until
+  // one is chosen.
+  const [moveTo, setMoveTo] = useState(null);
 
   const stopMoving = () => {
-    if (moving.to) swapStarTags(moving.tagsBefore);
-    setMoving(null);
+    setMoveTo(null);
     setError('');
   };
 
@@ -121,26 +83,26 @@ const VideoDialog = ({
   };
 
   const handleSave = () => submit(() => onSave(starOptions ? { ...formData, starName } : formData));
-  const handleMove = () => submit(() => onMove(formData, moving.to));
+  const handleMove = () => submit(() => onMove(formData, moveTo));
 
-  const buttons = moving ? (
+  const buttons = moveTo !== null ? (
     <div className="video-move" role="group" aria-label="Move to another star">
       <span className="field-label">Move to</span>
       <Dropdown
-        value={moving.to}
+        value={moveTo}
         options={moveOptions}
-        onSelect={handleMoveTarget}
+        onSelect={setMoveTo}
         placeholder="Select a star"
         openUp
         defaultOpen
       />
       <button type="button" onClick={stopMoving} className="btn">Back</button>
-      <button type="button" onClick={handleMove} className="btn btn--primary" disabled={!moving.to}>Move</button>
+      <button type="button" onClick={handleMove} className="btn btn--primary" disabled={!moveTo}>Move</button>
     </div>
   ) : (
     <>
       {moveOptions.length > 0 && (
-        <button type="button" onClick={startMoving} className="btn modal-buttons-start" title="Move to another star">
+        <button type="button" onClick={() => setMoveTo('')} className="btn modal-buttons-start" title="Move to another star">
           <Icon name="arrow-right" size={16} />
           Move
         </button>
@@ -166,7 +128,7 @@ const VideoDialog = ({
             <Dropdown
               value={starName}
               options={starOptions}
-              onSelect={handleStarChange}
+              onSelect={setStarName}
               placeholder="Select a star"
             />
           </div>

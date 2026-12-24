@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Modal from '../../common/Modal';
 import ThumbnailPreview from '../../common/ThumbnailPreview';
 import TagEditor from '../../common/TagEditor';
-import { useTagSelection } from '../../../hooks/useTagSelection';
+import { useStarTags } from '../../../hooks/useStarTags';
 
 /**
  * Create-a-star dialog. Owns its own draft so StarManager does not have to
@@ -14,7 +14,7 @@ import { useTagSelection } from '../../../hooks/useTagSelection';
  */
 const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
   const [star, setStar] = useState({ Name: '', Image_Link: '', Data_Base: '' });
-  const starTags = useTagSelection([]);
+  const starTags = useStarTags();
   const [error, setError] = useState('');
 
   const handleInputChange = (e) => {
@@ -101,7 +101,6 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
             onAdd={starTags.add}
             onRemove={starTags.remove}
             onCreate={starTags.create}
-            hint="New videos of this star start with these tags."
           />
         </div>
       </div>

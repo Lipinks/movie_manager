@@ -62,62 +62,30 @@ describe('video duration', () => {
   });
 });
 
-describe("a new video starts with its star's tags", () => {
-  it("on the star's page", () => {
-    renderDialog({ defaultTags: ['Drama', 'Travel'] });
-    expect(selectedTags()).toEqual(['Drama', 'Travel']);
-  });
+it('leaves the tags to the user when a star is picked', () => {
+  const onSave = renderDialog({ starOptions: ['Amara', 'Bea'].map((name) => ({ value: name, label: name })) });
+  const pick = (name) => {
+    fireEvent.click(screen.getByRole('button', { name: /Select a star|Amara|Bea/ }));
+    fireEvent.click(screen.getByText(name, { selector: '.dropdown-option' }));
+  };
 
-  it('when a star is picked, swapping them if another star is picked', () => {
-    const tagsOf = { Amara: ['Drama', 'Travel'], Bea: ['Comedy'] };
-    renderDialog({
-      starOptions: [
-        { value: 'Amara', label: 'Amara' },
-        { value: 'Bea', label: 'Bea' },
-      ],
-      starTagsFor: (name) => tagsOf[name] || [],
-    });
-    const pick = (name) => {
-      fireEvent.click(screen.getByRole('button', { name: /Select a star|Amara|Bea/ }));
-      fireEvent.click(screen.getByText(name, { selector: '.dropdown-option' }));
-    };
+  pick('Amara');
+  expect(selectedTags()).toEqual([]);
+  fireEvent.click(screen.getByText('Music', { selector: '.available .chip-text' }));
+  pick('Bea');
 
-    pick('Amara');
-    expect(selectedTags()).toEqual(['Drama', 'Travel']);
-
-    // The user picks one tag by hand and removes one of Amara's.
-    fireEvent.click(screen.getByText('Music', { selector: '.available .chip-text' }));
-    fireEvent.click(screen.getByText('Travel', { selector: '.selected .chip-text' }));
-    expect(selectedTags()).toEqual(['Drama', 'Music']);
-
-    // Switching star swaps Amara's remaining tag for Bea's, keeping "Music".
-    pick('Bea');
-    expect(selectedTags()).toEqual(['Music', 'Comedy']);
-  });
-
-  it('saves the tags with the video, and editing leaves tags alone', () => {
-    const onSave = renderDialog({ defaultTags: ['Drama'] });
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clip' } });
-    fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/i.jpg' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Clip', tags: ['Drama'] }));
-  });
-
-  it('does not add the star tags when editing an existing video', () => {
-    renderDialog({ initialValue: { name: 'Old', imageUrl: 'x', tags: ['Music'] }, defaultTags: ['Drama'] });
-    expect(selectedTags()).toEqual(['Music']);
-  });
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clip' } });
+  fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/i.jpg' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Clip', starName: 'Bea', tags: ['Music'] }));
 });
 
 describe('moving a video to another star', () => {
-  const tagsOf = { Amara: ['Drama', 'Travel'], Bea: ['Comedy'], Cora: [] };
   const renderEdit = (props = {}) => {
     const onMove = jest.fn();
     const onSave = renderDialog({
       title: 'Edit Video',
       initialValue: { name: 'Clip', imageUrl: 'x', tags: ['Music', 'Drama'] },
-      initialStarName: 'Amara',
-      starTagsFor: (name) => tagsOf[name] || [],
       moveOptions: ['Bea', 'Cora'].map((name) => ({ value: name, label: name })),
       onMove,
       ...props,
@@ -137,21 +105,18 @@ describe('moving a video to another star', () => {
 
     pick('Bea');
     expect(onMove).not.toHaveBeenCalled();
-    // Amara's tag is swapped for Bea's; "Music" was the video's own.
-    expect(selectedTags()).toEqual(['Music', 'Comedy']);
 
     fireEvent.click(button('Move'));
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ name: 'Clip 2', tags: ['Music', 'Comedy'] }), 'Bea');
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ name: 'Clip 2', tags: ['Music', 'Drama'] }), 'Bea');
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('puts the tags back when going back', () => {
+  it('can be called off with Back', () => {
     const { onMove, onSave } = renderEdit();
     fireEvent.click(button('Move'));
     pick('Bea');
     fireEvent.click(button('Back'));
 
-    expect(selectedTags()).toEqual(['Music', 'Drama']);
     fireEvent.click(button('Save'));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ tags: ['Music', 'Drama'] }));
     expect(onMove).not.toHaveBeenCalled();

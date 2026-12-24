@@ -3,12 +3,19 @@ import * as storage from '../../../utils/storage';
 import EditStarDialog from './EditStarDialog';
 import AddStarDialog from '../../StarManager/AddStarDialog/AddStarDialog';
 
-const selectedTags = () =>
-  [...document.querySelectorAll('.tag-editor-tag.selected')].map((el) => el.textContent);
+const tagsShown = (kind) => [...document.querySelectorAll(`.tag-editor-tag.${kind}`)].map((el) => el.textContent);
+const selectedTags = () => tagsShown('selected');
 
 beforeEach(() => {
   Object.values(storage.KEYS).forEach((key) => storage.removeItem(key));
-  storage.setItem(storage.KEYS.TAGS, ['Drama', 'Travel']);
+  storage.setItem(storage.KEYS.STARS, [
+    { Name: 'Amara Dawn', Image_Link: 'a', Tags: ['Drama'] },
+    { Name: 'Bela Stone', Image_Link: 'b', Tags: ['Travel', 'Drama'] },
+    // Saved before stars had tags, and with something that isn't a tag.
+    { Name: 'Cora Lane', Image_Link: 'c' },
+    { Name: 'Dina Vale', Image_Link: 'd', Tags: [null, ' '] },
+  ]);
+  storage.setItem(storage.KEYS.TAGS, ['Comedy']); // a video tag
 });
 
 it.each([
@@ -37,6 +44,7 @@ describe('Edit Star', () => {
       />
     );
     expect(selectedTags()).toEqual(['Drama']);
+    expect(tagsShown('available')).toEqual(['Travel']);
 
     fireEvent.click(screen.getByText('Travel', { selector: '.available .chip-text' }));
     fireEvent.click(screen.getByText('Drama', { selector: '.selected .chip-text' }));
@@ -64,6 +72,10 @@ describe('Edit Star', () => {
 
 describe('Add Star', () => {
   it('saves the tags picked for the new star, reusing an existing spelling', () => {
+    const create = (tag) => {
+      fireEvent.change(screen.getByPlaceholderText(/new tag/i), { target: { value: tag } });
+      fireEvent.keyDown(screen.getByPlaceholderText(/new tag/i), { key: 'Enter' });
+    };
     const onSave = jest.fn();
     render(<AddStarDialog onSave={onSave} onCancel={() => {}} isDuplicateName={() => false} />);
 
@@ -71,11 +83,14 @@ describe('Add Star', () => {
     fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/b.jpg' } });
     fireEvent.click(screen.getByText('Travel', { selector: '.available .chip-text' }));
     // Typing "drama" when "Drama" exists picks "Drama" rather than adding a twin.
-    fireEvent.change(screen.getByPlaceholderText(/new tag/i), { target: { value: 'drama' } });
-    fireEvent.keyDown(screen.getByPlaceholderText(/new tag/i), { key: 'Enter' });
+    create('drama');
+    create('Dancer');
     fireEvent.click(screen.getByRole('button', { name: 'Save Star' }));
 
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ Name: 'Bea Noor', Tags: ['Travel', 'Drama'] }));
-    expect(storage.getItem(storage.KEYS.TAGS)).toEqual(['Drama', 'Travel']);
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ Name: 'Bea Noor', Tags: ['Travel', 'Drama', 'Dancer'] })
+    );
+    // None of it became a video tag.
+    expect(storage.getItem(storage.KEYS.TAGS)).toEqual(['Comedy']);
   });
 });
