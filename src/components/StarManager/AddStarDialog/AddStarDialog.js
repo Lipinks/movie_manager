@@ -1,9 +1,8 @@
 import { useState } from 'react';
+import Modal from '../../common/Modal';
 import ThumbnailPreview from '../../common/ThumbnailPreview';
 import TagEditor from '../../common/TagEditor';
 import { useTagSelection } from '../../../hooks/useTagSelection';
-import { useEscapeKey } from '../../../hooks/useEscapeKey';
-import './AddStarDialog.css';
 
 /**
  * Create-a-star dialog. Owns its own draft so StarManager does not have to
@@ -16,8 +15,6 @@ import './AddStarDialog.css';
 const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
   const [star, setStar] = useState({ Name: '', Image_Link: '', Data_Base: '' });
   const starTags = useTagSelection([]);
-  // Esc closes the dialog, like Cancel.
-  useEscapeKey(onCancel);
   const [error, setError] = useState('');
 
   const handleInputChange = (e) => {
@@ -30,11 +27,11 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
     const imageLink = star.Image_Link.trim();
 
     if (!name || !imageLink) {
-      setError('Both a name and an image link are required.');
+      setError('A name and an image link are both required.');
       return;
     }
     if (isDuplicateName?.(name)) {
-      setError(`A star named "${name}" already exists.`);
+      setError(`A star named “${name}” already exists.`);
       return;
     }
 
@@ -44,61 +41,71 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-dialog modal-dialog--gold modal-dialog--wide add-star-dialog">
-        <h2 className="modal-title">Add New Star</h2>
-
-        {/* Only this part scrolls, so the buttons below are always in view. */}
-        <div className="modal-scroll">
-          <div className="modal-columns">
-            <div className="add-star-fields">
-              <input
-                type="text"
-                name="Name"
-                placeholder="Name"
-                value={star.Name}
-                onChange={handleInputChange}
-              />
-              <input
-                type="url"
-                name="Image_Link"
-                placeholder="Image Link"
-                value={star.Image_Link}
-                onChange={handleInputChange}
-              />
-              <input
-                type="url"
-                name="Data_Base"
-                placeholder="Data Base link (optional)"
-                value={star.Data_Base}
-                onChange={handleInputChange}
-              />
-              <ThumbnailPreview imageUrl={star.Image_Link} className="modal-preview" />
-            </div>
-
-            <div className="modal-tags star-tags">
-              <div className="modal-tags-fill">
-                <div className="star-tags-hint">New videos of this star start with these tags.</div>
-                <TagEditor
-                  selectedTags={starTags.tags}
-                  availableTags={starTags.vocabulary}
-                  onAdd={starTags.add}
-                  onRemove={starTags.remove}
-                  onCreate={starTags.create}
-                />
-              </div>
-            </div>
-          </div>
+    <Modal
+      title="Add New Star"
+      className="modal-dialog--wide"
+      onClose={onCancel}
+      error={error}
+      startInFirstField
+      footer={
+        <>
+          <button type="button" onClick={onCancel} className="btn">Cancel</button>
+          <button type="button" onClick={handleSave} className="btn btn--primary">Save Star</button>
+        </>
+      }
+    >
+      <div className="modal-columns">
+        <div className="modal-fields">
+          <label className="field">
+            <span className="field-label">Name</span>
+            <input
+              type="text"
+              className="input"
+              name="Name"
+              autoComplete="off"
+              value={star.Name}
+              onChange={handleInputChange}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Image link</span>
+            <input
+              type="url"
+              className="input"
+              name="Image_Link"
+              placeholder="https://example.com/picture.jpg"
+              autoComplete="off"
+              value={star.Image_Link}
+              onChange={handleInputChange}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Data Base link (optional)</span>
+            <input
+              type="url"
+              className="input"
+              name="Data_Base"
+              placeholder="https://example.com/profile"
+              autoComplete="off"
+              value={star.Data_Base}
+              onChange={handleInputChange}
+            />
+          </label>
+          <ThumbnailPreview imageUrl={star.Image_Link} portrait className="modal-preview" />
         </div>
 
-        {error && <p className="modal-error" role="alert">{error}</p>}
-
-        <div className="modal-buttons">
-          <button type="button" onClick={handleSave} className="save-btn">Save Star</button>
-          <button type="button" onClick={onCancel} className="cancel-btn">Cancel</button>
+        <div className="modal-tags">
+          <TagEditor
+            selectedTags={starTags.tags}
+            availableTags={starTags.vocabulary}
+            onAdd={starTags.add}
+            onRemove={starTags.remove}
+            onCreate={starTags.create}
+            hint="New videos of this star start with these tags."
+          />
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

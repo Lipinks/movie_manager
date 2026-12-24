@@ -1,11 +1,13 @@
 import ReactDOM from 'react-dom/client';
 
-// Base layers first: tokens, then the shared shells. Importing these before
+// Base layers first: tokens, then the shared pieces. Importing these before
 // App means component stylesheets load after them and can override a shared
 // rule when they genuinely need to, rather than the other way round.
 import './styles/theme.css';
-import './styles/modal.css';
+import './styles/controls.css';
+import './styles/page.css';
 import './styles/cards.css';
+import './styles/modal.css';
 
 import App from './App';
 import reportWebVitals from './reportWebVitals';

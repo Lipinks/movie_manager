@@ -1,84 +1,70 @@
 .tag-editor {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface-2);
 }
 
-.tag-editor-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--dark-text, #555);
-  margin-top: 6px;
+.tag-editor > * {
+  flex-shrink: 0;
 }
 
 .tag-editor-selected,
 .tag-editor-available {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   gap: 6px;
-  min-height: 24px;
-}
-
-.tag-editor-empty {
-  font-size: 12px;
-  color: var(--dark-text-faint, #999);
-  font-style: italic;
+  min-height: 28px;
+  margin-bottom: 6px;
+  scrollbar-width: thin;
 }
 
 .tag-editor-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 14px;
-  font-size: 13px;
-  cursor: pointer;
-  user-select: none;
-  transition: filter 0.15s ease;
-}
-
-.tag-editor-tag:hover {
-  filter: brightness(0.95);
-}
-
-.tag-editor-tag.selected {
-  background: #e53935;
-  color: #fff;
+  padding-right: 8px;
 }
 
 .tag-editor-tag.available {
-  background: var(--dark-surface-strong, #eee);
-  color: var(--dark-text-strong, #333);
+  background: var(--surface);
 }
 
-.tag-editor-icon {
-  font-weight: 700;
+.tag-editor-tag.available:hover {
+  background: var(--accent-soft);
 }
 
 .tag-editor-create {
   display: flex;
   gap: 8px;
-  margin-top: 8px;
 }
 
-.tag-editor-input {
-  flex: 1;
-  padding: 8px 10px;
-  border: 1px solid var(--dark-border-strong, #ccc);
-  border-radius: 6px;
-  font-size: 14px;
+.tag-editor-create .btn {
+  height: 40px;
 }
 
-.tag-editor-create-btn {
-  padding: 8px 14px;
-  border: none;
-  border-radius: 6px;
-  background: #1976d2;
-  color: #fff;
-  cursor: pointer;
-  font-size: 14px;
+/* Two-column pop-ups give this a fixed height (see .modal-tags in
+   styles/modal.css): the lists scroll, and creating a tag stays in reach. */
+@media (min-width: 860px) {
+  .modal-tags .tag-editor-selected {
+    max-height: 96px;
+    overflow-y: auto;
+  }
+
+  .modal-tags .tag-editor-available {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
-.tag-editor-create-btn:hover {
-  background: #1565c0;
+@media (max-width: 768px) {
+  .tag-editor-tag {
+    height: 34px;
+  }
+
+  .tag-editor-create .btn {
+    height: 44px;
+  }
 }

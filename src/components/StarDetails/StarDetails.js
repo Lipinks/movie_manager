@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import EmptyState from '../common/EmptyState';
 import EditStarDialog from './EditStarDialog/EditStarDialog';
 import StarLinks from './StarLinks/StarLinks';
 import VideosPage from '../VideosPage/VideosPage';
 import * as favoritesService from '../../services/favoritesService';
 import { isSameStar } from '../../utils/starName';
-import './StarDetails.css';
 
 const tagList = (tags) => (Array.isArray(tags) ? tags : []);
 
@@ -45,20 +45,17 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
   };
 
   if (!star) {
-    return <div className="star-details">Star not found</div>;
+    return (
+      <main className="page">
+        <EmptyState icon="star" title="Star not found" hint="They may have been deleted.">
+          <Link className="btn" to="/">Back to all stars</Link>
+        </EmptyState>
+      </main>
+    );
   }
 
   return (
-    <div className="star-details">
-      {showEditStar && (
-        <EditStarDialog
-          star={star}
-          videoCount={favoritesService.listForStar(star.Name).length}
-          onSave={handleEditSave}
-          onCancel={() => setShowEditStar(false)}
-        />
-      )}
-
+    <>
       <VideosPage
         starName={star.Name}
         starImage={star.Image_Link}
@@ -69,7 +66,16 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
         // The key clears a half-typed address when another star is opened.
         sidebarExtra={<StarLinks key={star.Name} star={star} onChange={saveStar} />}
       />
-    </div>
+
+      {showEditStar && (
+        <EditStarDialog
+          star={star}
+          videoCount={favoritesService.listForStar(star.Name).length}
+          onSave={handleEditSave}
+          onCancel={() => setShowEditStar(false)}
+        />
+      )}
+    </>
   );
 };
 

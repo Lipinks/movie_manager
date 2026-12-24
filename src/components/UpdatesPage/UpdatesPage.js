@@ -1,103 +1,89 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import EmptyState from '../common/EmptyState';
+import Icon from '../common/Icon';
+import PageHeader from '../common/PageHeader';
+import { askToConfirm, notify } from '../common/feedback';
 import * as updatesService from '../../services/updatesService';
-import { getFaviconUrl } from '../../utils/url';
+import { getFaviconUrl, toShortUrl } from '../../utils/url';
 import { useRemoteRefresh } from '../../hooks/useRemoteRefresh';
 import './UpdatesPage.css';
 
 /** Above this many links, confirm before spraying tabs across the browser. */
 const CONFIRM_THRESHOLD = 5;
 
-const GenericSiteIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18" />
-  </svg>
-);
+const EMPTY_FORM = { name: '', url: '', isVPN: false };
 
 /**
- * One saved site. The favicon is best-effort: if the icon service cannot
- * resolve one (or the request fails) it falls back to a generic globe.
+ * One saved site; the whole card opens it. The favicon is best-effort: if the
+ * icon service cannot resolve one (or the request fails) it falls back to a
+ * generic globe.
  */
 const SiteCard = ({ site, onRemove }) => {
   const [iconFailed, setIconFailed] = useState(false);
   const faviconUrl = getFaviconUrl(site.url);
-  const showIcon = faviconUrl && !iconFailed;
 
   return (
-    <div className="media-card update-card">
-      <div className="update-card-icon">
-        {showIcon ? (
-          <img src={faviconUrl} alt="" width="24" height="24" onError={() => setIconFailed(true)} />
+    <div className="media-card site-card">
+      <span className="site-icon">
+        {faviconUrl && !iconFailed ? (
+          <img src={faviconUrl} alt="" width="24" height="24" loading="lazy" onError={() => setIconFailed(true)} />
         ) : (
-          <GenericSiteIcon />
+          <Icon name="globe" size={22} strokeWidth={1.7} />
         )}
-      </div>
+      </span>
 
-      <div className="update-card-body">
-        <a
-          className="update-card-name"
-          href={site.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={site.url}
-        >
+      <div className="site-text">
+        <a className="card-link site-name" href={site.url} target="_blank" rel="noopener noreferrer" title={site.url}>
           {site.name}
         </a>
-        <span className={`update-vpn-badge ${site.isVPN ? 'required' : 'not-required'}`}>
+        <span className="site-url">{toShortUrl(site.url)}</span>
+        <span className={`site-vpn ${site.isVPN ? 'is-needed' : ''}`.trim()}>
           {site.isVPN ? 'VPN Required' : 'VPN Not Required'}
         </span>
       </div>
 
       <button
         type="button"
-        className="update-card-remove"
+        className="icon-btn icon-btn--danger site-remove"
         onClick={() => onRemove(site)}
         title={`Remove ${site.name}`}
         aria-label={`Remove ${site.name}`}
       >
-        ×
+        <Icon name="trash" size={16} />
       </button>
     </div>
   );
 };
 
 const UpdatesPage = () => {
-  const [sites, setSites] = useState([]);
-  const [form, setForm] = useState({ name: '', url: '', isVPN: false });
-  const [status, setStatus] = useState(null);
+  const [sites, setSites] = useState(updatesService.getSites);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [error, setError] = useState('');
 
-  const loadSites = useCallback(() => setSites(updatesService.getSites()), []);
-
-  useEffect(() => {
-    loadSites();
-  }, [loadSites]);
-
-  useRemoteRefresh(loadSites);
+  useRemoteRefresh(useCallback(() => setSites(updatesService.getSites()), []));
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
-    if (status?.type === 'error') setStatus(null);
+    setError('');
   };
 
   const handleAdd = (e) => {
     e.preventDefault();
     const result = updatesService.addSite(form);
-
-    if (result.error) {
-      setStatus({ type: 'error', text: result.error });
-      return;
-    }
-
+    setError(result.error || '');
+    if (result.error) return;
     setSites(result.sites);
-    setForm({ name: '', url: '', isVPN: false });
-    setStatus(null);
+    setForm(EMPTY_FORM);
   };
 
-  const handleRemove = useCallback((site) => {
-    if (!window.confirm(`Remove "${site.name}" from Updates?`)) return;
-    setSites(updatesService.removeSite(site.id));
-  }, []);
+  const handleRemove = (site) =>
+    askToConfirm({
+      title: `Remove ${site.name}?`,
+      message: 'It will be taken off your Updates list.',
+      confirmLabel: 'Remove',
+      onConfirm: () => setSites(updatesService.removeSite(site.id)),
+    });
 
   /**
    * Open every saved link.
@@ -107,116 +93,103 @@ const UpdatesPage = () => {
    * everything. Without a name, each call spawns brand-new tabs.
    *
    * Browsers only allow a burst of window.open() calls inside a real user
-   * gesture, and even then may block some — window.open returns null for
-   * those, so the blocked count is reported rather than silently swallowed.
+   * gesture, and even then may block some. With `noopener` it returns null
+   * whether or not the tab opened, so the message can't tell and covers both.
    */
   const openAll = (separateTabs) => {
-    if (!sites.length) return;
-
-    if (sites.length > CONFIRM_THRESHOLD) {
-      const where = separateTabs ? ' in new tabs' : '';
-      if (!window.confirm(`Open ${sites.length} links${where}?`)) return;
-    }
-
-    let blocked = 0;
-    sites.forEach((site, index) => {
-      const target = separateTabs ? `updates-${site.id ?? index}` : '_blank';
-      const opened = window.open(site.url, target, 'noopener,noreferrer');
-      if (!opened) blocked += 1;
-    });
-
-    if (blocked) {
-      setStatus({
-        type: 'error',
-        text: `Opened ${sites.length - blocked} of ${sites.length}. Your browser blocked ${blocked} — allow pop-ups for this site to open them all.`,
+    const open = () => {
+      sites.forEach((site, index) => {
+        window.open(site.url, separateTabs ? `updates-${site.id ?? index}` : '_blank', 'noopener,noreferrer');
       });
-    } else {
-      setStatus({ type: 'success', text: `Opened ${sites.length} link${sites.length === 1 ? '' : 's'}.` });
+      notify(
+        sites.length === 1
+          ? `Opening ${sites[0].name}.`
+          : `Opening ${sites.length} links. If some don't appear, allow pop-ups for this site.`
+      );
+    };
+
+    if (sites.length <= CONFIRM_THRESHOLD) open();
+    else {
+      askToConfirm({
+        title: `Open ${sites.length} links${separateTabs ? ' in new tabs' : ''}?`,
+        confirmLabel: 'Open all',
+        tone: 'primary',
+        onConfirm: open,
+      });
     }
   };
 
-  const hasSites = sites.length > 0;
-
   return (
-    <div className="updates-page">
-      <h1 className="updates-page-title">Updates</h1>
+    <main className="page">
+      <PageHeader
+        title="Updates"
+        count={sites.length}
+        actions={
+          sites.length > 0 && (
+            <>
+              <button type="button" className="btn open-all" onClick={() => openAll(false)}>
+                <Icon name="external-link" size={16} />
+                <span>Open All<span className="open-all-links"> Links</span></span>
+              </button>
+              <button type="button" className="btn open-all" onClick={() => openAll(true)}>
+                <Icon name="layers" size={16} />
+                <span>Open All<span className="open-all-links"> Links</span> in New Tabs</span>
+              </button>
+            </>
+          )
+        }
+      />
 
-      <form className="updates-form" onSubmit={handleAdd}>
+      <form className="site-form" onSubmit={handleAdd}>
         <input
           type="text"
           name="name"
-          className="updates-input"
+          className="input"
           placeholder="Name"
+          aria-label="Website name"
+          autoComplete="off"
           value={form.name}
           onChange={handleChange}
-          aria-label="Website name"
         />
         <input
           type="text"
           name="url"
-          className="updates-input"
-          placeholder="Website Link (https://example.com)"
+          className="input"
+          placeholder="Website link (https://example.com)"
+          aria-label="Website link"
+          inputMode="url"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck="false"
           value={form.url}
           onChange={handleChange}
-          aria-label="Website link"
         />
-        <label className="updates-vpn-toggle">
-          <input
-            type="checkbox"
-            name="isVPN"
-            checked={form.isVPN}
-            onChange={handleChange}
-            aria-label="VPN Required"
-          />
-          <span>VPN Required</span>
+        <label className="switch">
+          <input type="checkbox" name="isVPN" checked={form.isVPN} onChange={handleChange} />
+          VPN Required
         </label>
-        <button type="submit" className="updates-add-btn">Add Website</button>
+        <button type="submit" className="btn btn--primary">
+          <Icon name="plus" size={16} strokeWidth={2.4} />
+          Add Website
+        </button>
+        {error && (
+          <p className="message message--error" role="alert">
+            <Icon name="alert-triangle" size={16} />
+            {error}
+          </p>
+        )}
       </form>
 
-      <div className="updates-actions">
-        {/* aria-label mirrors the visible text: a `title` alone would become
-            the accessible name and announce the tooltip instead. */}
-        <button
-          type="button"
-          className="updates-open-btn"
-          onClick={() => openAll(false)}
-          disabled={!hasSites}
-          aria-label="Open All Links"
-          title={hasSites ? 'Open every saved link' : 'Add a website first'}
-        >
-          🔗 Open All Links
-        </button>
-        <button
-          type="button"
-          className="updates-open-btn secondary"
-          onClick={() => openAll(true)}
-          disabled={!hasSites}
-          aria-label="Open All Links in New Tabs"
-          title={hasSites ? 'Open every saved link in its own tab' : 'Add a website first'}
-        >
-          🗂️ Open All Links in New Tabs
-        </button>
-        {hasSites && (
-          <span className="updates-count">{sites.length} saved</span>
-        )}
-      </div>
-
-      {status && (
-        <p className={status.type === 'error' ? 'modal-error' : 'modal-success'} role="status">
-          {status.text}
-        </p>
-      )}
-
-      {hasSites ? (
-        <div className="updates-grid">
+      {sites.length === 0 ? (
+        <EmptyState icon="bell" title="No websites yet" hint="Add the ones you check for new videos above." />
+      ) : (
+        <div className="site-grid">
           {sites.map((site) => (
             <SiteCard key={site.id} site={site} onRemove={handleRemove} />
           ))}
         </div>
-      ) : (
-        <p className="no-data">No websites saved yet — add your first one above.</p>
       )}
-    </div>
+    </main>
   );
 };
 

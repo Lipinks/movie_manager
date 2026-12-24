@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback, useContext, useSyncExternalStore, lazy, Suspense } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect, useCallback, useContext, useSyncExternalStore, lazy, Suspense } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import AccountMenu from './AccountMenu';
 import Icon from '../common/Icon';
 import { HeaderSlotContext } from './headerSlot';
@@ -23,18 +23,16 @@ const NAV = [
   { path: '/updates', label: 'Updates', icon: 'bell', match: (p) => p.startsWith('/updates') },
 ];
 
+/**
+ * One row: the name, the pages, and the actions. On phones the pages move to a
+ * tab bar at the bottom of the screen (see Header.css).
+ */
 const Header = ({ onSignOut, onSync, onFetchData }) => {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const slotContext = useContext(HeaderSlotContext);
   const isDark = useSyncExternalStore(themeService.subscribe, themeService.getTheme) === themeService.THEMES.DARK;
   const [searchOpen, setSearchOpen] = useState(false);
-  const searchButtonRef = useRef(null);
-
-  const closeSearch = useCallback(() => {
-    setSearchOpen(false);
-    searchButtonRef.current?.focus();
-  }, []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
 
   // Ctrl/⌘+K anywhere, or "/" when not typing, opens search.
   useEffect(() => {
@@ -52,23 +50,22 @@ const Header = ({ onSignOut, onSync, onFetchData }) => {
 
   return (
     <header className="header">
-      <div className="logo">BigAndBig</div>
+      <Link to="/" className="logo">BigAndBig</Link>
 
       <nav className="header-nav" aria-label="Main">
         {NAV.map((item) => {
           const active = item.match(pathname);
           return (
-            <button
+            <Link
               key={item.path}
-              type="button"
+              to={item.path}
               className={`header-btn ${active ? 'is-active' : ''}`}
-              onClick={() => navigate(item.path)}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
               data-tooltip={item.label}
             >
               <Icon name={item.icon} />
-            </button>
+            </Link>
           );
         })}
       </nav>
@@ -79,7 +76,6 @@ const Header = ({ onSignOut, onSync, onFetchData }) => {
 
         <div className="header-actions">
           <button
-            ref={searchButtonRef}
             type="button"
             className="header-btn"
             onClick={() => setSearchOpen(true)}

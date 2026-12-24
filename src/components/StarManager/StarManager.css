@@ -1,113 +1,20 @@
-.star-manager {
-  padding-top: 64px; /* the fixed 50px header, plus breathing room */
+.stars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 14vw, 240px), 1fr));
+  gap: 16px;
 }
 
-.stars-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
-    padding: 5px 8px;
+.star-card {
+  aspect-ratio: 4 / 5;
+}
+
+/* Keep the upper part of a tall photo: that is where the face is. */
+.star-card .media-card-image img {
+  object-position: 50% 20%;
+}
+
+@media (max-width: 768px) {
+  .stars-grid {
+    gap: 10px;
   }
-
-  .star-frame {
-    border: 1px solid var(--dark-border-strong, #ddd);
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    position: relative;
-    /* The whole card opens the star (see StarCard). */
-    cursor: pointer;
-  }
-
-  .star-frame:focus-visible {
-    outline: 3px solid var(--gold-dark);
-    outline-offset: 2px;
-  }
-
-  /* Shown across the image area when a star's photo is missing or fails. */
-  .star-image-fallback {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 52px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    color: var(--dark-text-faint, #94a3b8);
-    background: linear-gradient(135deg, var(--dark-surface-muted, #f8fafc) 0%, var(--dark-surface-strong, #e2e8f0) 100%);
-  }
-
-  /* Looks come from .action-btn and .delete-btn (styles/cards.css), shared with
-     the video cards; this only places it and hides it until hover. */
-  .delete-star-btn {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    opacity: 0;
-  }
-
-  .star-frame:hover .delete-star-btn,
-  .star-frame:focus-within .delete-star-btn {
-    opacity: 1;
-  }
-
-  .image-container {
-    width: 100%;
-    height: 200px;
-    overflow: hidden;
-    position: relative;
-  }
-
-  .image-container img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    background-color: var(--dark-surface-muted, #f5f5f5);
-  }
-
-  .star-info {
-    padding: 0px;
-    text-align: center;
-  }
-
-  .star-info h3 {
-    margin: 0 0 4px;
-    color: var(--dark-text-strong, #333);
-  }
-
-  .star-info p {
-    margin: 0;
-    color: var(--dark-text-muted, #666);
-    font-size: 14px;
-  }
-
-  /* ── Responsive grid ── */
-  @media (max-width: 900px) {
-    .stars-grid {
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-    }
-  }
-
-  @media (max-width: 600px) {
-    .stars-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
-    .image-container {
-      height: 170px;
-    }
-
-    .star-info h3 {
-      font-size: 15px;
-    }
-  }
-
-  /* Touch devices have no hover: keep the delete button visible. */
-  @media (hover: none) {
-    .delete-star-btn {
-      opacity: 1;
-    }
-  }
+}

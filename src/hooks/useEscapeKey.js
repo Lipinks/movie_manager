@@ -1,11 +1,19 @@
 import { useEffect, useRef } from 'react';
 
+/** What Esc closes, innermost last: only the last one hears the key. */
+const open = [];
+
+const handleKeyDown = (event) => {
+  if (event.key === 'Escape' && !event.defaultPrevented) open[open.length - 1]?.current?.();
+};
+
 /**
  * Call `onEscape` when Esc is pressed while the component is mounted, so a
- * dialog can be closed from the keyboard instead of clicking Cancel.
+ * pop-up can be closed from the keyboard instead of clicking Cancel. With one
+ * pop-up over another (a confirmation, say), only the top one closes.
  *
- * Something on top that handles Esc itself (the search panel) stops the key
- * before it gets here, so only the topmost thing closes.
+ * Something that handles Esc itself (the search panel, an open dropdown) stops
+ * the key before it gets here.
  *
  * @param {() => void} onEscape
  */
@@ -16,10 +24,11 @@ export const useEscapeKey = (onEscape) => {
   });
 
   useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) latest.current?.();
+    if (open.length === 0) document.addEventListener('keydown', handleKeyDown);
+    open.push(latest);
+    return () => {
+      open.splice(open.indexOf(latest), 1);
+      if (open.length === 0) document.removeEventListener('keydown', handleKeyDown);
     };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 };

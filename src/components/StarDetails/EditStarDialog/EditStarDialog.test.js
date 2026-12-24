@@ -4,7 +4,7 @@ import EditStarDialog from './EditStarDialog';
 import AddStarDialog from '../../StarManager/AddStarDialog/AddStarDialog';
 
 const selectedTags = () =>
-  [...document.querySelectorAll('.tag-editor-tag.selected')].map((el) => el.textContent.replace('×', '').trim());
+  [...document.querySelectorAll('.tag-editor-tag.selected')].map((el) => el.textContent);
 
 beforeEach(() => {
   Object.values(storage.KEYS).forEach((key) => storage.removeItem(key));
@@ -38,8 +38,8 @@ describe('Edit Star', () => {
     );
     expect(selectedTags()).toEqual(['Drama']);
 
-    fireEvent.click(screen.getByText('Travel', { selector: '.tag-editor-tag.available' }));
-    fireEvent.click(screen.getByText('Drama', { selector: '.tag-editor-tag.selected' }));
+    fireEvent.click(screen.getByText('Travel', { selector: '.available .chip-text' }));
+    fireEvent.click(screen.getByText('Drama', { selector: '.selected .chip-text' }));
     fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ Name: 'Amara Dawn', Tags: ['Travel'] }));
@@ -50,7 +50,7 @@ describe('Edit Star', () => {
     const onCancel = jest.fn();
     render(<EditStarDialog star={{ Name: 'Amara', Image_Link: 'x' }} onSave={onSave} onCancel={onCancel} />);
 
-    fireEvent.keyDown(screen.getByPlaceholderText('Image URL'), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByLabelText('Image link'), { key: 'Escape' });
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onSave).not.toHaveBeenCalled();
@@ -67,9 +67,9 @@ describe('Add Star', () => {
     const onSave = jest.fn();
     render(<AddStarDialog onSave={onSave} onCancel={() => {}} isDuplicateName={() => false} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Name'), { target: { value: 'Bea Noor' } });
-    fireEvent.change(screen.getByPlaceholderText('Image Link'), { target: { value: 'https://example.test/b.jpg' } });
-    fireEvent.click(screen.getByText('Travel', { selector: '.tag-editor-tag.available' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Bea Noor' } });
+    fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/b.jpg' } });
+    fireEvent.click(screen.getByText('Travel', { selector: '.available .chip-text' }));
     // Typing "drama" when "Drama" exists picks "Drama" rather than adding a twin.
     fireEvent.change(screen.getByPlaceholderText(/new tag/i), { target: { value: 'drama' } });
     fireEvent.keyDown(screen.getByPlaceholderText(/new tag/i), { key: 'Enter' });

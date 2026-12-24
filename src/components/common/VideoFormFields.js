@@ -52,84 +52,82 @@ const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, childr
   };
 
   return (
-    <div className="video-form-fields modal-columns">
-      <div className="video-form-details">
+    <div className="modal-columns">
+      <div className="modal-fields">
         {children}
 
-        <div className="label-input">
-          <div className="label-content">Video Name</div>
+        <label className="field">
+          <span className="field-label">Name</span>
           <input
             type="text"
+            className="input"
             name="name"
-            placeholder="Video Name"
+            autoComplete="off"
             value={formData.name || ''}
             onChange={handleInputChange}
           />
-        </div>
+        </label>
 
-        <div className="label-input">
-          <div className="label-content">Thumbnail URL</div>
+        <label className="field">
+          <span className="field-label">Image link</span>
           <input
             type="url"
+            className="input"
             name="imageUrl"
-            placeholder="Image URL"
+            placeholder="https://example.com/picture.jpg"
+            autoComplete="off"
             value={formData.imageUrl || ''}
             onChange={handleInputChange}
           />
-        </div>
+        </label>
 
-        <div className="label-input">
-          <div className="label-content">Video URL</div>
+        <label className="field">
+          <span className="field-label">Video link</span>
           <input
             type="url"
+            className="input"
             name="url"
-            placeholder="Video URL"
+            placeholder="https://example.com/video"
+            autoComplete="off"
             value={formData.url || ''}
             onChange={handleInputChange}
           />
-        </div>
+        </label>
 
-        <div className="label-input-row">
-          <div className="label-input duration-input">
-            <div className="label-content">Video Duration</div>
-            <input
-              type="text"
-              name="videoDuration"
-              placeholder="mm:ss"
-              // A number pad on phones; its '.' key types the ':'.
-              inputMode="decimal"
-              autoComplete="off"
-              value={formData.videoDuration || ''}
-              onChange={handleDurationChange}
-            />
-          </div>
-          <div className="label-input vpn-input">
-            <div className="label-content">VPN Needed?</div>
-            <label className="vpn-checkbox-label">
+        <div className="video-form-row">
+          <ThumbnailPreview imageUrl={formData.imageUrl} className="modal-preview" />
+
+          <div className="video-form-extras">
+            <label className="field">
+              <span className="field-label">Duration</span>
               <input
-                type="checkbox"
-                name="isVPN"
-                checked={!!formData.isVPN}
-                onChange={handleInputChange}
+                type="text"
+                className="input video-form-duration"
+                name="videoDuration"
+                placeholder="mm:ss"
+                // A number pad on phones; its '.' key types the ':'.
+                inputMode="decimal"
+                autoComplete="off"
+                value={formData.videoDuration || ''}
+                onChange={handleDurationChange}
               />
-              <span className="vpn-checkbox-text">{formData.isVPN ? 'Yes' : 'No'}</span>
+            </label>
+            <label className="switch">
+              <input type="checkbox" name="isVPN" checked={!!formData.isVPN} onChange={handleInputChange} />
+              VPN needed
             </label>
           </div>
         </div>
-
-        <ThumbnailPreview imageUrl={formData.imageUrl} className="modal-preview video-form-preview" />
       </div>
 
-      <div className="tag-section modal-tags">
-        <div className="modal-tags-fill">
-          <TagEditor
-            selectedTags={Array.isArray(formData.tags) ? formData.tags : []}
-            availableTags={tags}
-            onAdd={addTag}
-            onRemove={removeTag}
-            onCreate={createTag}
-          />
-        </div>
+      <div className="modal-tags">
+        <TagEditor
+          selectedTags={Array.isArray(formData.tags) ? formData.tags : []}
+          availableTags={tags}
+          onAdd={addTag}
+          onRemove={removeTag}
+          onCreate={createTag}
+        />
       </div>
     </div>
   );

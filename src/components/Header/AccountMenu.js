@@ -86,7 +86,7 @@ const AccountMenu = ({ onFetchData, onSync, onSignOut }) => {
                   {info.action === 'resume' && (
                     <button
                       type="button"
-                      className="account-menu-retry"
+                      className="btn btn--primary btn--small"
                       onClick={() => autoSyncService.resume().catch(() => {})}
                     >
                       {info.actionLabel}

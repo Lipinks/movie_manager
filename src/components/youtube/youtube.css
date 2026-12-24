@@ -1,304 +1,67 @@
-/* ====================================
-   YOUTUBE PAGE - Namespaced
-   Prefixed conflicting classes with yt-
-   ==================================== */
-
-/* -- Page Layout ---------------------- */
-.youtube-page {
-  padding-top: 64px; /* clears the fixed 50px header */
-  max-width: 100%;
-  margin: 0 auto;
-  padding-left: 20px;
-  padding-right: 20px;
+/* Larger than the other cards: these play in place. */
+.yt-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
 }
 
-.youtube-page h1 {
-  text-align: center;
-  margin-bottom: 30px;
-  color: var(--dark-text-strong, #333);
+.page-header-actions:has(.yt-form) {
+  flex: 0 1 520px;
 }
 
-/* -- Add Video Section ---------------- */
-.add-video-section {
+.yt-form {
   display: flex;
-  gap: 10px;
-  justify-content: center;
-  flex-wrap: wrap;
-  position: sticky;
-  top: 40px;
-  padding: 15px 0;
-  z-index: 100;
+  gap: 8px;
+  width: 100%;
 }
 
-.video-input {
-  flex: 1;
-  max-width: 500px;
-  min-width: 250px;
-  padding: 12px 16px;
-  font-size: 16px;
-  border: 2px solid var(--dark-border-strong, #ddd);
-  border-radius: 8px;
-  outline: none;
-  transition: border-color 0.3s;
+.yt-form .input {
+  height: 38px;
 }
 
-.video-input:focus {
-  border-color: #ff0000;
-}
-
-.add-button {
-  padding: 12px 24px;
-  font-size: 16px;
-  background-color: #ff0000;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.3s;
-}
-
-.add-button:hover {
-  background-color: #cc0000;
-}
-
-/* -- No Videos Message ---------------- */
-.no-videos {
-  text-align: center;
-  color: var(--dark-text-muted, #666);
-  font-size: 18px;
-  margin-top: 50px;
-}
-
-/* -- Inline validation message -------- */
 .yt-error {
-  max-width: 640px;
-  margin: 12px auto 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--dark-danger-bg, #fef2f2);
-  border: 1px solid var(--dark-danger-border, #fecaca);
-  color: var(--danger);
-  font-size: 14px;
-  text-align: center;
+  margin-bottom: 16px;
 }
 
-/* -- Videos Grid (yt- namespaced) ----- */
-.yt-videos-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  justify-items: center;
-}
-
-.yt-videos-grid iframe {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16/9;
-}
-
-@media (max-width: 1200px) {
-  .yt-videos-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 900px) {
-  .yt-videos-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 600px) {
-  .yt-videos-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* -- Video Card (yt- namespaced) ------ */
-.yt-video-card {
+.yt-play {
   position: relative;
-  background: #000;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  transition: transform 0.3s, box-shadow 0.3s;
-  width: 100%;
-}
-
-.yt-video-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
-}
-
-.yt-video-card iframe {
   display: block;
-}
-
-/* -- Video Thumbnail ------------------ */
-.yt-video-card .video-thumbnail {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16/9;
-  cursor: pointer;
-  background: #000;
-}
-
-.yt-video-card .video-thumbnail img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: opacity 0.3s;
+  padding: 0;
+  border: none;
+  background: none;
 }
 
-.yt-video-card .video-thumbnail:hover img {
-  opacity: 0.8;
+.yt-play:focus-visible {
+  outline-offset: -4px;
 }
 
-.yt-video-card .thumbnail-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 16px;
-}
-
-.yt-video-card .play-button {
+.yt-play-mark {
   position: absolute;
   top: 50%;
   left: 50%;
+  opacity: 0.92;
   transform: translate(-50%, -50%);
-  pointer-events: none;
-  transition: transform 0.2s, opacity 0.2s;
-  opacity: 0.9;
+  transition: transform 0.2s var(--ease), opacity 0.2s ease;
 }
 
-.yt-video-card .video-thumbnail:hover .play-button {
+.yt-play:hover .yt-play-mark {
+  opacity: 1;
   transform: translate(-50%, -50%) scale(1.1);
-  opacity: 1;
 }
 
-/* -- Delete Button -------------------- */
-.yt-delete-btn {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 32px;
-  height: 32px;
-  background-color: rgba(255, 0, 0, 0.9);
-  color: white;
-  border: none;
-  border-radius: 50%;
-  font-size: 24px;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.3s, background-color 0.3s;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.yt-player {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
-.yt-video-card:hover .yt-delete-btn {
-  opacity: 1;
-}
-
-.yt-delete-btn:hover {
-  background-color: #cc0000;
-}
-
-/* -- Delete Confirmation Modal -------- */
-.yt-delete-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.yt-delete-modal {
-  background: var(--dark-surface, white);
-  padding: 30px;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-  text-align: center;
-  max-width: 400px;
-  width: 90%;
-}
-
-.yt-delete-modal h3 {
-  margin: 0 0 15px 0;
-  color: var(--dark-text-strong, #333);
-}
-
-.yt-delete-modal p {
-  margin: 0 0 25px 0;
-  color: var(--dark-text-muted, #666);
-}
-
-.yt-delete-buttons {
-  display: flex;
-  gap: 15px;
-  justify-content: center;
-}
-
-.yt-cancel-btn {
-  padding: 10px 25px;
-  font-size: 16px;
-  background-color: var(--dark-surface-stronger, #ddd);
-  color: var(--dark-text-strong, #333);
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background-color 0.3s;
-}
-
-.yt-cancel-btn:hover {
-  background-color: var(--dark-surface-stronger, #ccc);
-}
-
-.yt-confirm-btn {
-  padding: 10px 25px;
-  font-size: 16px;
-  background-color: #ff0000;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background-color 0.3s;
-}
-
-.yt-confirm-btn:hover {
-  background-color: #cc0000;
-}
-
-/* -- Mobile ---------------------------- */
 @media (max-width: 768px) {
-  .youtube-page {
-    padding-top: 60px;
-    padding-left: 12px;
-    padding-right: 12px;
+  .page-header-actions:has(.yt-form) {
+    flex-basis: 100%;
   }
 
-  .add-video-section {
-    top: 50px;
-  }
-
-  .video-input {
-    min-width: 0;
-  }
-}
-
-/* Touch devices have no hover: keep the delete button visible. */
-@media (hover: none) {
-  .yt-delete-btn {
-    opacity: 1;
+  .yt-form .input {
+    height: 42px;
   }
 }

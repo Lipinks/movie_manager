@@ -1,186 +1,224 @@
 /* ====================================
-   SHARED MEDIA CARD + GRID
-   The frame, elevation, hover lift and fixed-ratio image area used by the
-   video cards and the category cards. Extracted from VideosPage.css so both
-   pages render an identical card without either one copying the other.
+   PICTURE CARDS
+   The frame, picture, hover and overlay buttons shared by the star, video,
+   category and YouTube cards, and by the small tiles in Edit Category.
    ==================================== */
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
-  width: 100%;
-  justify-content: center;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 20px 18px;
 }
 
 .media-card {
   position: relative;
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .media-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-2);
+  transform: translateY(-2px);
 }
 
 .media-card-image {
   position: relative;
-  width: 100%;
-  height: 200px;
   overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: var(--surface-3);
 }
 
 .media-card-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
+  transition: transform 0.35s var(--ease);
 }
 
 .media-card:hover .media-card-image img {
-  transform: scale(1.05);
+  transform: scale(1.03);
 }
 
-/* Shown when an image is missing or fails to load. */
-.media-card-fallback {
+/* A letter, when there is no picture or it can't be shown. */
+.media-fallback {
+  display: grid;
+  place-items: center;
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--dark-gold-bg, #fff9e6) 0%, var(--cream-bg) 100%);
-  color: var(--gold-dark);
-  font-size: 48px;
+  background: linear-gradient(145deg, var(--accent-soft), var(--surface-3));
+  color: var(--accent-text);
+  font-size: 40px;
   font-weight: 700;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   user-select: none;
 }
 
-/* -- Compact variant, for card lists inside a dialog --------------------
-   Fixed 7 across on desktop. minmax(0, 1fr) rather than plain 1fr so a long
-   video name cannot push a column past its share and overflow the dialog. */
-.card-grid--compact {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 10px;
+/* The link that makes a whole card clickable: it is laid over the card, and
+   the card's own buttons and links sit above it (z-index 2). */
+.card-link {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
 }
 
-.card-grid--compact .media-card-image {
-  height: 84px;
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
 
-.card-grid--compact .media-card-fallback {
-  font-size: 28px;
+.media-card:has(.card-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-/* -- Overlay action buttons -------------------------------------------
-   Shared by the video cards and the category cards. Hidden until the card
-   is hovered, except on touch devices where there is no hover. ---------- */
+/* ── Buttons over the picture ──
+   Shown while the card is pointed at or focused; always on touch screens. No
+   backdrop blur: with two per card it cost thousands of blurred layers. */
 .card-actions {
   position: absolute;
   top: 8px;
   right: 8px;
+  z-index: 2;
   display: flex;
-  gap: 4px;
-  z-index: 10;
+  gap: 6px;
   opacity: 0;
-  transform: translateY(-10px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition: opacity 0.15s ease;
 }
 
 .media-card:hover .card-actions,
-.media-card:focus-within .card-actions {
+.media-card:has(:focus-visible) .card-actions {
   opacity: 1;
-  transform: translateY(0);
 }
 
-/* No backdrop-filter here on purpose: with two of these per card, a large
-   grid ended up with thousands of blurred compositing layers. The solid
-   backgrounds below read the same without the paint cost. */
 .action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
+  padding: 0;
   border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-s);
+  background: rgba(14, 13, 11, 0.74);
+  color: #ffffff;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.edit-btn {
-  background: rgb(59, 130, 246);
-  color: white;
-}
-
-.edit-btn:hover {
-  background: rgba(59, 130, 246, 1);
-  transform: scale(1.1);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+.action-btn:hover:not(:disabled),
+.action-btn[aria-pressed='true'] {
+  background: #f0bf3f;
+  color: #281d00;
 }
 
 .delete-btn {
-  background: rgb(239, 68, 68);
-  color: white;
+  color: #ff9d95;
 }
 
-.delete-btn:hover {
-  background: rgba(239, 68, 68, 1);
-  transform: scale(1.1);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+.delete-btn:hover:not(:disabled) {
+  background: var(--danger-fill);
+  color: #ffffff;
 }
 
-.action-btn:active {
-  transform: scale(0.95);
+.action-btn:focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -2px;
 }
 
-.action-btn svg {
-  pointer-events: none;
+.action-btn:disabled {
+  opacity: 0.5;
 }
 
 @media (hover: none) {
   .card-actions {
     opacity: 1;
+  }
+
+  .media-card:hover {
     transform: none;
   }
 }
 
+/* ── A picture with its name over the foot of it: stars and categories ──
+   Both sit in the one grid cell. The name isn't "positioned", as the link in
+   it has to stretch over the whole card. */
+.cover-card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  aspect-ratio: 16 / 9;
+  /* Skipped until it gets near the screen. Its shape doesn't depend on what
+     is in it, so nothing moves when it is drawn. */
+  content-visibility: auto;
+}
+
+.cover-card > .media-card-image,
+.cover-card-name {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.cover-card > .media-card-image {
+  aspect-ratio: auto;
+}
+
+.cover-card-name {
+  z-index: 1;
+  align-self: end;
+  padding: 44px 12px 12px;
+  background: linear-gradient(transparent, rgba(12, 10, 6, 0.8));
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  overflow-wrap: anywhere;
+}
+
+.cover-card-name .card-link {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ── Small tiles, for the lists inside Edit Category ── */
+.card-grid--compact {
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 12px;
+}
+
+.card-grid--compact .media-card {
+  border-radius: var(--radius);
+}
+
+.card-grid--compact .media-fallback {
+  font-size: 26px;
+}
+
 @media (max-width: 768px) {
   .card-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+    gap: 14px 10px;
   }
 
-  .media-card-image {
-    height: 150px;
-  }
-
-  .card-grid--compact .media-card-image {
-    height: 70px;
-  }
-}
-
-/* Step the dialog grid down rather than letting 7 columns get unusably thin. */
-@media (max-width: 1100px) {
   .card-grid--compact {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
   }
-}
 
-@media (max-width: 700px) {
-  .card-grid--compact {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .cover-card-name {
+    padding: 36px 10px 10px;
+    font-size: 14px;
   }
-}
 
-@media (max-width: 460px) {
-  .card-grid--compact {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .card-actions {
+    top: 6px;
+    right: 6px;
   }
 }

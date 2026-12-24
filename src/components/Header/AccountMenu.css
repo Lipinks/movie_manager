@@ -1,9 +1,8 @@
-/* Neutral colours use var(--dark-<role>, <light colour>); see styles/theme.css. */
-
 /* ── The header button: the live sync status icon plus a chevron ── */
-.account-btn {
+.header-btn.account-btn {
   width: auto;
-  padding: 0 6px 0 9px;
+  padding: 0 7px 0 10px;
+  gap: 3px;
 }
 
 .account-btn-icon,
@@ -12,81 +11,66 @@
 }
 
 .account-btn-caret {
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 /* Synced: a green check. */
 .account-btn.is-ok .account-btn-icon,
 .account-menu-status-icon.is-ok {
-  color: #15803d;
-}
-
-[data-theme='dark'] .account-btn.is-ok .account-btn-icon,
-[data-theme='dark'] .account-menu-status-icon.is-ok {
-  color: #4ade80;
+  color: var(--ok);
 }
 
 /* Sync needs a look (failed, paused, or waiting for a first choice). */
 .account-btn.needs-attention {
-  box-shadow: inset 0 0 0 2px #f59e0b;
+  background: var(--warn-soft);
+  box-shadow: inset 0 0 0 1.5px var(--warn);
 }
 
 .account-btn.needs-attention .account-btn-icon,
 .account-menu-status-icon.needs-attention {
-  color: #b45309;
-}
-
-[data-theme='dark'] .account-btn.needs-attention .account-btn-icon,
-[data-theme='dark'] .account-menu-status-icon.needs-attention {
-  color: #fbbf24;
+  color: var(--warn);
 }
 
 .account-btn--syncing .account-btn-icon,
 .account-menu-status-icon.account-btn--syncing {
-  animation: account-sync-spin 1.2s linear infinite;
-}
-
-@keyframes account-sync-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .account-btn--syncing .account-btn-icon,
-  .account-menu-status-icon.account-btn--syncing {
-    animation: none;
-  }
+  animation: spin 1.2s linear infinite;
 }
 
 /* ── The panel ── */
 .account-menu {
   position: fixed;
-  top: 58px;
-  right: 8px;
-  z-index: 1050; /* above the header (1000), below the search panel */
-  width: 320px;
-  max-width: calc(100vw - 16px);
+  top: calc(var(--header-h) + 8px);
+  right: var(--page-x);
+  z-index: var(--z-menu);
+  width: 330px;
+  max-width: calc(100vw - 24px);
   padding: 6px;
-  border-radius: 12px;
-  border: 1px solid var(--dark-border, #e2e8f0);
-  background: var(--dark-surface, #ffffff);
-  color: var(--dark-text-strong, #1e293b);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  animation: menu-in 0.14s var(--ease);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
 .account-menu-status {
   display: flex;
-  gap: 10px;
-  margin-bottom: 4px;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--dark-surface-muted, #f8fafc);
+  gap: 11px;
+  margin-bottom: 6px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
 }
 
 .account-menu-status.needs-attention {
-  background: var(--dark-gold-bg, #fff4e5);
-  box-shadow: inset 0 0 0 1px #f59e0b;
+  background: var(--warn-soft);
+  box-shadow: inset 0 0 0 1px var(--warn-line);
 }
 
 .account-menu-status-icon {
@@ -95,28 +79,18 @@
 }
 
 .account-menu-status-label {
-  font-size: 14px;
   font-weight: 600;
 }
 
 .account-menu-status-detail {
   margin-top: 2px;
-  font-size: 12px;
+  color: var(--text-2);
+  font-size: 12.5px;
   line-height: 1.45;
-  color: var(--dark-text, #475569);
 }
 
-.account-menu-retry {
-  margin-top: 8px;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 6px;
-  background: linear-gradient(135deg, var(--gold-primary) 0%, var(--gold-dark) 100%);
-  color: #1a1a1a;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+.account-menu-status .btn {
+  margin-top: 10px;
 }
 
 .account-menu-item {
@@ -124,26 +98,23 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px;
+  padding: 10px 12px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: transparent;
-  color: inherit;
-  font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
 .account-menu-item:hover,
 .account-menu-item:focus-visible {
-  background: var(--dark-surface-strong, #f1f5f9);
+  background: var(--surface-3);
   outline: none;
 }
 
 .account-menu-item-icon {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--dark-text-muted, #64748b);
+  color: var(--text-3);
 }
 
 .account-menu-item-text {
@@ -152,17 +123,18 @@
 }
 
 .account-menu-item-label {
-  font-size: 14px;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .account-menu-item-hint {
-  font-size: 12px;
-  color: var(--dark-text, #475569);
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .account-menu-divider {
   height: 1px;
-  margin: 4px 6px;
-  background: var(--dark-border, #e2e8f0);
+  margin: 6px;
+  background: var(--line);
 }
