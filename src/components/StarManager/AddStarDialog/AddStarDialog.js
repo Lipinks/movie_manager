@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Modal from '../../common/Modal';
 import ThumbnailPreview from '../../common/ThumbnailPreview';
 import TagEditor from '../../common/TagEditor';
+import askToDeleteTag from '../../common/askToDeleteTag';
 import { useStarTags } from '../../../hooks/useStarTags';
 
 /**
@@ -101,6 +102,7 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
             onAdd={starTags.add}
             onRemove={starTags.remove}
             onCreate={starTags.create}
+            onDelete={(tag) => askToDeleteTag('star', tag, () => starTags.forget(tag))}
           />
         </div>
       </div>

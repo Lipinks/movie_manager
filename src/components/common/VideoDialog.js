@@ -17,7 +17,8 @@ import './VideoDialog.css';
  * @param {string}   saveLabel
  * @param {object}   [initialValue]   existing video when editing
  * @param {string[]} [tags]           every video tag there is to choose from
- * @param {Function} [onCreateTag]    see VideoFormFields
+ * @param {Function} [onCreateTag]    see VideoFormFields, as for onDeleteTag
+ * @param {Function} [onDeleteTag]
  * @param {Function} onSave           receives the completed video object
  * @param {Function} onCancel
  * @param {Array}    [starOptions]    when supplied, a star picker is shown —
@@ -44,6 +45,7 @@ const VideoDialog = ({
   initialValue,
   tags = [],
   onCreateTag,
+  onDeleteTag,
   onSave,
   onCancel,
   starOptions = null,
@@ -121,7 +123,13 @@ const VideoDialog = ({
       footer={buttons}
       startInFirstField={!initialValue}
     >
-      <VideoFormFields formData={formData} setFormData={setFormData} tags={tags} onCreateTag={onCreateTag}>
+      <VideoFormFields
+        formData={formData}
+        setFormData={setFormData}
+        tags={tags}
+        onCreateTag={onCreateTag}
+        onDeleteTag={onDeleteTag}
+      >
         {starOptions && (
           <div className="field">
             <span className="field-label">Star</span>

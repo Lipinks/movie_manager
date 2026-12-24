@@ -1,6 +1,20 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Icon from './Icon';
 import './TagEditor.css';
+
+/** One tag, as a button that does `action` to it. */
+const TagChip = ({ tag, kind, action, icon, onClick }) => (
+  <button
+    type="button"
+    className={`chip tag-editor-tag ${kind}`}
+    onClick={() => onClick?.(tag)}
+    title={`${action} ${tag}`}
+    aria-label={`${action} ${tag}`}
+  >
+    <span className="chip-text">{tag}</span>
+    <Icon name={icon} size={13} strokeWidth={2.5} />
+  </button>
+);
 
 /**
  * Reusable tag picker: shows the currently selected tags, the remaining
@@ -8,14 +22,22 @@ import './TagEditor.css';
  * UI + handlers that were duplicated across the add-star, edit-star and
  * edit-video dialogs.
  *
+ * "Delete tags" turns the available tags into a list of every tag, where a
+ * click deletes a tag for good instead of picking it.
+ *
  * @param {string[]} selectedTags   tags currently applied to the item
  * @param {string[]} availableTags  every tag there is to choose from
  * @param {(tag:string)=>void} onAdd     add an existing tag to the selection
  * @param {(tag:string)=>void} onRemove  remove a tag from the selection
  * @param {(tag:string)=>void} onCreate  create a new tag (and select it)
+ * @param {(tag:string)=>void} [onDelete]  ask, then delete a tag for good
  */
-const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onCreate }) => {
+const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onCreate, onDelete }) => {
   const [newTag, setNewTag] = useState('');
+  const [deleteMode, setDeleteMode] = useState(false);
+  const modeButton = useRef(null);
+  const canDelete = Boolean(onDelete) && availableTags.length > 0;
+  const deleting = canDelete && deleteMode;
 
   const createTag = () => {
     const value = newTag.trim();
@@ -31,6 +53,13 @@ const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onC
     }
   };
 
+  const handleDelete = (tag) => {
+    // Once answered, the question hands the keyboard back to where it was, and
+    // by then this tag may be gone.
+    modeButton.current.focus({ preventScroll: true });
+    onDelete(tag);
+  };
+
   const selectable = availableTags.filter((tag) => !selectedTags.includes(tag));
 
   return (
@@ -39,34 +68,33 @@ const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onC
       <div className="tag-editor-selected">
         {selectedTags.length === 0 && <span className="field-hint">None selected</span>}
         {selectedTags.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            className="chip is-active tag-editor-tag selected"
-            onClick={() => onRemove?.(tag)}
-            title={`Remove ${tag}`}
-          >
-            <span className="chip-text">{tag}</span>
-            <Icon name="x" size={13} strokeWidth={2.5} />
-          </button>
+          <TagChip key={tag} tag={tag} kind="is-active selected" action="Remove" icon="x" onClick={onRemove} />
         ))}
       </div>
 
-      <div className="field-label">Available Tags</div>
-      <div className="tag-editor-available">
-        {selectable.length === 0 && <span className="field-hint">No more tags</span>}
-        {selectable.map((tag) => (
+      <div className="tag-editor-heading">
+        <div className="field-label">{deleting ? 'Choose a tag to delete' : 'Available Tags'}</div>
+        {canDelete && (
           <button
-            key={tag}
+            ref={modeButton}
             type="button"
-            className="chip tag-editor-tag available"
-            onClick={() => onAdd?.(tag)}
-            title={`Add ${tag}`}
+            className={`btn btn--text ${deleting ? '' : 'tag-editor-delete'}`.trim()}
+            onClick={() => setDeleteMode(!deleting)}
           >
-            <span className="chip-text">{tag}</span>
-            <Icon name="plus" size={13} strokeWidth={2.5} />
+            {!deleting && <Icon name="trash" size={14} />}
+            {deleting ? 'Done' : 'Delete tags'}
           </button>
-        ))}
+        )}
+      </div>
+      <div className="tag-editor-available">
+        {!deleting && selectable.length === 0 && <span className="field-hint">No more tags</span>}
+        {deleting
+          ? availableTags.map((tag) => (
+              <TagChip key={tag} tag={tag} kind="deletable" action="Delete" icon="trash" onClick={handleDelete} />
+            ))
+          : selectable.map((tag) => (
+              <TagChip key={tag} tag={tag} kind="available" action="Add" icon="plus" onClick={onAdd} />
+            ))}
       </div>
 
       <div className="tag-editor-create">

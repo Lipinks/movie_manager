@@ -8,6 +8,7 @@ import { useScrollLock } from '../../hooks/useScrollLock';
 import { buildIndex, search, isLongEnough, MIN_QUERY_LENGTH } from '../../services/searchService';
 import { getFaviconUrl } from '../../utils/url';
 import { viewerUrl } from '../../utils/driveImage';
+import { countOf } from '../../utils/text';
 import './SearchPanel.css';
 
 /** Results shown per group before "Show all" / "See all". */
@@ -17,17 +18,15 @@ const EXPANDED_LIMIT = 100;
 
 const openInNewTab = (url) => window.open(url, '_blank', 'noopener,noreferrer');
 
-const countVideos = (count) => `${count} video${count === 1 ? '' : 's'}`;
-
 /** What stands beside a result's name: its picture (or an icon), and a line about it. */
 const describe = (group, item) => {
   switch (group) {
     case 'stars':
-      return { shape: 'is-round', image: item.imageUrl, detail: countVideos(item.videoCount) };
+      return { shape: 'is-round', image: item.imageUrl, detail: countOf(item.videoCount, 'video') };
     case 'videos':
       return { image: item.imageUrl, detail: [item.starName, item.tags.join(', ')].filter(Boolean).join(' · ') };
     case 'categories':
-      return { shape: 'is-icon', icon: 'tag', detail: countVideos(item.videoCount) };
+      return { shape: 'is-icon', icon: 'tag', detail: countOf(item.videoCount, 'video') };
     case 'updates':
       return {
         shape: 'is-icon',

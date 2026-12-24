@@ -1,7 +1,8 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import * as storage from '../../../utils/storage';
 import EditStarDialog from './EditStarDialog';
 import AddStarDialog from '../../StarManager/AddStarDialog/AddStarDialog';
+import Feedback from '../../common/feedback';
 
 const tagsShown = (kind) => [...document.querySelectorAll(`.tag-editor-tag.${kind}`)].map((el) => el.textContent);
 const selectedTags = () => tagsShown('selected');
@@ -95,5 +96,58 @@ describe('Add Star', () => {
     );
     // None of it was added to the video tags.
     expect(storage.getItem(storage.KEYS.TAGS)).toEqual(['Comedy']);
+  });
+});
+
+describe('deleting star tags', () => {
+  const amara = { Name: 'Amara Dawn', Image_Link: 'a', Tags: ['Drama'] };
+  const starTags = () => storage.getItem(storage.KEYS.STARS).slice(0, 2).map((star) => star.Tags);
+  const askToDelete = (tag) => {
+    fireEvent.click(screen.getByRole('button', { name: `Delete ${tag}` }));
+    return within(screen.getByRole('alertdialog'));
+  };
+
+  beforeEach(() => {
+    storage.setItem(storage.KEYS.FAVORITES, {
+      'cora lane': [{ id: 1, name: 'Clip', imageUrl: 'x', tags: ['Drama'] }],
+    });
+  });
+
+  it('takes a tag off every star after asking, also one that is selected', () => {
+    const onSave = jest.fn();
+    render(<><EditStarDialog star={amara} onSave={onSave} onCancel={() => {}} /><Feedback /></>);
+    expect(screen.queryByRole('button', { name: 'Delete Drama' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete tags' }));
+    expect(tagsShown('deletable')).toEqual(['Drama', 'Travel']);
+
+    const question = askToDelete('Drama');
+    expect(question.getByText('Delete the star tag “Drama”?')).toBeInTheDocument();
+    expect(question.getByText(/removed from 2 stars\. The stars themselves will not be deleted\./)).toHaveTextContent(
+      '1 video has this tag too and keeps it.'
+    );
+    expect(starTags()).toEqual([['Drama'], ['Travel', 'Drama']]);
+    fireEvent.click(question.getByRole('button', { name: 'Delete' }));
+
+    expect(starTags()).toEqual([[], ['Travel']]);
+    expect(storage.getItem(storage.KEYS.FAVORITES)['cora lane'][0].tags).toEqual(['Drama']);
+    expect(selectedTags()).toEqual([]);
+    expect(tagsShown('deletable')).toEqual(['Travel']);
+
+    // Saving the star doesn't bring it back.
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(tagsShown('available')).toEqual(['Travel']);
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ Tags: [] }));
+  });
+
+  it('changes nothing when the answer is Cancel', () => {
+    render(<><AddStarDialog onSave={() => {}} onCancel={() => {}} /><Feedback /></>);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete tags' }));
+    fireEvent.click(askToDelete('Travel').getByRole('button', { name: 'Cancel' }));
+
+    expect(starTags()).toEqual([['Drama'], ['Travel', 'Drama']]);
+    expect(tagsShown('deletable')).toEqual(['Drama', 'Travel']);
+    // The keyboard is back in the pop-up.
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus();
   });
 });

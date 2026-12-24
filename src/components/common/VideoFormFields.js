@@ -14,9 +14,11 @@ import './VideoFormFields.css';
  * @param {string[]} tags               every video tag there is to choose from
  * @param {(tag: string) => string} onCreateTag  persists a brand-new tag, and
  *        returns it as it is spelled in the list
+ * @param {(tag: string, onDeleted: () => void) => void} [onDeleteTag]  asks,
+ *        then deletes a tag for good
  * @param {React.ReactNode} [children]  shown above the details (the star picker)
  */
-const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, children }) => {
+const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, onDeleteTag, children }) => {
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
@@ -127,6 +129,7 @@ const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, childr
           onAdd={addTag}
           onRemove={removeTag}
           onCreate={createTag}
+          onDelete={onDeleteTag && ((tag) => onDeleteTag(tag, () => removeTag(tag)))}
         />
       </div>
     </div>

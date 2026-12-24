@@ -53,20 +53,49 @@ export const addTag = (typed) => {
   return tag;
 };
 
+/* ------------------------------------------------------------------ *
+ * Deleting
+ *
+ * A tag can be deleted for videos, for stars, or for both. No video or star
+ * is deleted, and each keeps all of its other tags and fields.
+ * ------------------------------------------------------------------ */
+
 /**
- * Delete a category: the tag comes off every video and star that has it, and
- * out of the list. No video or star is deleted, and each keeps all of its
- * other tags and fields.
+ * The last step of a delete: drop the tag from the list, and its cover, unless
+ * something still has it. It comes last, so that if taking the tag off throws
+ * (e.g. storage quota), the category is still there to try again.
  */
-export const deleteTag = (tag) => {
-  // Un-tag first: if this throws (e.g. storage quota) the list is left intact,
-  // so the category is still visible rather than silently orphaned.
-  favoritesService.removeTagEverywhere(tag);
-  starsService.removeTagEverywhere(tag);
-  clearCategoryThumbnail(tag);
+const forgetUnused = (tag) => {
+  if (favoritesService.listAll().some((video) => video.tags.includes(tag))) return;
 
   const stored = readTags();
   if (stored.includes(tag)) storage.setItem(storage.KEYS.TAGS, stored.filter((existing) => existing !== tag));
+  if (!starsService.withTag(tag).length) clearCategoryThumbnail(tag);
+};
+
+/** Delete a tag for videos. Stars that have it keep it. */
+export const deleteVideoTag = (tag) => {
+  favoritesService.removeTagEverywhere(tag);
+  forgetUnused(tag);
+};
+
+/**
+ * Delete a tag for stars. Videos that have it themselves keep it, but not as a
+ * repeat of their own star's tag (see favoritesService).
+ */
+export const deleteStarTag = (tag) => {
+  const names = starsService.withTag(tag).map((star) => star.Name);
+  if (!names.length) return;
+
+  starsService.removeTagEverywhere(tag);
+  favoritesService.removeTagsFromVideosOf(names, [tag]);
+  forgetUnused(tag);
+};
+
+/** Delete a category: the tag goes for videos and stars alike. */
+export const deleteTag = (tag) => {
+  deleteVideoTag(tag);
+  deleteStarTag(tag);
 };
 
 /* ------------------------------------------------------------------ *

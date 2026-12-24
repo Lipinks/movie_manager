@@ -11,7 +11,8 @@ import { matchSpelling } from '../services/tagService';
  * used, so that both are the same category.
  *
  * @param {object} [star]  the star being edited; leave out for a new one
- * @returns {{tags: string[], vocabulary: string[], add, remove, create}}
+ * @returns {{tags: string[], vocabulary: string[], add, remove, create, forget}}
+ *          `forget` takes a deleted tag out of both lists
  */
 export const useStarTags = (star) => {
   const [tags, setTags] = useState(() => starsService.getTags(star));
@@ -36,5 +37,13 @@ export const useStarTags = (star) => {
     [add, vocabulary]
   );
 
-  return { tags, vocabulary, add, remove, create };
+  const forget = useCallback(
+    (tag) => {
+      remove(tag);
+      setVocabulary((prev) => prev.filter((existing) => existing !== tag));
+    },
+    [remove]
+  );
+
+  return { tags, vocabulary, add, remove, create, forget };
 };

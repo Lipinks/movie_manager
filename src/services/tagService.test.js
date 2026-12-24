@@ -57,3 +57,46 @@ it('deleting a category takes it off videos and stars, and keeps both', () => {
     bea: [video(3, [])],
   });
 });
+
+describe('deleting a tag from one list', () => {
+  const starTags = () => storage.getItem(storage.KEYS.STARS).map((star) => star.Tags);
+  const videoTags = () => Object.values(storage.getItem(storage.KEYS.FAVORITES)).flat().map((v) => v.tags);
+  const categories = () => tagService.getCategories().map(({ name }) => name);
+
+  it('of video tags leaves it on the stars', () => {
+    tagService.setCategoryThumbnail('Singer', '1.jpg');
+    tagService.deleteVideoTag('Singer');
+
+    expect(videoTags()).toEqual([['Dancer', 'Drama'], [], ['Drama']]);
+    expect(starTags()).toEqual([['Dancer', 'Singer'], undefined]);
+    expect(tagService.getTags()).not.toContain('Singer');
+    expect(categories()).toContain('Singer');
+    expect(tagService.getCategoryThumbnail('Singer')).toBe('1.jpg');
+  });
+
+  it("of star tags leaves it on other stars' videos", () => {
+    tagService.deleteStarTag('Singer');
+
+    expect(starTags()).toEqual([['Dancer'], undefined]);
+    expect(videoTags()).toEqual([['Dancer', 'Drama'], [], ['Singer', 'Drama']]);
+    expect(tagService.getTags()).toContain('Singer');
+  });
+
+  it('removes every trace of a tag that nothing else has', () => {
+    // Amara's video repeats her tag, and the list has it: both are from
+    // earlier versions, and would make it look like a video tag now.
+    tagService.setCategoryThumbnail('Dancer', '1.jpg');
+    tagService.deleteStarTag('Dancer');
+    tagService.deleteVideoTag('Travel'); // not on any video
+
+    expect(videoTags()).toEqual([['Drama'], [], ['Singer', 'Drama']]);
+    expect(storedTags()).toEqual(['Drama']);
+    expect(categories()).toEqual(['Drama', 'Singer']);
+    expect(tagService.getCategoryThumbnail('Dancer')).toBeNull();
+  });
+
+  it('of star tags does nothing to a tag that no star has', () => {
+    tagService.deleteStarTag('Travel');
+    expect(storedTags()).toContain('Travel');
+  });
+});
