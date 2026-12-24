@@ -133,7 +133,7 @@ export const KEYS = {
   TOKEN_EXPIRY: 'accessTokenExpiry',
   STARS: 'stars',
   FAVORITES: 'favorites',
-  /** The video tags (categories). A star's tags are stored on the star. */
+  /** The tags made for videos. A star's tags are stored on the star. */
   TAGS: 'tags',
   YOUTUBE: 'youtube',
   /** { [tag]: imageUrl } — manually chosen category cover images. */

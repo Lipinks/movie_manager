@@ -61,3 +61,53 @@ describe('moving a video to another star', () => {
     expect(stored()['amara dawn'].map((v) => v.name)).toEqual(['Edited', 'Two']);
   });
 });
+
+describe("a star's tags", () => {
+  beforeEach(() => {
+    Object.values(storage.KEYS).forEach((key) => storage.removeItem(key));
+    storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara Dawn', Tags: ['Dancer'] }, { Name: 'Bela Stone' }]);
+    storage.setItem(storage.KEYS.FAVORITES, {
+      'amara dawn': [video(1, 'One', { tags: ['Dancer', 'Drama'] }), video(2, 'Two')],
+      'bela stone': [video(3, 'Three', { tags: ['Dancer'] })],
+    });
+  });
+
+  it('come with each of its videos, whose own tags then leave out repeats', () => {
+    const expected = [
+      { id: 1, tags: ['Drama'], starTags: ['Dancer'] },
+      { id: 2, tags: [], starTags: ['Dancer'] },
+    ];
+    expect(favoritesService.listForStar('Amara Dawn')).toEqual(expected.map(expect.objectContaining));
+    expect(favoritesService.listAll()).toEqual(
+      [...expected, { id: 3, tags: ['Dancer'], starTags: [] }].map(expect.objectContaining)
+    );
+  });
+
+  it('are not stored on a video that is added, edited or moved', () => {
+    const [one, two] = favoritesService.listForStar('Amara Dawn');
+    favoritesService.add('Amara Dawn', one);
+    favoritesService.update('Amara Dawn', 1, { ...one, name: 'Edited' });
+    favoritesService.move('Amara Dawn', 2, 'Bela Stone', two);
+
+    const all = Object.values(stored()).flat();
+    expect(all.map((v) => v.name).sort()).toEqual(['Edited', 'One', 'Three', 'Two']);
+    all.forEach((v) => {
+      expect(v).not.toHaveProperty('starTags');
+      expect(v).not.toHaveProperty('starName');
+    });
+  });
+
+  it("can be taken off all of that star's videos, and no others", () => {
+    favoritesService.removeTagsFromVideosOf('Amara Dawn', ['Dancer', 'Singer']);
+    expect(stored()['amara dawn'].map((v) => v.tags)).toEqual([['Drama'], []]);
+    expect(stored()['bela stone'].map((v) => v.tags)).toEqual([['Dancer']]);
+  });
+
+  it('leave nothing to save when no video has them', () => {
+    const writes = jest.fn();
+    const unsubscribe = storage.subscribe(writes);
+    favoritesService.removeTagsFromVideosOf('Amara Dawn', ['Singer']);
+    unsubscribe();
+    expect(writes).not.toHaveBeenCalled();
+  });
+});

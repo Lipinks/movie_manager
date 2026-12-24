@@ -57,11 +57,14 @@ it('finds categories with their video counts', () => {
   expect(category).toMatchObject({ title: 'Travel', videoCount: 2 });
 });
 
-it("finds a star by a tag of its own, which isn't a category", () => {
+it("finds a star's tag: the star, their videos and the category", () => {
   storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara Dawn', Image_Link: 'a.jpg', Tags: ['Dancer'] }]);
   const groups = search(buildIndex(), 'dancer');
-  expect(groups.map((group) => group.key)).toEqual(['stars']);
   expect(titles(groups, 'stars')).toEqual(['Amara Dawn']);
+  expect(titles(groups, 'videos')).toEqual(['Drama at Dawn']);
+  expect(groups.find((g) => g.key === 'categories').items).toEqual([
+    expect.objectContaining({ title: 'Dancer', videoCount: 1 }),
+  ]);
 });
 
 it('searches Gallery photos from folders opened this visit', () => {
@@ -91,5 +94,6 @@ it('lets the Videos page filter with the same matching', () => {
   const video = { name: 'Night Drama', starName: 'zoë saldaña', tags: ['Drama'] };
   expect(videoMatches(video, 'ZOE night')).toBe(true);
   expect(videoMatches(video, 'travel')).toBe(false);
+  expect(videoMatches({ ...video, starTags: ['Travel'] }, 'travel')).toBe(true);
   expect(videoMatches(video, '')).toBe(true);
 });

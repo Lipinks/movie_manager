@@ -17,7 +17,7 @@ import './VideoDialog.css';
  * @param {string}   saveLabel
  * @param {object}   [initialValue]   existing video when editing
  * @param {string[]} [tags]           every video tag there is to choose from
- * @param {Function} [onCreateTag]    persists a brand-new tag
+ * @param {Function} [onCreateTag]    see VideoFormFields
  * @param {Function} onSave           receives the completed video object
  * @param {Function} onCancel
  * @param {Array}    [starOptions]    when supplied, a star picker is shown —

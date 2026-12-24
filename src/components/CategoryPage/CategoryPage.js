@@ -51,7 +51,7 @@ const CategoryPage = () => {
       <PageHeader title="Categories" count={categories.length} />
 
       {categories.length === 0 ? (
-        <EmptyState icon="tag" title="No categories yet" hint="Tag a video to create one." />
+        <EmptyState icon="tag" title="No categories yet" hint="Tag a video or a star to create one." />
       ) : (
         <div className="card-grid categories-grid">
           {categories.map((category) => (

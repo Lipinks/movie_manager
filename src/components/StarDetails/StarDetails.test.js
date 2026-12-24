@@ -14,12 +14,14 @@ beforeEach(() => {
 describe("a star's tags", () => {
   const renderStar = () => {
     storage.setItem(storage.KEYS.STARS, [
-      { Name: 'Amara Dawn', Image_Link: 'a.jpg', Tags: ['Dancer', 'Drama'] },
+      { Name: 'Amara Dawn', Image_Link: 'a.jpg', Tags: ['Dancer'] },
       { Name: 'Bela Stone', Image_Link: 'b.jpg', Tags: ['Singer'] },
     ]);
-    storage.setItem(storage.KEYS.TAGS, ['Drama', 'Music', 'Travel']);
+    // "Dancer" is from when stars and videos shared this list.
+    storage.setItem(storage.KEYS.TAGS, ['Dancer', 'Drama', 'Music', 'Travel']);
     storage.setItem(storage.KEYS.FAVORITES, {
-      'amara dawn': [{ id: 1, name: 'Night Walk', imageUrl: '1.jpg', url: '', tags: ['Drama', 'Music'] }],
+      'amara dawn': [{ id: 1, name: 'Night Walk', imageUrl: '1.jpg', url: '', tags: ['Drama', 'Dancer', 'Music'] }],
+      'bela stone': [{ id: 2, name: 'Day Walk', imageUrl: '2.jpg', url: '', tags: ['Drama'] }],
     });
 
     const StarPage = () => {
@@ -34,26 +36,57 @@ describe("a star's tags", () => {
       </MemoryRouter>
     );
   };
-  const storedVideos = () => localStorage.getItem(storage.KEYS.FAVORITES);
+  const storedTags = (star) => storage.getItem(storage.KEYS.FAVORITES)[star][0].tags;
+  const create = (tag) => {
+    fireEvent.change(screen.getByPlaceholderText('Create new tag'), { target: { value: tag } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Tag' }));
+  };
 
-  it('are edited without touching the videos or the video tags', () => {
+  it('come off their videos when the star gets them', () => {
     renderStar();
-    const videosBefore = storedVideos();
     fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
     // The other stars' tags are offered, not the videos' ones.
     expect(texts('.tag-editor-tag.available')).toEqual(['Singer']);
-
-    fireEvent.click(screen.getByText('Singer', { selector: '.available .chip-text' }));
-    fireEvent.click(screen.getByText('Drama', { selector: '.selected .chip-text' }));
-    fireEvent.change(screen.getByPlaceholderText('Create new tag'), { target: { value: 'Model' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Tag' }));
+    create('drama'); // the videos' "Drama"
+    create('Model');
     fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
 
-    expect(texts('.star-profile-tags li')).toEqual(['Dancer', 'Singer', 'Model']);
-    expect(starsService.getStars()[0].Tags).toEqual(['Dancer', 'Singer', 'Model']);
-    // "Drama" came off the star, but it is also this video's own tag.
-    expect(storedVideos()).toBe(videosBefore);
-    expect(storage.getItem(storage.KEYS.TAGS)).toEqual(['Drama', 'Music', 'Travel']);
+    expect(texts('.star-profile-tags li')).toEqual(['Dancer', 'Drama', 'Model']);
+    expect(starsService.getStars()[0].Tags).toEqual(['Dancer', 'Drama', 'Model']);
+    expect(storedTags('amara dawn')).toEqual(['Music']);
+    expect(texts('.video-tag')).toEqual(['Music']);
+    expect(storedTags('bela stone')).toEqual(['Drama']);
+  });
+
+  it('stay on the videos if the star could not be saved', () => {
+    renderStar();
+    fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
+    create('Drama');
+
+    const saving = jest.spyOn(starsService, 'saveStars').mockImplementation(() => {
+      throw new Error('Storage is full');
+    });
+    const handled = (event) => event.preventDefault(); // or it is printed
+    window.addEventListener('error', handled);
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    expect(saving).toHaveBeenCalled();
+    window.removeEventListener('error', handled);
+    saving.mockRestore();
+
+    expect(storedTags('amara dawn')).toEqual(['Drama', 'Dancer', 'Music']);
+  });
+
+  it('are not on the videos either once the star no longer has them', () => {
+    renderStar();
+    // Its copy of the star's tag, made by an earlier version, isn't shown.
+    expect(texts('.video-tag')).toEqual(['Drama', 'Music']);
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
+    fireEvent.click(screen.getByText('Dancer', { selector: '.selected .chip-text' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+
+    expect(texts('.video-tag')).toEqual(['Drama', 'Music']);
+    expect(storedTags('amara dawn')).toEqual(['Drama', 'Music']);
   });
 
   it('are not given to a new video, nor offered for it', () => {

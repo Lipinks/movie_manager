@@ -1,56 +1,72 @@
 import * as storage from '../utils/storage';
 import * as favoritesService from './favoritesService';
+import * as starsService from './starsService';
+import { sortTags, toTags } from '../utils/tags';
 
 /**
- * The video tags, which the Categories page shows as categories.
+ * Tags, and the categories they make.
  *
- * Stars have tags of their own (see starsService). Nothing here reads or
- * changes those, even when a star and a video have a tag with the same name.
+ * Videos and stars are tagged separately: tags made for videos are listed
+ * here, a star's are stored on the star (see starsService). Every tag is a
+ * category, whichever it was made for. A category holds the videos that have
+ * the tag, and all videos of the stars that have it.
  */
 
-const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+/** The stored list of tags made for videos, used or not. */
+const readTags = () => toTags(storage.getItem(storage.KEYS.TAGS, []));
 
-/** Every video tag, alphabetically sorted. Always a fresh array. */
+/**
+ * The tags to offer for a video: those that videos have, and unused ones made
+ * for them. Tags that only stars have are left out, even if they are in the
+ * stored list: earlier versions of the app kept one list for both.
+ */
 export const getTags = () => {
-  const stored = storage.getItem(storage.KEYS.TAGS, []);
-  return Array.isArray(stored) ? [...stored].sort(byName) : [];
+  const starTags = new Set(starsService.getAllTags());
+  return sortTags([
+    ...readTags().filter((tag) => !starTags.has(tag)),
+    ...favoritesService.listAll().flatMap((video) => video.tags),
+  ]);
 };
 
+/** The name of every category, alphabetically. */
+export const getCategoryNames = () => sortTags([...getTags(), ...starsService.getAllTags()]);
+
 /**
- * Add a video tag if it isn't already there (case-insensitively).
- * @returns the full, sorted tag list — new or unchanged.
+ * A typed tag, spelled like the category that differs from it only in case, if
+ * there is one. So "drama" doesn't become a second category beside "Drama".
  */
-export const addTag = (tag) => {
-  const trimmed = String(tag ?? '').trim();
-  const current = getTags();
-  if (!trimmed || current.some((existing) => existing.toLowerCase() === trimmed.toLowerCase())) {
-    return current;
-  }
-
-  const next = [...current, trimmed].sort(byName);
-  storage.setItem(storage.KEYS.TAGS, next);
-  return next;
+export const matchSpelling = (typed) => {
+  const tag = String(typed ?? '').trim();
+  const names = getCategoryNames();
+  if (names.includes(tag)) return tag;
+  return names.find((name) => name.toLowerCase() === tag.toLowerCase()) || tag;
 };
 
 /**
- * Delete a category.
- *
- * The tag is dropped from the vocabulary *and* un-assigned from every video
- * that carried it. No video is deleted, and each keeps all of its other tags
- * and fields — a category is metadata, so removing it only severs the
- * relationship.
- *
- * @returns the remaining, sorted tag list
+ * Add a tag for videos, unless it is there already.
+ * @returns {string} the tag as it is spelled in the list
+ */
+export const addTag = (typed) => {
+  const tag = matchSpelling(typed);
+  const stored = readTags();
+  if (tag && !stored.includes(tag)) storage.setItem(storage.KEYS.TAGS, sortTags([...stored, tag]));
+  return tag;
+};
+
+/**
+ * Delete a category: the tag comes off every video and star that has it, and
+ * out of the list. No video or star is deleted, and each keeps all of its
+ * other tags and fields.
  */
 export const deleteTag = (tag) => {
-  // Un-tag first: if this throws (e.g. storage quota) the vocabulary is left
-  // intact, so the category is still visible rather than silently orphaned.
+  // Un-tag first: if this throws (e.g. storage quota) the list is left intact,
+  // so the category is still visible rather than silently orphaned.
   favoritesService.removeTagEverywhere(tag);
+  starsService.removeTagEverywhere(tag);
   clearCategoryThumbnail(tag);
 
-  const next = getTags().filter((existing) => existing !== tag);
-  storage.setItem(storage.KEYS.TAGS, next);
-  return next;
+  const stored = readTags();
+  if (stored.includes(tag)) storage.setItem(storage.KEYS.TAGS, stored.filter((existing) => existing !== tag));
 };
 
 /* ------------------------------------------------------------------ *
@@ -103,7 +119,7 @@ export const clearCategoryThumbnail = (tag) => {
  * another category from taking it.
  *
  * @param {string[]} orderedTags
- * @param {Map<string, string[]>} candidatesByTag
+ * @param {Map<string, Set<string>>} candidatesByTag
  * @param {Map<string, string>} pinnedByTag
  * @returns {Map<string, string>} tag -> assigned image URL
  */
@@ -122,7 +138,7 @@ const matchDistinctThumbnails = (orderedTags, candidatesByTag, pinnedByTag) => {
     // A pinned category never gives up its image to make room for another.
     if (pinnedByTag.has(tag)) return false;
 
-    for (const image of candidatesByTag.get(tag) || []) {
+    for (const image of candidatesByTag.get(tag)) {
       if (visitedImages.has(image)) continue;
       visitedImages.add(image);
 
@@ -146,10 +162,6 @@ const matchDistinctThumbnails = (orderedTags, candidatesByTag, pinnedByTag) => {
 /**
  * Every category, paired with a thumbnail to represent it on the Category page.
  *
- * The stored vocabulary is the source of truth, but any tag that only exists
- * on a video (data drift, or a tag pulled down from Drive) is included too, so
- * no category can end up unreachable.
- *
  * Thumbnails are made as distinct as the data allows. Because one video can
  * carry several tags, simply taking each tag's first image made every tag on a
  * shared video show the same picture. Instead the tag→image choice is solved
@@ -167,31 +179,21 @@ const matchDistinctThumbnails = (orderedTags, candidatesByTag, pinnedByTag) => {
  * @returns {{name: string, imageUrl: string|null, isPinned: boolean}[]} sorted by name
  */
 export const getCategories = () => {
-  const videos = favoritesService.listAll();
   const overrides = readThumbnailOverrides();
+  const ordered = getCategoryNames();
 
-  const names = new Set(getTags());
   /** tag -> distinct candidate image URLs, in a stable order */
-  const candidatesByTag = new Map();
-
-  videos.forEach((video) => {
-    (Array.isArray(video.tags) ? video.tags : []).forEach((tag) => {
-      names.add(tag);
-      if (!video.imageUrl) return;
-
-      const candidates = candidatesByTag.get(tag) || [];
-      if (!candidates.includes(video.imageUrl)) candidates.push(video.imageUrl);
-      candidatesByTag.set(tag, candidates);
-    });
+  const candidatesByTag = new Map(ordered.map((name) => [name, new Set()]));
+  favoritesService.listAll().forEach((video) => {
+    if (!video.imageUrl) return;
+    favoritesService.categoriesOf(video).forEach((tag) => candidatesByTag.get(tag).add(video.imageUrl));
   });
-
-  const ordered = [...names].sort(byName);
 
   // Only honour a pick that still points at a picture inside the category.
   const pinnedByTag = new Map();
   ordered.forEach((name) => {
     const pick = overrides[name];
-    if (pick && (candidatesByTag.get(name) || []).includes(pick)) {
+    if (pick && candidatesByTag.get(name).has(pick)) {
       pinnedByTag.set(name, pick);
     }
   });
@@ -202,7 +204,7 @@ export const getCategories = () => {
     name,
     // Fall back to a shared image only when matching proved none is free —
     // showing the real (duplicated) thumbnail beats showing a blank tile.
-    imageUrl: assigned.get(name) || candidatesByTag.get(name)?.[0] || null,
+    imageUrl: assigned.get(name) || [...candidatesByTag.get(name)][0] || null,
     isPinned: pinnedByTag.has(name),
   }));
 };

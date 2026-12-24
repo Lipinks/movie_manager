@@ -12,7 +12,8 @@ import './VideoFormFields.css';
  * @param {object} formData
  * @param {(updater: object|Function) => void} setFormData
  * @param {string[]} tags               every video tag there is to choose from
- * @param {(tag: string) => void} onCreateTag  persists a brand-new tag
+ * @param {(tag: string) => string} onCreateTag  persists a brand-new tag, and
+ *        returns it as it is spelled in the list
  * @param {React.ReactNode} [children]  shown above the details (the star picker)
  */
 const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, children }) => {
@@ -47,8 +48,7 @@ const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, childr
   };
 
   const createTag = (tag) => {
-    onCreateTag?.(tag);
-    addTag(tag);
+    addTag(onCreateTag?.(tag) || tag);
   };
 
   return (

@@ -295,14 +295,46 @@ it('starts again from the first 50 when the category filter changes', () => {
   expect(screen.getByRole('button', { name: 'Show more (10 left)' })).toBeInTheDocument();
 });
 
+it('shows every video of the stars with a tag, and the other videos that have it', () => {
+  const clip = (id, tags) => ({ id, name: `Clip ${id}`, imageUrl: 'x', url: '', tags });
+  storage.setItem(storage.KEYS.STARS, [
+    { Name: 'Amara', Image_Link: '', Tags: ['Dancer'] },
+    { Name: 'Bea', Image_Link: '', Tags: ['Singer'] },
+  ]);
+  storage.setItem(storage.KEYS.FAVORITES, {
+    amara: [clip(1, []), clip(2, ['odd'])],
+    bea: [clip(3, ['Dancer']), clip(4, ['even'])],
+  });
+  const { container } = render(
+    <MemoryRouter initialEntries={['/videos?tag=Dancer']}>
+      <VideosPage starName="" />
+    </MemoryRouter>
+  );
+  expect([...container.querySelectorAll('.video-name')].map((name) => name.textContent).sort()).toEqual([
+    'Clip 1',
+    'Clip 2',
+    'Clip 3',
+  ]);
+
+  // The filter lists the tags of both, with this one picked.
+  fireEvent.click(screen.getByRole('button', { name: /Category/ }));
+  expect([...container.querySelectorAll('.dropdown-option')].map((option) => option.textContent)).toEqual([
+    'All Categories',
+    'Dancer',
+    'even',
+    'odd',
+    'Singer',
+  ]);
+});
+
 it("moves a video off a star's page to the chosen star", () => {
   storage.setItem(storage.KEYS.STARS, [
-    { Name: 'Test Star', Image_Link: '', Tags: ['even'] },
-    { Name: 'Other Star', Image_Link: '', Tags: ['odd'] },
+    { Name: 'Test Star', Image_Link: '', Tags: ['Dancer'] },
+    { Name: 'Other Star', Image_Link: '', Tags: ['Singer'] },
   ]);
   const { container } = render(
     <MemoryRouter>
-      <VideosPage starName="Test Star" starImage="x.jpg" starTags={['even']} />
+      <VideosPage starName="Test Star" starImage="x.jpg" starTags={['Dancer']} />
     </MemoryRouter>
   );
   const shown = () => [...container.querySelectorAll('.video-name')].map((name) => name.textContent);
@@ -319,6 +351,6 @@ it("moves a video off a star's page to the chosen star", () => {
   expect(shown()).not.toContain('Video 1');
   const stored = storage.getItem(storage.KEYS.FAVORITES);
   expect(stored['test star']).toHaveLength(119);
-  // It takes its own tags along, whatever tags the two stars have.
+  // It takes its own tags along, and neither star's.
   expect(stored['other star']).toEqual([expect.objectContaining({ id: 1, name: 'Video 1', tags: ['even'] })]);
 });

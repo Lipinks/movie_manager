@@ -80,6 +80,16 @@ it('leaves the tags to the user when a star is picked', () => {
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Clip', starName: 'Bea', tags: ['Music'] }));
 });
 
+it('selects a typed tag in the spelling it is stored with', () => {
+  renderDialog({ onCreateTag: (typed) => (typed === 'drama' ? 'Drama' : typed) });
+  const field = screen.getByPlaceholderText('Create new tag');
+  ['drama', 'Concert'].forEach((typed) => {
+    fireEvent.change(field, { target: { value: typed } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+  });
+  expect(selectedTags()).toEqual(['Drama', 'Concert']);
+});
+
 describe('moving a video to another star', () => {
   const renderEdit = (props = {}) => {
     const onMove = jest.fn();

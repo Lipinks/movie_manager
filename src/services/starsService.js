@@ -1,5 +1,6 @@
 import * as storage from '../utils/storage';
 import { toStarKey } from '../utils/starName';
+import { compareNames, sortTags, toTags } from '../utils/tags';
 import { isHttpUrl, normalizeUrl } from '../utils/url';
 
 /**
@@ -8,7 +9,7 @@ import { isHttpUrl, normalizeUrl } from '../utils/url';
  * the ordering rule the UI depends on.
  */
 
-const byName = (a, b) => String(a.Name).localeCompare(String(b.Name), undefined, { sensitivity: 'base' });
+const byName = (a, b) => compareNames(String(a.Name), String(b.Name));
 
 /** Stars are always presented alphabetically; sort on a copy, never in place. */
 export const sortByName = (stars) => [...stars].sort(byName);
@@ -39,19 +40,28 @@ export const exists = (stars, name) => Boolean(findByName(stars, name));
 
 /* ------------------------------------------------------------------ *
  * Tags: `star.Tags`. The star tags are simply every tag some star has, so
- * there is no separate list to store or sync. Videos have tags of their own
- * (see tagService), and the two are never mixed.
+ * there is no separate list to store or sync. Videos have tags of their own;
+ * the categories are made of both (see tagService).
  * ------------------------------------------------------------------ */
 
-/** A star's tags, ignoring anything malformed in older data. */
-export const getTags = (star) =>
-  Array.isArray(star?.Tags) ? star.Tags.filter((tag) => typeof tag === 'string' && tag.trim()) : [];
+/** A star's tags. */
+export const getTags = (star) => toTags(star?.Tags);
 
 /** Every tag that some star has, alphabetically. */
-export const getAllTags = () =>
-  [...new Set(getStars().flatMap((star) => getTags(star)))].sort((a, b) =>
-    a.localeCompare(b, undefined, { sensitivity: 'base' })
+export const getAllTags = () => sortTags(getStars().flatMap((star) => getTags(star)));
+
+/** The stars that have a tag, alphabetically. */
+export const withTag = (tag) => getStars().filter((star) => getTags(star).includes(tag));
+
+/** Take a tag off every star that has it. */
+export const removeTagEverywhere = (tag) => {
+  if (!withTag(tag).length) return;
+  saveStars(
+    getStars().map((star) =>
+      getTags(star).includes(tag) ? { ...star, Tags: getTags(star).filter((existing) => existing !== tag) } : star
+    )
   );
+};
 
 /* ------------------------------------------------------------------ *
  * Site links: `star.Links`, a list of http(s) addresses in the order they

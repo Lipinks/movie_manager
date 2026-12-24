@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useLayoutEffect, useRef } from 'react';
 import * as favoritesService from '../../services/favoritesService';
+import * as starsService from '../../services/starsService';
 import * as tagService from '../../services/tagService';
 import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
@@ -20,9 +21,22 @@ const VIDEOS_PER_PAGE = 50;
  * Everything here changes only the *relationship* between a video and this
  * category — the tag operations live in favoritesService and never touch a
  * video's other fields, and no code path deletes a video.
+ *
+ * Videos of a star with this tag are in the category through the star, so
+ * they can't be taken out one by one.
  */
 
 const videoKey = (video) => `${video.starName}::${video.id}`;
+
+const count = (number, noun) => `${number} ${noun}${number === 1 ? '' : 's'}`;
+
+const listFormat = new Intl.ListFormat('en-GB');
+
+/** Names the stars, or the first few of them when there are many. */
+const nameStars = (stars) => {
+  const names = stars.map((star) => star.Name);
+  return listFormat.format(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more stars`] : names);
+};
 
 /** A small video tile, for both lists. */
 const VideoThumb = ({ video, className = '', children }) => (
@@ -37,6 +51,7 @@ const VideoThumb = ({ video, className = '', children }) => (
 
 const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
   const [videos, setVideos] = useState(() => favoritesService.listAll());
+  const [stars] = useState(() => starsService.withTag(categoryName));
   const [cover, setCover] = useState(() => tagService.getCategoryThumbnail(categoryName));
   const [mode, setMode] = useState('manage'); // or 'add'
   const adding = mode === 'add';
@@ -49,11 +64,11 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
   }, [mode]);
 
   const assigned = useMemo(
-    () => videos.filter((video) => (video.tags || []).includes(categoryName)),
+    () => videos.filter((video) => favoritesService.isInCategory(video, categoryName)),
     [videos, categoryName]
   );
   const available = useMemo(
-    () => videos.filter((video) => !(video.tags || []).includes(categoryName)),
+    () => videos.filter((video) => !favoritesService.isInCategory(video, categoryName)),
     [videos, categoryName]
   );
 
@@ -122,7 +137,7 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
 
     const ok = commit(
       () => favoritesService.addTagToVideos(picked, categoryName),
-      `Added ${picked.length} video${picked.length === 1 ? '' : 's'} to ${categoryName}.`
+      `Added ${count(picked.length, 'video')} to ${categoryName}.`
     );
 
     if (ok) {
@@ -132,14 +147,13 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
   };
 
   const handleDeleteCategory = () => {
-    const count = assigned.length;
-    const impact = count
-      ? `It will be removed from ${count} video${count === 1 ? '' : 's'}.`
-      : 'No videos are using it.';
+    const tagged = assigned.filter((video) => video.tags.includes(categoryName)).length;
+    const users = [tagged && count(tagged, 'video'), stars.length && count(stars.length, 'star')].filter(Boolean);
+    const impact = users.length ? `It will be removed from ${users.join(' and ')}.` : 'No videos or stars are using it.';
 
     askToConfirm({
       title: `Delete the category “${categoryName}”?`,
-      message: `${impact}\nThe videos themselves will not be deleted, and star tags stay as they are.`,
+      message: `${impact}\nThe videos and stars themselves will not be deleted.`,
       confirmLabel: 'Delete',
       onConfirm: () => {
         if (commit(() => tagService.deleteTag(categoryName), `Deleted the category ${categoryName}.`)) {
@@ -181,7 +195,7 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
     <>
       <button type="button" className="btn" onClick={cancelSelection}>Cancel</button>
       <button type="button" className="btn btn--primary" onClick={handleSaveSelection} disabled={selected.size === 0}>
-        {selected.size === 0 ? 'Add' : `Add ${selected.size} video${selected.size === 1 ? '' : 's'}`}
+        {selected.size === 0 ? 'Add' : `Add ${count(selected.size, 'video')}`}
       </button>
     </>
   );
@@ -226,15 +240,17 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
                 >
                   <Icon name="star" size={14} />
                 </button>
-                <button
-                  type="button"
-                  className="action-btn delete-btn"
-                  onClick={() => handleRemoveVideo(video)}
-                  title={`Remove from ${categoryName}`}
-                  aria-label={`Remove ${video.name} from ${categoryName}`}
-                >
-                  <Icon name="trash" size={14} />
-                </button>
+                {video.tags.includes(categoryName) && (
+                  <button
+                    type="button"
+                    className="action-btn delete-btn"
+                    onClick={() => handleRemoveVideo(video)}
+                    title={`Remove from ${categoryName}`}
+                    aria-label={`Remove ${video.name} from ${categoryName}`}
+                  >
+                    <Icon name="trash" size={14} />
+                  </button>
+                )}
               </div>
             </VideoThumb>
           );
@@ -273,6 +289,9 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
       <h3 className="category-dialog-section" ref={topRef}>
         {adding ? `Choose the videos (${selected.size} selected)` : `Videos in this category (${assigned.length})`}
       </h3>
+      {!adding && stars.length > 0 && (
+        <p className="category-stars-hint">Includes every video of {nameStars(stars)}, who {stars.length === 1 ? 'has' : 'have'} this tag.</p>
+      )}
       {adding
         ? available.length > 0
           ? videosToAdd()
