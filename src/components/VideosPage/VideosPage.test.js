@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import * as storage from '../../utils/storage';
+import Feedback from '../common/feedback';
 import ScrollKeeper from '../common/ScrollKeeper';
 import VideosPage from './VideosPage';
 
@@ -325,6 +326,52 @@ it('shows every video of the stars with a tag, and the other videos that have it
     'odd',
     'Singer',
   ]);
+});
+
+describe('deleting a video tag from the Edit Video pop-up', () => {
+  const storedTags = () => storage.getItem(storage.KEYS.FAVORITES)['test star'].flatMap((video) => video.tags);
+  const deleteTag = (tag) => {
+    // "odd" is a star's tag too.
+    storage.setItem(storage.KEYS.STARS, [
+      { Name: 'Test Star', Image_Link: '' },
+      { Name: 'Other Star', Image_Link: '', Tags: ['odd'] },
+    ]);
+    const { container } = render(
+      <MemoryRouter initialEntries={[`/videos?tag=${tag}`]}>
+        <VideosPage starName="" />
+        <Feedback />
+      </MemoryRouter>
+    );
+    expect(container.querySelector('.page-count')).toHaveTextContent('60');
+    fireEvent.click(container.querySelector('.video-card .edit-btn'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete tags' }));
+    fireEvent.click(screen.getByRole('button', { name: `Delete ${tag}` }));
+    const question = screen.getByRole('alertdialog');
+    expect(question).toHaveTextContent('It will be removed from 60 videos. The videos themselves will not be deleted.');
+    const keeps = question.textContent.includes('1 star has this tag too and keeps it.');
+    fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
+    return { container, keeps };
+  };
+
+  it('takes it off every video, and shows all videos if they were filtered by it', () => {
+    const { container, keeps } = deleteTag('even');
+    expect(keeps).toBe(false);
+    // The pop-up is still open; the video in it doesn't have the tag any more.
+    expect([...container.querySelectorAll('.tag-editor-tag')].map((chip) => chip.textContent)).toEqual(['odd']);
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(new Set(storedTags())).toEqual(new Set(['odd']));
+    expect(storage.getItem(storage.KEYS.TAGS)).toEqual(['odd']);
+    expect(container.querySelector('.page-count')).toHaveTextContent('120');
+  });
+
+  it('leaves a star that has it alone, and with it the category', () => {
+    const { container, keeps } = deleteTag('odd');
+    expect(keeps).toBe(true);
+    expect(new Set(storedTags())).toEqual(new Set(['even']));
+    expect(storage.getItem(storage.KEYS.STARS)[1].Tags).toEqual(['odd']);
+    expect(container.querySelectorAll('.video-card')).toHaveLength(0);
+  });
 });
 
 it("moves a video off a star's page to the chosen star", () => {

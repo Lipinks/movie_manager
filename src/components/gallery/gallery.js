@@ -8,11 +8,10 @@ import ShowMore from '../common/ShowMore';
 import { askToConfirm, notify } from '../common/feedback';
 import { usePaged } from '../../hooks/usePaged';
 import { tileUrl } from '../../utils/driveImage';
+import { countOf } from '../../utils/text';
 import './gallery.css';
 
 const IMAGES_PER_PAGE = 40;
-
-const countOf = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 // Session-cache helpers for a folder's { folders, images } payload.
 const folderCacheKey = (id) => `galleryFolder_${id}`;

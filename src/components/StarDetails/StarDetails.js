@@ -34,7 +34,7 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
     // repeat them. Tags the star no longer has are included, so that a repeat
     // from an earlier version of the app doesn't turn up on the videos now.
     // This comes last: if the star can't be saved, the videos keep their tags.
-    favoritesService.removeTagsFromVideosOf(star.Name, [...starTags, ...starsService.getTags(updatedStar)]);
+    favoritesService.removeTagsFromVideosOf([star.Name], [...starTags, ...starsService.getTags(updatedStar)]);
     setShowEditStar(false);
   };
 

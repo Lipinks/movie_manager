@@ -23,16 +23,49 @@
   scrollbar-width: thin;
 }
 
+/* As tall as a plain label, however tall the button beside it. */
+.tag-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tag-editor-heading .btn {
+  margin: -6px -8px -6px 0;
+}
+
+.tag-editor-delete {
+  color: var(--text-2);
+}
+
+.tag-editor-delete:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 .tag-editor-tag {
   padding-right: 8px;
 }
 
-.tag-editor-tag.available {
+.tag-editor-tag.available,
+.tag-editor-tag.deletable {
   background: var(--surface);
 }
 
 .tag-editor-tag.available:hover {
   background: var(--accent-soft);
+}
+
+.tag-editor-tag.deletable .icon {
+  color: var(--danger);
+  opacity: 1;
+}
+
+.tag-editor-tag.deletable:hover {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .tag-editor-create {
@@ -60,8 +93,13 @@
 }
 
 @media (max-width: 768px) {
-  .tag-editor-tag {
+  .tag-editor-tag,
+  .tag-editor-heading .btn {
     height: 34px;
+  }
+
+  .tag-editor-heading .btn {
+    margin-block: -9px;
   }
 
   .tag-editor-create .btn {

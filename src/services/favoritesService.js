@@ -231,14 +231,14 @@ export const removeTagFromVideo = (starName, id, tag) => {
 };
 
 /**
- * Take `tags` off all videos of a star, for when the star has them itself.
- * Each video keeps its other tags.
+ * Take `tags` off all videos of these stars, for when the stars have them
+ * themselves, or had them until now. Each video keeps its other tags.
  */
-export const removeTagsFromVideosOf = (starName, tags) => {
-  const key = toStarKey(starName);
+export const removeTagsFromVideosOf = (starNames, tags) => {
+  const keys = new Set(starNames.map(toStarKey));
 
   rewriteAllVideos((video, starKey) => {
-    if (starKey !== key || !tags.some((tag) => hasTag(video, tag))) return video;
+    if (!keys.has(starKey) || !tags.some((tag) => hasTag(video, tag))) return video;
     return { ...video, tags: video.tags.filter((existing) => !tags.includes(existing)) };
   });
 };

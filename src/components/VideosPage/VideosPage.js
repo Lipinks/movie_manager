@@ -12,6 +12,7 @@ import MediaImage from '../common/MediaImage';
 import PageHeader from '../common/PageHeader';
 import ShowMore from '../common/ShowMore';
 import { askToConfirm } from '../common/feedback';
+import askToDeleteTag from '../common/askToDeleteTag';
 import { usePaged } from '../../hooks/usePaged';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
@@ -232,6 +233,14 @@ const VideosPage = ({
     reload();
     return tag;
   };
+
+  const handleDeleteTag = (tag, onDeleted) =>
+    askToDeleteTag('video', tag, () => {
+      onDeleted();
+      reload();
+      // The page may be showing the category that is gone now.
+      if (tag === selectedTag && !tagService.getCategoryNames().includes(tag)) setSelectedTag('');
+    });
 
   const handleAddVideo = (video) => {
     const { starName: pickedStar, ...fields } = video;
@@ -471,6 +480,7 @@ const VideosPage = ({
           saveLabel="Save"
           tags={videoTags}
           onCreateTag={handleCreateTag}
+          onDeleteTag={handleDeleteTag}
           onSave={handleAddVideo}
           onCancel={() => setShowAddVideo(false)}
           starOptions={isMainVideosTab ? starSelectOptions : null}
@@ -485,6 +495,7 @@ const VideosPage = ({
           initialValue={editingVideo}
           tags={videoTags}
           onCreateTag={handleCreateTag}
+          onDeleteTag={handleDeleteTag}
           onSave={handleUpdateVideo}
           onCancel={() => setEditingVideo(null)}
           moveOptions={starSelectOptions.filter((option) => !isSameStar(option.value, editingVideo.starName))}

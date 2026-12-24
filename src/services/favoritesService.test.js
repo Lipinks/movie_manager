@@ -98,7 +98,7 @@ describe("a star's tags", () => {
   });
 
   it("can be taken off all of that star's videos, and no others", () => {
-    favoritesService.removeTagsFromVideosOf('Amara Dawn', ['Dancer', 'Singer']);
+    favoritesService.removeTagsFromVideosOf(['Amara Dawn'], ['Dancer', 'Singer']);
     expect(stored()['amara dawn'].map((v) => v.tags)).toEqual([['Drama'], []]);
     expect(stored()['bela stone'].map((v) => v.tags)).toEqual([['Dancer']]);
   });
@@ -106,7 +106,7 @@ describe("a star's tags", () => {
   it('leave nothing to save when no video has them', () => {
     const writes = jest.fn();
     const unsubscribe = storage.subscribe(writes);
-    favoritesService.removeTagsFromVideosOf('Amara Dawn', ['Singer']);
+    favoritesService.removeTagsFromVideosOf(['Amara Dawn', 'Bela Stone'], ['Singer']);
     unsubscribe();
     expect(writes).not.toHaveBeenCalled();
   });

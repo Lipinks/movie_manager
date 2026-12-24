@@ -9,6 +9,7 @@ import Modal from '../common/Modal';
 import ShowMore from '../common/ShowMore';
 import { askToConfirm, notify } from '../common/feedback';
 import { usePaged } from '../../hooks/usePaged';
+import { countOf } from '../../utils/text';
 import './CategoryDialog.css';
 
 /** Tiles rendered at first and per "show more" in each list. */
@@ -27,8 +28,6 @@ const VIDEOS_PER_PAGE = 50;
  */
 
 const videoKey = (video) => `${video.starName}::${video.id}`;
-
-const count = (number, noun) => `${number} ${noun}${number === 1 ? '' : 's'}`;
 
 const listFormat = new Intl.ListFormat('en-GB');
 
@@ -137,7 +136,7 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
 
     const ok = commit(
       () => favoritesService.addTagToVideos(picked, categoryName),
-      `Added ${count(picked.length, 'video')} to ${categoryName}.`
+      `Added ${countOf(picked.length, 'video')} to ${categoryName}.`
     );
 
     if (ok) {
@@ -148,7 +147,7 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
 
   const handleDeleteCategory = () => {
     const tagged = assigned.filter((video) => video.tags.includes(categoryName)).length;
-    const users = [tagged && count(tagged, 'video'), stars.length && count(stars.length, 'star')].filter(Boolean);
+    const users = [tagged && countOf(tagged, 'video'), stars.length && countOf(stars.length, 'star')].filter(Boolean);
     const impact = users.length ? `It will be removed from ${users.join(' and ')}.` : 'No videos or stars are using it.';
 
     askToConfirm({
@@ -195,7 +194,7 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
     <>
       <button type="button" className="btn" onClick={cancelSelection}>Cancel</button>
       <button type="button" className="btn btn--primary" onClick={handleSaveSelection} disabled={selected.size === 0}>
-        {selected.size === 0 ? 'Add' : `Add ${count(selected.size, 'video')}`}
+        {selected.size === 0 ? 'Add' : `Add ${countOf(selected.size, 'video')}`}
       </button>
     </>
   );

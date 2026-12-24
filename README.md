@@ -20,7 +20,8 @@ Live site: <https://lipinks.github.io/movie_manager>
   cover picked automatically (or pinned by hand). A category holds the videos
   with that tag and every video of the stars with that tag. Videos can be added
   to or removed from a category, and a category can be deleted without deleting
-  its videos or stars.
+  its videos or stars. "Delete tags" in the star and video pop-ups deletes a tag
+  for just the stars, or just the videos.
 - **YouTube**: saved embeds. Paste a watch URL, a `youtu.be` link or an
   `<iframe>` snippet.
 - **Gallery**: browse, upload and delete images in a `gallery` folder (and its
