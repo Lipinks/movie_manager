@@ -11,7 +11,6 @@ import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
 import { toStarKey, isSameStar } from '../../utils/starName';
 import { arrangeStars, getStarOrder, shuffleStarOrder, sortStarOrderByName } from './starOrder';
-import './StarManager.css';
 
 /** Up to two initials, for a star whose photo can't be shown. */
 const initialsOf = (name) =>
@@ -26,7 +25,7 @@ const starPath = (star) => `/star/${encodeURIComponent(toStarKey(star.Name))}`;
 
 /** One star in the grid. The whole card opens the star, except its delete button. */
 const StarCard = ({ star, onDelete }) => (
-  <div className="media-card cover-card star-card">
+  <div className="media-card cover-card cover-card--upright">
     <div className="media-card-image">
       <MediaImage src={star.Image_Link} fallback={initialsOf(star.Name)} />
     </div>
@@ -148,7 +147,7 @@ const StarManager = ({ updateStarDetails, stars }) => {
           </button>
         </EmptyState>
       ) : (
-        <div className="stars-grid">
+        <div className="card-grid card-grid--upright">
           {displayStars.map((entry) => (
             <StarCard key={entry.key} star={entry.star} onDelete={() => handleDelete(entry)} />
           ))}

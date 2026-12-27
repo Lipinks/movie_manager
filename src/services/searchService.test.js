@@ -67,6 +67,18 @@ it("finds a star's tag: the star, their videos and the category", () => {
   ]);
 });
 
+it('finds Instagram accounts, with or without the @, and shows their latest picture', () => {
+  storage.setItem(storage.KEYS.INSTAGRAM, { accounts: ['the.dawn', 'dawn_daily'] });
+  storage.setItem(storage.KEYS.INSTAGRAM_POSTS, { 'the.dawn': { checkedAt: 1, post: { image: 'post.jpg' } } });
+
+  // The one that starts with it comes first.
+  expect(titles(search(buildIndex(), 'dawn'), 'instagram')).toEqual(['dawn_daily', 'the.dawn']);
+  expect(search(buildIndex(), '@the.dawn').map((g) => g.key)).toEqual(['instagram']);
+  expect(search(buildIndex(), 'the.dawn')[0].items).toEqual([
+    expect.objectContaining({ url: 'https://www.instagram.com/the.dawn/', imageUrl: 'post.jpg' }),
+  ]);
+});
+
 it('searches Gallery photos from folders opened this visit', () => {
   sessionStorage.setItem('galleryFolderId', 'root');
   sessionStorage.setItem(

@@ -97,7 +97,7 @@ const YoutubePage = () => {
         title="YouTube"
         count={videos.length}
         actions={
-          <form className="yt-form" onSubmit={handleAdd}>
+          <form className="add-form" onSubmit={handleAdd}>
             <input
               type="text"
               className="input"
@@ -120,7 +120,7 @@ const YoutubePage = () => {
       />
 
       {error && (
-        <p className="message message--error yt-error" role="alert">
+        <p className="message message--error page-message" role="alert">
           <Icon name="alert-triangle" size={16} />
           {error}
         </p>

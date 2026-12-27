@@ -43,6 +43,25 @@
   margin-left: auto;
 }
 
+/* A field and a button for adding to the page's list. */
+.page-header-actions:has(.add-form) {
+  flex: 0 1 520px;
+}
+
+.add-form {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.add-form .input {
+  height: 38px;
+}
+
+.page-message {
+  margin-bottom: 16px;
+}
+
 /* ── Nothing here yet ── */
 .empty-state {
   display: flex;
@@ -143,5 +162,13 @@
 
   .page-title {
     font-size: 21px;
+  }
+
+  .page-header-actions:has(.add-form) {
+    flex-basis: 100%;
+  }
+
+  .add-form .input {
+    height: 42px;
   }
 }

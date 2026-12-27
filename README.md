@@ -1,9 +1,9 @@
 # Movie Manager
 
 A personal, browser-only media organiser built with React. It tracks stars, the
-videos filed under each one, video categories, YouTube embeds, an image gallery
-and a list of websites to check for updates. All data lives in the browser's
-localStorage and is backed up to your own Google Drive.
+videos filed under each one, video categories, YouTube embeds, Instagram
+accounts, an image gallery and a list of websites to check for updates. All data
+lives in the browser's localStorage and is backed up to your own Google Drive.
 
 Live site: <https://lipinks.github.io/movie_manager>
 
@@ -24,6 +24,8 @@ Live site: <https://lipinks.github.io/movie_manager>
   for just the stars, or just the videos.
 - **YouTube**: saved embeds. Paste a watch URL, a `youtu.be` link or an
   `<iframe>` snippet.
+- **Instagram**: a card for each account you add, with a picture of its latest
+  post. Needs a one-time set-up, described below.
 - **Gallery**: browse, upload and delete images in a `gallery` folder (and its
   subfolders) in your Google Drive.
 - **Updates**: a saved list of websites, with a button to open them all.
@@ -54,13 +56,36 @@ The two header buttons still force a full transfer:
   not exist on Drive yet leaves its local copy untouched.
 
 The documents are JSON files in your Drive: `star.json`, `favorites.json`,
-`tags.json`, `youtube.json`, `categoryThumbnails.json` and `updates.json`.
-`tags.json` lists the tags made for videos; a star's tags are saved with it in
-`star.json`.
+`tags.json`, `youtube.json`, `categoryThumbnails.json`, `updates.json` and
+`instagram.json`. `tags.json` lists the tags made for videos; a star's tags are
+saved with it in `star.json`.
 
 Sign-in uses Google Identity Services with the full `drive` scope. Access
 tokens last about an hour and are renewed silently while your Google session
 is alive; if renewal needs you, the app returns to the login screen.
+
+## Instagram login
+
+Instagram only lets a site read posts through a Meta app, so the page needs one
+of your own. It is free, stays in development mode, and has no secret to keep.
+The Instagram page shows these steps too, with the address to copy:
+
+1. On [Meta for Developers](https://developers.facebook.com/apps/), create an
+   app of the type **Business** (under **Other**).
+2. Add the products **Instagram** ("API setup with Facebook login") and
+   **Facebook Login for Business**.
+3. In **Facebook Login for Business → Settings**, add the site's address to
+   "Valid OAuth Redirect URIs": `https://lipinks.github.io/movie_manager/`.
+4. Press **Log in to Instagram** on the Instagram page and paste the App ID.
+
+- The login window is Facebook's: you log in with the Facebook account whose
+  Page is linked to your Instagram account. That Instagram account has to be a
+  Creator or Business account. The window can change it and link it for you.
+- Only Creator and Business accounts can be shown. Instagram doesn't share the
+  posts of personal ones.
+- The login lasts about 60 days and stays in the browser it was made in. The
+  list of accounts and the App ID sync to your other devices.
+- Each account is looked up at most once an hour, unless you press refresh.
 
 ## Run locally
 

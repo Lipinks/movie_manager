@@ -31,6 +31,7 @@ const OTHER_DOCUMENTS = [
   { file: 'youtube.json', key: storage.KEYS.YOUTUBE, empty: [] },
   { file: 'categoryThumbnails.json', key: storage.KEYS.CATEGORY_THUMBNAILS, empty: {} },
   { file: 'updates.json', key: storage.KEYS.UPDATES, empty: [] },
+  { file: 'instagram.json', key: storage.KEYS.INSTAGRAM, empty: {} },
 ];
 const DOCUMENTS = [STARS, ...OTHER_DOCUMENTS];
 const FILE_NAMES = DOCUMENTS.map((doc) => doc.file);

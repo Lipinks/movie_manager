@@ -140,6 +140,14 @@ export const KEYS = {
   CATEGORY_THUMBNAILS: 'categoryThumbnails',
   /** Saved websites shown on the Updates page. */
   UPDATES: 'updates',
+  /** { accounts, appId }: the Instagram page's usernames, and the app its login goes through. */
+  INSTAGRAM: 'instagram',
+  /** { token, userId, username } of the Instagram login. Per browser, not synced. */
+  INSTAGRAM_LOGIN: 'instagramLogin',
+  /** Raw code sent with an Instagram login, to recognise the answer. */
+  INSTAGRAM_LOGIN_STATE: 'instagramLoginState',
+  /** { [username]: { checkedAt, post } } as last looked up. Per browser, not synced. */
+  INSTAGRAM_POSTS: 'instagramPosts',
   /** Raw JSON list of the synced keys edited here but not uploaded to Drive yet. */
   SYNC_PENDING: 'syncPending',
   /** { [fileName]: { id, modifiedTime } } of each Drive file as last downloaded or uploaded here. */

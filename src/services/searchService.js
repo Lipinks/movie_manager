@@ -2,12 +2,14 @@ import * as starsService from './starsService';
 import * as favoritesService from './favoritesService';
 import * as tagService from './tagService';
 import * as updatesService from './updatesService';
+import * as instagramService from './instagramService';
+import * as instagramPosts from './instagramPosts';
 import { toStarKey, toDisplayName } from '../utils/starName';
 import { getHostname } from '../utils/url';
 
 /**
- * Search across the whole app: stars, videos, categories, Updates sites and
- * Gallery photos.
+ * Search across the whole app: stars, videos, categories, Instagram accounts,
+ * Updates sites and Gallery photos.
  *
  * Everything except the Gallery is already in memory, so searching is a
  * plain scan with no index or network. It starts at MIN_QUERY_LENGTH letters;
@@ -123,6 +125,12 @@ export const buildIndex = () => {
     categories: tagService.getCategoryNames().map((tag) =>
       entry(`category-${tag}`, tag, [], { videoCount: videoCountByTag.get(tag) || 0 })
     ),
+    instagram: instagramService.getAccounts().map((username) =>
+      entry(`instagram-${username}`, username, [`@${username}`], {
+        url: instagramService.profileUrl(username),
+        imageUrl: instagramPosts.getPosts()[username]?.post?.image,
+      })
+    ),
     updates: updatesService.getSites().map((site) =>
       entry(`site-${site.id}`, site.name, [getHostname(site.url)], {
         url: site.url,
@@ -144,6 +152,7 @@ export const GROUPS = [
   { key: 'stars', label: 'Stars' },
   { key: 'videos', label: 'Videos' },
   { key: 'categories', label: 'Categories' },
+  { key: 'instagram', label: 'Instagram' },
   { key: 'updates', label: 'Updates' },
   { key: 'gallery', label: 'Gallery' },
 ];

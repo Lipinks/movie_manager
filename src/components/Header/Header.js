@@ -19,6 +19,7 @@ const NAV = [
   { path: '/videos', label: 'Videos', icon: 'film', match: (p) => p.startsWith('/videos') },
   { path: '/category', label: 'Categories', icon: 'tag', match: (p) => p.startsWith('/category') },
   { path: '/youtube', label: 'YouTube', icon: 'youtube', match: (p) => p.startsWith('/youtube') },
+  { path: '/instagram', label: 'Instagram', icon: 'instagram', match: (p) => p.startsWith('/instagram') },
   { path: '/gallery', label: 'Gallery', icon: 'image', match: (p) => p.startsWith('/gallery') },
   { path: '/updates', label: 'Updates', icon: 'bell', match: (p) => p.startsWith('/updates') },
 ];

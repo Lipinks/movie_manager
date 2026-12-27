@@ -27,6 +27,8 @@ const describe = (group, item) => {
       return { image: item.imageUrl, detail: [item.starName, item.tags.join(', ')].filter(Boolean).join(' · ') };
     case 'categories':
       return { shape: 'is-icon', icon: 'tag', detail: countOf(item.videoCount, 'video') };
+    case 'instagram':
+      return { shape: 'is-round', image: item.imageUrl, icon: 'instagram', detail: 'Opens on Instagram' };
     case 'updates':
       return {
         shape: 'is-icon',
@@ -116,7 +118,7 @@ const SearchPanel = ({ onClose }) => {
         navigate(`/videos?q=${encodeURIComponent(deferredQuery.trim())}`);
       } else if (row.group === 'stars') {
         navigate(`/star/${encodeURIComponent(row.item.starKey)}`);
-      } else if (row.group === 'videos' || row.group === 'updates') {
+      } else if (['videos', 'instagram', 'updates'].includes(row.group)) {
         if (row.item.url) openInNewTab(row.item.url);
       } else if (row.group === 'categories') {
         navigate(`/videos?tag=${encodeURIComponent(row.item.title)}`);
@@ -149,7 +151,7 @@ const SearchPanel = ({ onClose }) => {
   let rowIndex = -1;
 
   const hint = !deferredQuery.trim()
-    ? `Type at least ${MIN_QUERY_LENGTH} letters to search stars, videos, categories and Updates sites. ` +
+    ? `Type at least ${MIN_QUERY_LENGTH} letters to search stars, videos, categories, Instagram accounts and Updates sites. ` +
       'Gallery photos are searched in the folders you’ve opened this visit.'
     : !isLongEnough(deferredQuery)
     ? `Keep typing: search starts at ${MIN_QUERY_LENGTH} letters.`

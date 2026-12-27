@@ -174,7 +174,7 @@
 }
 
 /* ── Upright tablets: closer together, so Home's own buttons fit too ── */
-@media (max-width: 920px) {
+@media (max-width: 980px) {
   .header {
     gap: 8px;
   }
@@ -184,7 +184,7 @@
   }
 
   .header-nav .header-btn {
-    width: 42px;
+    width: 40px;
   }
 }
 
@@ -232,7 +232,8 @@
     padding: 0;
     background: none;
     color: inherit;
-    font-size: 10.5px;
+    /* Small enough for seven names side by side on the narrowest phones. */
+    font-size: clamp(9px, 2.65vw, 10.5px);
     font-weight: 600;
     line-height: 1;
     opacity: 1;

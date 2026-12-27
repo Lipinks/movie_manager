@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useEffect, useCallback, useMemo } from 'react
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import * as authService from './services/authService';
 import * as autoSyncService from './services/autoSyncService';
+import * as instagramAuth from './services/instagramAuth';
 import * as starsService from './services/starsService';
 import * as storage from './utils/storage';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -33,6 +34,7 @@ const loadPage = {
   category: () => import(/* webpackChunkName: "category" */ './components/CategoryPage/CategoryPage'),
   updates: () => import(/* webpackChunkName: "updates" */ './components/UpdatesPage/UpdatesPage'),
   youtube: () => import(/* webpackChunkName: "youtube" */ './components/youtube/youtube'),
+  instagram: () => import(/* webpackChunkName: "instagram" */ './components/instagram/instagram'),
   gallery: () => import(/* webpackChunkName: "gallery" */ './components/gallery/gallery'),
 };
 const StarDetails = lazy(loadPage.star);
@@ -40,6 +42,7 @@ const VideosPage = lazy(loadPage.videos);
 const CategoryPage = lazy(loadPage.category);
 const UpdatesPage = lazy(loadPage.updates);
 const YoutubePage = lazy(loadPage.youtube);
+const InstagramPage = lazy(loadPage.instagram);
 const Gallery = lazy(loadPage.gallery);
 
 /** One that fails here is asked for again when the page is opened. */
@@ -55,12 +58,25 @@ const describeError = (error, fallback) => {
   return error?.message ? `${fallback}: ${error.message}` : fallback;
 };
 
+/** The Instagram login goes too, so nothing stays signed in. */
+const signOut = () => {
+  instagramAuth.logOut();
+  authService.signOut();
+};
+
 /** Shows a page's crash in its place, until another page is opened. */
 const PageErrorBoundary = ({ children }) => (
   <ErrorBoundary resetKey={useLocation().pathname}>{children}</ErrorBoundary>
 );
 
 const App = () => {
+  // Coming back from an Instagram login, the address holds Facebook's answer.
+  // It is taken out first, before the router below reads the address.
+  const [instagramProblem] = useState(instagramAuth.finishLogin);
+  useEffect(() => {
+    if (instagramProblem) notify(instagramProblem, 'error');
+  }, [instagramProblem]);
+
   const [accessToken, setAccessToken] = useState(() => authService.getAccessToken());
   /** What a Fetch or Sync from the menu is doing, while it runs. */
   const [busy, setBusy] = useState(null);
@@ -134,12 +150,12 @@ const App = () => {
           message:
             "Some changes couldn't be uploaded to Drive yet. They stay in this browser and upload the next time you sign in here.",
           confirmLabel: 'Sign out',
-          onConfirm: authService.signOut,
+          onConfirm: signOut,
         });
         return;
       }
     }
-    authService.signOut();
+    signOut();
   }, []);
 
   const handleStarsUpdate = useCallback((newStars) => {
@@ -224,6 +240,7 @@ const App = () => {
                 <Route path="/category" element={<CategoryPage />} />
                 <Route path="/updates" element={<UpdatesPage />} />
                 <Route path="/youtube" element={<YoutubePage />} />
+                <Route path="/instagram" element={<InstagramPage />} />
                 <Route path="/gallery" element={<Gallery />} />
               </Routes>
             </Suspense>

@@ -1,7 +1,8 @@
 /* ====================================
    PICTURE CARDS
    The frame, picture, hover and overlay buttons shared by the star, video,
-   category and YouTube cards, and by the small tiles in Edit Category.
+   category, YouTube and Instagram cards, and by the small tiles in Edit
+   Category.
    ==================================== */
 
 .card-grid {
@@ -145,7 +146,7 @@
   }
 }
 
-/* ── A picture with its name over the foot of it: stars and categories ──
+/* ── A picture with its name over the foot of it: stars, categories, Instagram ──
    Both sit in the one grid cell. The name isn't "positioned", as the link in
    it has to stretch over the whole card. */
 .cover-card {
@@ -220,5 +221,26 @@
   .card-actions {
     top: 6px;
     right: 6px;
+  }
+}
+
+/* ── Upright ones: stars and Instagram accounts ── */
+.card-grid--upright {
+  grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 14vw, 240px), 1fr));
+  gap: 16px;
+}
+
+.cover-card--upright {
+  aspect-ratio: 4 / 5;
+}
+
+/* Keep the upper part of a tall picture: that is where the face is. */
+.cover-card--upright .media-card-image img {
+  object-position: 50% 20%;
+}
+
+@media (max-width: 768px) {
+  .card-grid--upright {
+    gap: 10px;
   }
 }

@@ -1,0 +1,154 @@
+/* ── Who is logged in, beside the title ── */
+.ig-login {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ig-login .chip {
+  min-width: 0;
+  max-width: 200px;
+}
+
+.ig-spinning {
+  animation: spin 1s linear infinite;
+}
+
+/* Phones: on the title's line, a long name shortened to fit. */
+@media (max-width: 768px) {
+  .ig-login {
+    flex: 1 1 120px;
+  }
+}
+
+/* ── The line that offers the login, or says what went wrong ── */
+.ig-status {
+  flex-wrap: wrap;
+}
+
+.ig-status:not(.message--error) {
+  background: var(--surface);
+}
+
+.ig-status > p {
+  flex: 1 1 220px;
+}
+
+.ig-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* ── Cards ── */
+.ig-loading {
+  height: 100%;
+}
+
+.ig-video {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 0 5px;
+}
+
+/* The size of the name on a star's card. */
+.ig-heading {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* Above the link that covers the card, as it goes somewhere else. */
+.ig-name {
+  position: relative;
+  z-index: 2;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ig-name:hover {
+  text-decoration: underline;
+}
+
+.ig-detail {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.88;
+}
+
+/* ── The set-up pop-up ── */
+.ig-setup {
+  max-width: 740px;
+}
+
+.ig-setup-intro {
+  color: var(--text-2);
+}
+
+.ig-steps {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+  padding-left: 22px;
+  line-height: 1.55;
+}
+
+.ig-steps > li {
+  padding-left: 4px;
+}
+
+.ig-steps > li::marker {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.ig-steps a {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.ig-steps a .icon {
+  margin-left: 4px;
+}
+
+.ig-address {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 5px 8px 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+}
+
+.ig-address code {
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ig-steps .input {
+  max-width: 280px;
+  margin-top: 8px;
+}
+
+.ig-setup-note {
+  display: flex;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ig-setup-note .icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
