@@ -268,7 +268,7 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
             <label key={videoKey(video)} className={`category-pick ${isSelected ? 'is-selected' : ''}`.trim()}>
               <input type="checkbox" checked={isSelected} onChange={() => toggleSelected(video)} />
               <VideoThumb video={video}>
-                <span className="category-pick-mark"><Icon name="check" size={14} strokeWidth={3} /></span>
+                <span className="pick-mark"><Icon name="check" size={14} strokeWidth={3} /></span>
               </VideoThumb>
             </label>
           );

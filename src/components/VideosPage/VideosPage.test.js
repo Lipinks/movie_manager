@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import * as storage from '../../utils/storage';
 import Feedback from '../common/feedback';
 import ScrollKeeper from '../common/ScrollKeeper';
@@ -326,6 +326,160 @@ it('shows every video of the stars with a tag, and the other videos that have it
     'odd',
     'Singer',
   ]);
+});
+
+describe('filtering by several tags', () => {
+  const clip = (id, tags, creation) => ({ id, name: `Clip ${id}`, imageUrl: 'x', url: '', tags, creation });
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const day = (n) => new Date(2026, 0, n).toISOString();
+
+  // "Dancer" is Amara's own tag, so all of her videos are in it. Clips 1–3 have
+  // both Dancer and Beach, 4–12 only Dancer, 13–20 only Beach, 21–24 neither.
+  beforeEach(() => {
+    storage.setItem(storage.KEYS.STARS, [
+      { Name: 'Amara', Image_Link: '', Tags: ['Dancer'] },
+      { Name: 'Bea', Image_Link: '' },
+      { Name: 'Cleo', Image_Link: '' },
+      { Name: 'Dina', Image_Link: '', Tags: ['Dancer', 'Singer'] }, // no videos
+    ]);
+    storage.setItem(storage.KEYS.FAVORITES, {
+      amara: range(1, 12).map((n) => clip(n, n <= 3 ? ['Beach'] : [], day(n))),
+      bea: range(13, 20).map((n) => clip(n, ['Beach'], day(n))),
+      cleo: range(21, 24).map((n) => clip(n, ['Night'], day(n))),
+    });
+  });
+
+  const open = (address = '/videos?tag=Dancer&tag=Beach', starName = '') => {
+    const Address = () => <output data-testid="address">{useLocation().search}</output>;
+    return render(
+      <MemoryRouter initialEntries={[address]}>
+        <VideosPage starName={starName} />
+        <Address />
+        <Feedback />
+      </MemoryRouter>
+    );
+  };
+  const shown = (container) =>
+    [...container.querySelectorAll('.video-name')].map((name) => Number(name.textContent.replace('Clip ', '')));
+  const sorted = (numbers) => [...numbers].sort((a, b) => a - b);
+  const stars = (container) =>
+    [...container.querySelectorAll('.star-list-item')].map((item) => [...item.children].map((el) => el.textContent).join(' '));
+  const address = () => decodeURIComponent(screen.getByTestId('address').textContent);
+  const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('shows the videos with any of them, those with the most of them first', () => {
+    const { container } = open();
+    expect(sorted(shown(container).slice(0, 3))).toEqual([1, 2, 3]);
+    expect(sorted(shown(container))).toEqual(range(1, 20));
+    expect(container.querySelector('.page-count')).toHaveTextContent('20');
+  });
+
+  it('leaves the order to a date sort when there is one', () => {
+    const { container } = open('/videos?tag=Dancer&tag=Beach&sort=creation');
+    expect(shown(container)).toEqual(range(1, 20).reverse());
+  });
+
+  it('can show only the videos with all of them, and remembers that', () => {
+    const first = open();
+    click('All tags');
+    expect(sorted(shown(first.container))).toEqual([1, 2, 3]);
+    first.unmount();
+
+    const { container } = open();
+    expect(sorted(shown(container))).toEqual([1, 2, 3]);
+    expect(screen.getByRole('button', { name: 'All tags' })).toHaveAttribute('aria-pressed', 'true');
+    click('Any tag');
+    expect(shown(container)).toHaveLength(20);
+  });
+
+  it('only asks any or all when there are several', () => {
+    open('/videos?tag=Beach&tag=&tag=Beach'); // still one tag
+    expect(screen.getAllByRole('button', { name: /^Stop filtering/ })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'All tags' })).toBeNull();
+  });
+
+  it('starts from the top of what it shows', () => {
+    const scrollTo = jest.spyOn(window, 'scrollTo');
+    open();
+    expect(scrollTo).not.toHaveBeenCalled();
+    click('All tags');
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
+  });
+
+  it('lists the stars that have the tags or a video with them', () => {
+    const { container } = open();
+    expect(stars(container)).toEqual(['All Stars 20', 'Amara 12', 'Bea 8', 'Dina 0']);
+    click('All tags');
+    expect(stars(container)).toEqual(['All Stars 3', 'Amara 3']);
+
+    // A star that is picked stays, to be unpicked again.
+    click('Amara 3');
+    click('Stop filtering by Dancer');
+    click('Stop filtering by Beach');
+    expect(stars(container)).toEqual(['All Stars 24', 'Amara 12', 'Bea 8', 'Cleo 4', 'Dina 0']);
+    fireEvent.click(screen.getByRole('button', { name: /^Category/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Night' }));
+    expect(stars(container)).toEqual(['All Stars 4', 'Amara 0', 'Cleo 4']);
+  });
+
+  it('is set from the list, the tags on the cards and the ones beside the title', () => {
+    const { container } = open('/videos');
+    fireEvent.click(screen.getByRole('button', { name: /^Category/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Dancer' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Night' }));
+    expect(address()).toBe('?tag=Dancer&tag=Night');
+    expect(sorted(shown(container))).toEqual([...range(1, 12), ...range(21, 24)]);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Beach' })[0]);
+    expect(address()).toBe('?tag=Dancer&tag=Night&tag=Beach');
+    screen.getAllByRole('button', { name: 'Beach' }).forEach((tag) => expect(tag).toHaveAttribute('aria-pressed', 'true'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Night' })[0]);
+    expect(address()).toBe('?tag=Dancer&tag=Beach');
+    click('Stop filtering by Dancer');
+    expect(address()).toBe('?tag=Beach');
+
+    fireEvent.click(screen.getByRole('option', { name: 'All Categories' }));
+    expect(address()).toBe('');
+    expect(shown(container)).toHaveLength(24);
+  });
+
+  it('counts both of two clicks made before the page is redrawn', () => {
+    open('/videos');
+    fireEvent.click(screen.getByRole('button', { name: /^Category/ }));
+    const [beach, night] = ['Beach', 'Night'].map((name) => screen.getByRole('option', { name }));
+    act(() => {
+      beach.click();
+      night.click();
+    });
+    expect(address()).toBe('?tag=Beach&tag=Night');
+  });
+
+  it('offers the videos with any of them when none has all', () => {
+    const { container } = open('/videos?tag=Dancer&tag=Night');
+    click('All tags');
+    expect(screen.getByText('No video has all of these tags')).toBeInTheDocument();
+    click('Show videos with any of the tags');
+    expect(shown(container)).toHaveLength(16);
+  });
+
+  it("works on a star's page too", () => {
+    const { container } = open('/star/amara?tag=Dancer&tag=Beach', 'Amara');
+    // In the order they were added, but for the best matches.
+    expect(shown(container)).toEqual(range(1, 12));
+    click('All tags');
+    expect(shown(container)).toEqual([1, 2, 3]);
+  });
+
+  it('goes on with the others when one of the tags is deleted', () => {
+    const { container } = open('/videos?tag=Night&tag=Beach');
+    fireEvent.click(container.querySelector('.video-card .edit-btn'));
+    click('Delete tags');
+    click('Delete Night');
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+    expect(address()).toBe('?tag=Beach');
+    expect(sorted(shown(container))).toEqual([1, 2, 3, ...range(13, 20)]);
+  });
 });
 
 describe('deleting a video tag from the Edit Video pop-up', () => {

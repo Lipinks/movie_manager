@@ -51,3 +51,62 @@ it('does not open when disabled', () => {
   fireEvent.click(box());
   expect(screen.queryByRole('listbox')).toBeNull();
 });
+
+describe('picking several', () => {
+  const SeveralPicker = () => {
+    const [value, setValue] = useState([]);
+    const toggle = (name) => setValue(value.includes(name) ? value.filter((other) => other !== name) : [...value, name]);
+    return (
+      <Dropdown
+        label="Stars"
+        multiple
+        value={value}
+        options={[{ value: '', label: 'Everyone' }, ...options.slice(1)]}
+        onSelect={(name) => (name ? toggle(name) : setValue([]))}
+      />
+    );
+  };
+  const option = (name) => screen.getByRole('option', { name });
+  const picked = () => screen.queryAllByRole('option', { selected: true }).map((el) => el.textContent);
+
+  it('ticks and unticks with the list staying open, and says how many are picked', () => {
+    render(<SeveralPicker />);
+    expect(box()).toHaveTextContent('Stars Everyone');
+
+    fireEvent.click(box());
+    expect(picked()).toEqual(['Everyone']);
+    fireEvent.click(option('Bea'));
+    expect(box()).toHaveTextContent('Stars Bea');
+    fireEvent.click(option('Rosa'));
+    expect(box()).toHaveTextContent('Stars 2 selected');
+    expect(picked()).toEqual(['Rosa', 'Bea']);
+
+    fireEvent.click(option('Bea'));
+    expect(box()).toHaveTextContent('Stars Rosa');
+    expect(picked()).toEqual(['Rosa']);
+  });
+
+  it('unticks them all with the first option, and closes', () => {
+    render(<SeveralPicker />);
+    fireEvent.click(box());
+    fireEvent.click(option('Bea'));
+    fireEvent.click(option('Rosa'));
+    fireEvent.click(option('Everyone'));
+
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(box()).toHaveTextContent('Stars Everyone');
+  });
+
+  it('works from the keyboard, also after using the mouse', () => {
+    render(<SeveralPicker />);
+    press('ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');
+    expect(picked()).toEqual(['Rosa', 'Bea']);
+
+    // A mouse press on an option must not take the keyboard away from the box.
+    expect(fireEvent.mouseDown(option('Rita'))).toBe(false);
+    fireEvent.click(option('Rita'));
+    press('Escape');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(box()).toHaveTextContent('Stars 3 selected');
+  });
+});

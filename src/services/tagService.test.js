@@ -1,4 +1,5 @@
 import * as storage from '../utils/storage';
+import { SYNCED_KEYS } from './driveSyncService';
 import * as tagService from './tagService';
 
 const storedTags = () => storage.getItem(storage.KEYS.TAGS);
@@ -56,6 +57,14 @@ it('deleting a category takes it off videos and stars, and keeps both', () => {
     amara: [video(1, ['Dancer']), video(2, [])],
     bea: [video(3, [])],
   });
+});
+
+it('remembers whether all of the selected tags are needed, in this browser only', () => {
+  expect(tagService.getMatchAll()).toBe(false);
+  tagService.setMatchAll(true);
+  storage.invalidate(storage.KEYS.MATCH_ALL_TAGS); // read again, as when the site is opened
+  expect(tagService.getMatchAll()).toBe(true);
+  expect(SYNCED_KEYS).not.toContain(storage.KEYS.MATCH_ALL_TAGS);
 });
 
 describe('deleting a tag from one list', () => {

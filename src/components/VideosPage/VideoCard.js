@@ -14,8 +14,9 @@ import MediaImage from '../common/MediaImage';
  *
  * @param {object} video
  * @param {string} [starLabel]  the star's name; left out on the star's own page
+ * @param {string[]} selectedTags  the ones the page is filtered by
  */
-const VideoCard = ({ video, starLabel, selectedTag, onTagClick, onEdit, onDelete }) => {
+const VideoCard = ({ video, starLabel, selectedTags, onTagClick, onEdit, onDelete }) => {
   const url = String(video.url ?? '').trim();
 
   return (
@@ -57,15 +58,15 @@ const VideoCard = ({ video, starLabel, selectedTag, onTagClick, onEdit, onDelete
         {video.tags?.length > 0 && (
           <div className="video-tags">
             {video.tags.map((tag) => {
-              const active = tag === selectedTag;
+              const active = selectedTags.includes(tag);
               return (
                 <button
                   key={tag}
                   type="button"
                   className={`video-tag ${active ? 'is-active' : ''}`.trim()}
                   aria-pressed={active}
-                  onClick={() => onTagClick(active ? '' : tag)}
-                  title={active ? 'Show every category' : `Show only ${tag}`}
+                  onClick={() => onTagClick(tag)}
+                  title={active ? `Stop filtering by ${tag}` : `Filter by ${tag}`}
                 >
                   {tag}
                 </button>

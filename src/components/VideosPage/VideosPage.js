@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import './VideosPage.css';
 import SidebarSection from './SidebarSection';
 import VideoCard from './VideoCard';
@@ -11,14 +11,17 @@ import Icon from '../common/Icon';
 import MediaImage from '../common/MediaImage';
 import PageHeader from '../common/PageHeader';
 import ShowMore from '../common/ShowMore';
+import TagFilter, { FilterChip } from '../common/TagFilter';
 import { askToConfirm } from '../common/feedback';
 import askToDeleteTag from '../common/askToDeleteTag';
+import { useFilters } from '../../hooks/useFilters';
 import { usePaged } from '../../hooks/usePaged';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
 import * as tagService from '../../services/tagService';
 import { toStarKey, toDisplayName, isSameStar } from '../../utils/starName';
 import { orderByRank } from '../../utils/randomOrder';
+import { bestMatchFirst, matchesTags } from '../../utils/tags';
 import { useRemoteRefresh } from '../../hooks/useRemoteRefresh';
 import { videoMatches } from '../../services/searchService';
 // The Data Base value is user-entered, so it is only rendered as a link once
@@ -54,14 +57,6 @@ const videoKey = (video) => `${video.starName}-${video.id}`;
  */
 let visitRanks = new Map();
 
-/** Something the list is filtered by; clicking it takes the filter away. */
-const FilterChip = ({ children, clearLabel, onClear }) => (
-  <button type="button" className="chip is-active" onClick={onClear} aria-label={clearLabel} title={clearLabel}>
-    <span className="chip-text">{children}</span>
-    <Icon name="x" size={14} strokeWidth={2.5} />
-  </button>
-);
-
 /**
  * Video browser, used both as the standalone /videos page (starName === '')
  * and embedded in a star's page (starName set). All reads and writes go
@@ -96,36 +91,14 @@ const VideosPage = ({
     [isMainVideosTab, starName, starTags, version]
   );
 
-  // What is shown lives in the URL (?tag=…&sort=…). So the sidebar, the tags
-  // on a card and links from other pages all work the same way, and going back
-  // to this page finds it as it was left.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const selectedTag = searchParams.get('tag') || '';
+  // The sidebar, the tags on a card and links from other pages all set these.
+  const { filters, setFilter, tags: selectedTags, toggleTag, clearTags, matchAll, setMatchAll } = useFilters();
   // Text from the site-wide search's "See all videos" (?q=…).
-  const textQuery = searchParams.get('q') || '';
-  const selectedStar = (isMainVideosTab && searchParams.get('star')) || '';
-  const selectedSort = sortOptions.find(({ value }) => value === searchParams.get('sort'))?.value || '';
-  const selectedOrder = searchParams.get('order') === 'old' ? 'old' : 'new';
-
-  // Uses the functional form so this callback does not depend on `searchParams`.
-  // Depending on it would give the callback a new identity on every URL change,
-  // which defeats the memo on every card in the grid.
-  const setUrlFilter = useCallback(
-    (name, value) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (value) next.set(name, value);
-          else next.delete(name);
-          return next;
-        },
-        { replace: true }
-      );
-    },
-    [setSearchParams]
-  );
-  const setSelectedTag = useCallback((tag) => setUrlFilter('tag', tag), [setUrlFilter]);
-  const setSelectedStar = (star) => setUrlFilter('star', star);
+  const textQuery = filters.get('q') || '';
+  const selectedStar = (isMainVideosTab && filters.get('star')) || '';
+  const selectedSort = sortOptions.find(({ value }) => value === filters.get('sort'))?.value || '';
+  const selectedOrder = filters.get('order') === 'old' ? 'old' : 'new';
+  const setSelectedStar = (star) => setFilter('star', star);
 
   // Set by the Shuffle button, for the page it was pressed on: a star's page
   // lists videos in the order they were added until then, while the Videos
@@ -143,22 +116,34 @@ const VideosPage = ({
    * Derived data
    * ---------------------------------------------------------------- */
 
+  /** What the tags and the searched text leave, of every star. */
+  const matchingVideos = useMemo(() => {
+    const tagged = videos.filter((video) => matchesTags(favoritesService.categoriesOf(video), selectedTags, matchAll));
+    return textQuery ? tagged.filter((video) => videoMatches(video, textQuery)) : tagged;
+  }, [videos, selectedTags, matchAll, textQuery]);
+
   const videoCountByStar = useMemo(
     () =>
-      videos.reduce((counts, video) => {
+      matchingVideos.reduce((counts, video) => {
         counts[video.starName] = (counts[video.starName] || 0) + 1;
         return counts;
       }, {}),
-    [videos]
+    [matchingVideos]
   );
 
   // Roster first, then any star that still owns videos but has left the
-  // roster, so no video can become unreachable.
+  // roster, so no video can become unreachable. Filtered by tags, it is the
+  // stars that have the tags or a video to show, and the selected one.
   const starNames = useMemo(() => {
-    const names = new Set(roster.map((star) => toStarKey(star.Name)));
-    videos.forEach((video) => names.add(video.starName));
+    const names = new Set(
+      roster
+        .filter((star) => matchesTags(starsService.getTags(star), selectedTags, matchAll))
+        .map((star) => toStarKey(star.Name))
+    );
+    (selectedTags.length ? matchingVideos : videos).forEach((video) => names.add(video.starName));
+    if (selectedStar) names.add(selectedStar);
     return [...names].sort(byName);
-  }, [roster, videos]);
+  }, [roster, videos, matchingVideos, selectedTags, matchAll, selectedStar]);
 
   /** Videos are filed under a lowercased name; this is how the star spells it. */
   const displayNames = useMemo(
@@ -183,16 +168,10 @@ const VideosPage = ({
   );
 
   const filteredFavorites = useMemo(() => {
-    let result = videos;
+    let result = matchingVideos;
 
-    if (isMainVideosTab && selectedStar) {
+    if (selectedStar) {
       result = result.filter((favorite) => favorite.starName === selectedStar);
-    }
-    if (selectedTag) {
-      result = result.filter((favorite) => favoritesService.isInCategory(favorite, selectedTag));
-    }
-    if (textQuery) {
-      result = result.filter((favorite) => videoMatches(favorite, textQuery));
     }
     if (selectedSort) {
       result = [...result].sort((a, b) => {
@@ -200,29 +179,30 @@ const VideosPage = ({
         const dateB = new Date(selectedSort === 'creation' ? b.creation : b.modification) || 0;
         return selectedOrder === 'new' ? dateB - dateA : dateA - dateB;
       });
-    } else if (ranks) {
-      result = orderByRank(result, videoKey, ranks);
+    } else {
+      if (ranks) result = orderByRank(result, videoKey, ranks);
+      if (selectedTags.length > 1) result = bestMatchFirst(result, favoritesService.categoriesOf, selectedTags);
     }
 
     return result;
-  }, [videos, isMainVideosTab, selectedStar, selectedTag, textQuery, selectedSort, selectedOrder, ranks]);
+  }, [matchingVideos, selectedStar, selectedTags, selectedSort, selectedOrder, ranks]);
 
   // Render a page of cards at a time. Changing what is shown starts again
   // from the first page; edits, deletes and shuffles keep the current length.
-  const filters = [selectedStar, selectedTag, textQuery, selectedSort, selectedOrder].join('|');
+  const shown = [selectedStar, ...selectedTags, matchAll, textQuery, selectedSort, selectedOrder].join('|');
   const {
     visible: visibleFavorites,
     remaining: hiddenCount,
     showMore,
-  } = usePaged(filteredFavorites, VIDEOS_PER_PAGE, `${starName}|${filters}`);
+  } = usePaged(filteredFavorites, VIDEOS_PER_PAGE, `${starName}|${shown}`);
 
   // A different list is read from its start, however far down the last one was.
-  const shownFilters = useRef(filters);
+  const lastShown = useRef(shown);
   useEffect(() => {
-    if (shownFilters.current === filters) return;
-    shownFilters.current = filters;
+    if (lastShown.current === shown) return;
+    lastShown.current = shown;
     window.scrollTo(0, 0);
-  }, [filters]);
+  }, [shown]);
 
   /* ---------------------------------------------------------------- *
    * Mutations
@@ -238,8 +218,8 @@ const VideosPage = ({
     askToDeleteTag('video', tag, () => {
       onDeleted();
       reload();
-      // The page may be showing the category that is gone now.
-      if (tag === selectedTag && !tagService.getCategoryNames().includes(tag)) setSelectedTag('');
+      // The page may be filtered by the category that is gone now.
+      if (selectedTags.includes(tag) && !tagService.getCategoryNames().includes(tag)) toggleTag(tag);
     });
 
   const handleAddVideo = (video) => {
@@ -285,7 +265,7 @@ const VideosPage = ({
     if (isMainVideosTab) visitRanks = fresh;
     setShuffled({ page: starName, ranks: fresh });
     // A date sort would hide the shuffle.
-    setUrlFilter('sort', '');
+    setFilter('sort', '');
     window.scrollTo(0, 0);
   };
 
@@ -371,7 +351,7 @@ const VideosPage = ({
               onClick={() => setSelectedStar(active ? '' : name)}
             >
               <span className="star-list-name">{name ? displayName(name) : 'All Stars'}</span>
-              <span className="star-list-count">{name ? videoCountByStar[name] || 0 : videos.length}</span>
+              <span className="star-list-count">{name ? videoCountByStar[name] || 0 : matchingVideos.length}</span>
             </button>
           );
         })}
@@ -396,12 +376,20 @@ const VideosPage = ({
         </EmptyState>
       );
     }
+    const needsAll = matchAll && selectedTags.length > 1;
+    const title = needsAll ? 'No video has all of these tags' : 'No videos here';
     return (
       <EmptyState
         icon="search"
-        title={textQuery ? `No videos match “${textQuery}”` : 'No videos here'}
+        title={textQuery ? `No videos match “${textQuery}”` : title}
         hint="Remove a filter above to see more."
-      />
+      >
+        {needsAll && (
+          <button type="button" className="btn" onClick={() => setMatchAll(false)}>
+            Show videos with any of the tags
+          </button>
+        )}
+      </EmptyState>
     );
   };
 
@@ -419,14 +407,20 @@ const VideosPage = ({
             </button>
           }
         >
-          <Dropdown label="Category" value={selectedTag} options={filterOptions} onSelect={setSelectedTag} />
-          <Dropdown label="Sort by" value={selectedSort} options={sortOptions} onSelect={(sort) => setUrlFilter('sort', sort)} />
+          <Dropdown
+            label="Category"
+            multiple
+            value={selectedTags}
+            options={filterOptions}
+            onSelect={(tag) => (tag ? toggleTag(tag) : clearTags())}
+          />
+          <Dropdown label="Sort by" value={selectedSort} options={sortOptions} onSelect={(sort) => setFilter('sort', sort)} />
           {/* Newest or oldest means nothing until there is a time to sort by. */}
           <Dropdown
             label="Order"
             value={selectedOrder}
             options={orderOptions}
-            onSelect={(order) => setUrlFilter('order', order)}
+            onSelect={(order) => setFilter('order', order)}
             disabled={!selectedSort}
           />
         </SidebarSection>
@@ -440,11 +434,9 @@ const VideosPage = ({
 
         <PageHeader title="Videos" as={isMainVideosTab ? 'h1' : 'h2'} count={filteredFavorites.length}>
           {textQuery && (
-            <FilterChip clearLabel="Clear search" onClear={() => setUrlFilter('q', '')}>“{textQuery}”</FilterChip>
+            <FilterChip clearLabel="Clear search" onClear={() => setFilter('q', '')}>“{textQuery}”</FilterChip>
           )}
-          {selectedTag && (
-            <FilterChip clearLabel="Show every category" onClear={() => setSelectedTag('')}>{selectedTag}</FilterChip>
-          )}
+          <TagFilter tags={selectedTags} onRemove={toggleTag} matchAll={matchAll} onMatchAll={setMatchAll} />
           {selectedStar && (
             <FilterChip clearLabel="Show every star" onClear={() => setSelectedStar('')}>
               {displayName(selectedStar)}
@@ -462,8 +454,8 @@ const VideosPage = ({
                   key={videoKey(favorite)}
                   video={favorite}
                   starLabel={isMainVideosTab ? displayName(favorite.starName) : undefined}
-                  selectedTag={selectedTag}
-                  onTagClick={setSelectedTag}
+                  selectedTags={selectedTags}
+                  onTagClick={toggleTag}
                   onEdit={setEditingVideo}
                   onDelete={handleDeleteVideo}
                 />

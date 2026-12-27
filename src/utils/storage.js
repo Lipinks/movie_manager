@@ -154,4 +154,6 @@ export const KEYS = {
   DRIVE_VERSIONS: 'driveFileVersions',
   /** Raw 'dark' or 'light'. Per browser, not synced; public/index.html reads it too. */
   THEME: 'theme',
+  /** true to filter by all of the selected tags, not any of them. Per browser, not synced. */
+  MATCH_ALL_TAGS: 'matchAllTags',
 };

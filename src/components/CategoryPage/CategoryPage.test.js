@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import * as storage from '../../utils/storage';
 import Feedback from '../common/feedback';
 import CategoryPage from './CategoryPage';
@@ -117,5 +117,98 @@ describe('a category that a star has', () => {
     expect(screen.queryByRole('link', { name: 'Dancer' })).toBeNull();
     expect(tagsOf(3)).toEqual([]);
     expect(storage.getItem(storage.KEYS.STARS)[1]).toEqual({ Name: 'Bea', Image_Link: 'y', Tags: [] });
+  });
+});
+
+describe('selecting several categories', () => {
+  const Back = () => {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate(-1)}>Back</button>;
+  };
+  const open = (address = '/category') =>
+    render(
+      <MemoryRouter initialEntries={['/', address]} initialIndex={1}>
+        <Back />
+        <Routes>
+          <Route path="/" element={<p>The page before</p>} />
+          <Route path="/category" element={<CategoryPage />} />
+          <Route path="/videos" element={<p>The videos</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+  const select = (...names) =>
+    names.forEach((name) => fireEvent.click(screen.getByRole('checkbox', { name: `Select ${name}` })));
+  const bar = () => screen.queryByRole('region', { name: 'Selected categories' });
+  const links = () => within(bar()).queryAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]);
+
+  it('shows how much they have, with links to it', () => {
+    open();
+    expect(bar()).toBeNull();
+
+    select('Drama');
+    expect(bar()).toHaveTextContent('Drama');
+    expect(links()).toEqual([['2 videos', '/videos?tag=Drama']]);
+    expect(within(bar()).queryByRole('button', { name: 'All tags' })).toBeNull();
+
+    // Bea has "Dancer", so her two videos count too, and she does.
+    select('Dancer');
+    expect(bar()).toHaveTextContent('Drama, Dancer');
+    expect(links()).toEqual([
+      ['1 star', '/?tag=Drama&tag=Dancer'],
+      ['4 videos', '/videos?tag=Drama&tag=Dancer'],
+    ]);
+
+    select('Drama');
+    expect(links()).toEqual([
+      ['1 star', '/?tag=Dancer'],
+      ['2 videos', '/videos?tag=Dancer'],
+    ]);
+  });
+
+  it('can count only what has all of them', () => {
+    open();
+    select('Travel', 'Dancer');
+    fireEvent.click(screen.getByRole('button', { name: 'All tags' }));
+    // Bea's video with "Travel"; she doesn't have that tag herself.
+    expect(links()).toEqual([['1 video', '/videos?tag=Travel&tag=Dancer']]);
+
+    select('Drama');
+    expect(links()).toEqual([]);
+    expect(bar()).toHaveTextContent('No matches');
+  });
+
+  it('is cleared with its button or Esc', () => {
+    open();
+    select('Drama', 'Travel');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the selection' }));
+    expect(bar()).toBeNull();
+    screen.getAllByRole('checkbox').forEach((box) => expect(box).not.toBeChecked());
+
+    select('Drama');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(bar()).toBeNull();
+  });
+
+  it('is still there when coming back from the videos', () => {
+    open();
+    select('Drama', 'Travel');
+    fireEvent.click(within(bar()).getByRole('link', { name: '3 videos' }));
+    expect(screen.getByText('The videos')).toBeInTheDocument();
+    expect(bar()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(bar()).toHaveTextContent('Drama, Travel');
+    expect(screen.getByRole('checkbox', { name: 'Select Travel' })).toBeChecked();
+
+    // Going back once more leaves the page: it doesn't undo each tick.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByText('The page before')).toBeInTheDocument();
+  });
+
+  it('leaves out a category that is gone', () => {
+    open('/category?tag=Gone&tag=Drama');
+    expect(links()).toEqual([['2 videos', '/videos?tag=Drama']]);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the selection' }));
+    expect(bar()).toBeNull();
   });
 });

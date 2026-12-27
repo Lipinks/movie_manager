@@ -108,3 +108,28 @@
   color: var(--accent-text);
   font-weight: 600;
 }
+
+/* Several can be picked: a box to tick in front of each. */
+.dropdown-option:has(.dropdown-tick) {
+  display: flex;
+  gap: 10px;
+}
+
+.dropdown-tick {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: transparent;
+}
+
+.active > .dropdown-tick {
+  border-color: transparent;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}

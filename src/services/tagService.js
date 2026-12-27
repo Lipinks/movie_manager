@@ -54,6 +54,17 @@ export const addTag = (typed) => {
 };
 
 /* ------------------------------------------------------------------ *
+ * Filtering by several tags
+ *
+ * Whether to show what has any of the selected tags, or only what has all of
+ * them. The choice is remembered per browser, like the theme.
+ * ------------------------------------------------------------------ */
+
+export const getMatchAll = () => storage.getItem(storage.KEYS.MATCH_ALL_TAGS, false) === true;
+
+export const setMatchAll = (matchAll) => storage.setItem(storage.KEYS.MATCH_ALL_TAGS, matchAll);
+
+/* ------------------------------------------------------------------ *
  * Deleting
  *
  * A tag can be deleted for videos, for stars, or for both. No video or star

@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import StarManager from './StarManager';
 import { shuffleStarOrder } from './starOrder';
+import * as storage from '../../utils/storage';
 import Header from '../Header/Header';
 import { HeaderSlotContext } from '../Header/headerSlot';
 
@@ -107,6 +108,70 @@ describe('the order of the stars', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Shuffle stars' }));
     expect(shown(container)).not.toEqual(names);
+  });
+});
+
+describe('filtered by tags (?tag=)', () => {
+  // Star 0–2 are dancers and singers, 3–9 dancers, 10–19 singers, 20–21 neither.
+  const tagsFor = (n) => [...(n < 10 ? ['Dancer'] : []), ...(n < 3 || (n > 9 && n < 20) ? ['Singer'] : [])];
+  const tagged = Array.from({ length: 22 }, (_, n) => ({ Name: `Star ${n}`, Image_Link: 'x', Tags: tagsFor(n) }));
+
+  const open = (address, updateStarDetails = () => {}) =>
+    render(
+      <MemoryRouter initialEntries={[address]}>
+        <StarManager stars={tagged} updateStarDetails={updateStarDetails} />
+      </MemoryRouter>
+    );
+  const shown = (container) =>
+    [...container.querySelectorAll('.card-link')].map((link) => Number(link.textContent.replace('Star ', '')));
+  const sorted = (numbers) => [...numbers].sort((a, b) => a - b);
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+
+  beforeEach(() => {
+    storage.removeItem(storage.KEYS.MATCH_ALL_TAGS);
+    shuffleStarOrder();
+  });
+
+  it('shows the stars with any of them, those with the most of them first', () => {
+    const { container } = open('/?tag=Dancer&tag=Singer');
+    expect(sorted(shown(container).slice(0, 3))).toEqual([0, 1, 2]);
+    expect(sorted(shown(container))).toEqual(range(0, 19));
+    expect(container.querySelector('.page-count')).toHaveTextContent('20');
+
+    // Sorted by name, they are in that order.
+    click('Sort stars alphabetically');
+    expect(shown(container).slice(0, 4)).toEqual([0, 1, 10, 11]);
+
+    click('Stop filtering by Singer');
+    expect(sorted(shown(container))).toEqual(range(0, 9));
+    click('Stop filtering by Dancer');
+    expect(shown(container)).toHaveLength(22);
+  });
+
+  it('can show only the stars with all of them', () => {
+    const { container } = open('/?tag=Dancer&tag=Singer');
+    click('All tags');
+    expect(sorted(shown(container))).toEqual([0, 1, 2]);
+  });
+
+  it('says so when no star has them', () => {
+    const { container } = open('/?tag=Dancer&tag=Tall');
+    click('All tags');
+    expect(screen.getByText('No star has all of these tags')).toBeInTheDocument();
+    click('Show stars with any of the tags');
+    expect(shown(container)).toHaveLength(10);
+
+    click('Stop filtering by Dancer');
+    expect(screen.getByText('No stars here')).toBeInTheDocument();
+  });
+
+  it('deletes the star that was clicked', () => {
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    const updateStarDetails = jest.fn();
+    open('/?tag=Singer', updateStarDetails);
+    click('Delete Star 12');
+    expect(updateStarDetails).toHaveBeenCalledWith(tagged.filter((star) => star.Name !== 'Star 12'));
   });
 });
 

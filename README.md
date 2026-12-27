@@ -14,14 +14,16 @@ Live site: <https://lipinks.github.io/movie_manager>
   with its videos, an optional database link, and an edit dialog. Stars have
   their own tags, picked separately from the video tags.
 - **Videos**: every video across all stars, in a new random order each time the
-  site opens. Filterable by category and star, sortable by creation or modified
-  time, and shuffleable.
+  site opens. Filterable by star and by one or more categories, sortable by
+  creation or modified time, and shuffleable.
 - **Categories**: one card per tag, for video tags and star tags alike, with a
   cover picked automatically (or pinned by hand). A category holds the videos
-  with that tag and every video of the stars with that tag. Videos can be added
-  to or removed from a category, and a category can be deleted without deleting
-  its videos or stars. "Delete tags" in the star and video pop-ups deletes a tag
-  for just the stars, or just the videos.
+  with that tag and every video of the stars with that tag. Tick several to see
+  the stars and videos that have any of them, best matches first, or only those
+  that have all of them. Videos can be added to or removed from a category, and
+  a category can be deleted without deleting its videos or stars. "Delete tags"
+  in the star and video pop-ups deletes a tag for just the stars, or just the
+  videos.
 - **YouTube**: saved embeds. Paste a watch URL, a `youtu.be` link or an
   `<iframe>` snippet.
 - **Instagram**: a card for each account you add, with a picture of its latest

@@ -5,11 +5,14 @@ import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
 import MediaImage from '../common/MediaImage';
 import PageHeader from '../common/PageHeader';
+import TagFilter from '../common/TagFilter';
 import { askToConfirm } from '../common/feedback';
 import { HeaderPageActions } from '../Header/headerSlot';
+import { useFilters } from '../../hooks/useFilters';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
 import { toStarKey, isSameStar } from '../../utils/starName';
+import { bestMatchFirst, matchesTags } from '../../utils/tags';
 import { arrangeStars, getStarOrder, shuffleStarOrder, sortStarOrderByName } from './starOrder';
 
 /** Up to two initials, for a star whose photo can't be shown. */
@@ -22,6 +25,8 @@ const initialsOf = (name) =>
     .join('');
 
 const starPath = (star) => `/star/${encodeURIComponent(toStarKey(star.Name))}`;
+
+const tagsOf = ({ star }) => starsService.getTags(star);
 
 /** One star in the grid. The whole card opens the star, except its delete button. */
 const StarCard = ({ star, onDelete }) => (
@@ -66,7 +71,16 @@ const StarManager = ({ updateStarDetails, stars }) => {
   // (see starOrder.js). `stars` itself is never reordered, so nothing is
   // persisted and add/delete/fetch keep working against the real list.
   const [order, setOrder] = useState(getStarOrder);
-  const displayStars = useMemo(() => arrangeStars(keyedStars, order), [keyedStars, order]);
+
+  // The Categories page links here to show the stars that have some tags.
+  const { tags, toggleTag, matchAll, setMatchAll } = useFilters();
+  const displayStars = useMemo(() => {
+    const matching = keyedStars.filter((entry) => matchesTags(tagsOf(entry), tags, matchAll));
+    const arranged = arrangeStars(matching, order);
+    return tags.length > 1 && order.mode === 'random' ? bestMatchFirst(arranged, tagsOf, tags) : arranged;
+  }, [keyedStars, tags, matchAll, order]);
+
+  const needsAll = matchAll && tags.length > 1;
 
   const handleSave = (newStar) => {
     updateStarDetails([...stars, newStar]);
@@ -101,7 +115,7 @@ const StarManager = ({ updateStarDetails, stars }) => {
     <main className="page">
       <PageHeader
         title="Stars"
-        count={stars.length}
+        count={displayStars.length}
         actions={
           // Shown in the header while this page is open; on phones, here.
           <HeaderPageActions>
@@ -134,7 +148,9 @@ const StarManager = ({ updateStarDetails, stars }) => {
             </button>
           </HeaderPageActions>
         }
-      />
+      >
+        <TagFilter tags={tags} onRemove={toggleTag} matchAll={matchAll} onMatchAll={setMatchAll} />
+      </PageHeader>
 
       {stars.length === 0 ? (
         <EmptyState
@@ -145,6 +161,18 @@ const StarManager = ({ updateStarDetails, stars }) => {
           <button type="button" className="btn btn--primary" onClick={() => setShowAddStar(true)}>
             Add your first star
           </button>
+        </EmptyState>
+      ) : displayStars.length === 0 ? (
+        <EmptyState
+          icon="search"
+          title={needsAll ? 'No star has all of these tags' : 'No stars here'}
+          hint="Remove a filter above to see more."
+        >
+          {needsAll && (
+            <button type="button" className="btn" onClick={() => setMatchAll(false)}>
+              Show stars with any of the tags
+            </button>
+          )}
         </EmptyState>
       ) : (
         <div className="card-grid card-grid--upright">

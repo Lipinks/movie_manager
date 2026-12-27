@@ -103,22 +103,7 @@
   box-shadow: 0 0 0 1px var(--accent);
 }
 
-.category-pick-mark {
-  position: absolute;
+.category-pick .pick-mark {
   top: 6px;
   right: 6px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  background: rgba(14, 13, 11, 0.5);
-  color: transparent;
-}
-
-.category-pick.is-selected .category-pick-mark {
-  border-color: transparent;
-  background: #f0bf3f;
-  color: #281d00;
 }

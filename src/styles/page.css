@@ -35,11 +35,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+.page-header-filters,
 .page-header-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.page-header-filters {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-header-filters:empty {
+  display: none;
+}
+
+.page-header-actions {
   margin-left: auto;
 }
 
@@ -162,6 +175,21 @@
 
   .page-title {
     font-size: 21px;
+  }
+
+  /* Below the title when there is no room for all of them beside it, or when
+     the page's buttons are there. */
+  .page-header-filters {
+    flex: 0 1 auto;
+  }
+
+  .page-header:has(.page-header-actions) .page-header-filters {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .page-header-filters .chip {
+    height: 32px;
   }
 
   .page-header-actions:has(.add-form) {

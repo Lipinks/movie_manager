@@ -136,6 +136,25 @@
   opacity: 0.5;
 }
 
+/* ── A circle to tick, on a picture that can be selected ── */
+.pick-mark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: rgba(14, 13, 11, 0.5);
+  color: transparent;
+}
+
+.is-selected .pick-mark {
+  border-color: transparent;
+  background: #f0bf3f;
+  color: #281d00;
+}
+
 @media (hover: none) {
   .card-actions {
     opacity: 1;

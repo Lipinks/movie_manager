@@ -276,6 +276,41 @@
   line-height: 1.4;
 }
 
+/* A choice between a few, side by side, as tall as the chips it follows. */
+.segmented {
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.segmented button {
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.segmented button:hover {
+  color: var(--text);
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 /* ── Labels laid over a picture ── */
 .badge {
   display: inline-flex;
@@ -335,5 +370,9 @@
   .icon-btn {
     width: 38px;
     height: 38px;
+  }
+
+  .segmented {
+    height: 32px;
   }
 }
