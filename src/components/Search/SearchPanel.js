@@ -9,6 +9,7 @@ import { buildIndex, search, isLongEnough, MIN_QUERY_LENGTH } from '../../servic
 import { getFaviconUrl } from '../../utils/url';
 import { viewerUrl } from '../../utils/driveImage';
 import { countOf } from '../../utils/text';
+import { SHOW_INSTAGRAM } from '../../features';
 import './SearchPanel.css';
 
 /** Results shown per group before "Show all" / "See all". */
@@ -151,7 +152,8 @@ const SearchPanel = ({ onClose }) => {
   let rowIndex = -1;
 
   const hint = !deferredQuery.trim()
-    ? `Type at least ${MIN_QUERY_LENGTH} letters to search stars, videos, categories, Instagram accounts and Updates sites. ` +
+    ? `Type at least ${MIN_QUERY_LENGTH} letters to search stars, videos, categories` +
+      `${SHOW_INSTAGRAM ? ', Instagram accounts' : ''} and Updates sites. ` +
       'Gallery photos are searched in the folders you’ve opened this visit.'
     : !isLongEnough(deferredQuery)
     ? `Keep typing: search starts at ${MIN_QUERY_LENGTH} letters.`

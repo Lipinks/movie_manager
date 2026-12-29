@@ -6,6 +6,7 @@ import * as instagramService from './instagramService';
 import * as instagramPosts from './instagramPosts';
 import { toStarKey, toDisplayName } from '../utils/starName';
 import { getHostname } from '../utils/url';
+import { SHOW_INSTAGRAM } from '../features';
 
 /**
  * Search across the whole app: stars, videos, categories, Instagram accounts,
@@ -152,10 +153,10 @@ export const GROUPS = [
   { key: 'stars', label: 'Stars' },
   { key: 'videos', label: 'Videos' },
   { key: 'categories', label: 'Categories' },
-  { key: 'instagram', label: 'Instagram' },
+  SHOW_INSTAGRAM && { key: 'instagram', label: 'Instagram' },
   { key: 'updates', label: 'Updates' },
   { key: 'gallery', label: 'Gallery' },
-];
+].filter(Boolean);
 
 /** Alphabetical order on the already-normalized names: a plain comparison, far
  * cheaper per call than localeCompare when sorting hundreds of results. */

@@ -13,6 +13,7 @@ import LoadingPage from './components/LoadingPage/LoadingPage';
 import Header from './components/Header/Header';
 import { HeaderSlotContext } from './components/Header/headerSlot';
 import StarManager from './components/StarManager/StarManager';
+import { SHOW_INSTAGRAM } from './features';
 
 const GOOGLE_CLIENT_ID =
   process.env.REACT_APP_GOOGLE_CLIENT_ID ||
@@ -46,7 +47,10 @@ const InstagramPage = lazy(loadPage.instagram);
 const Gallery = lazy(loadPage.gallery);
 
 /** One that fails here is asked for again when the page is opened. */
-const preloadPages = () => Object.values(loadPage).forEach((load) => load().catch(() => {}));
+const preloadPages = () =>
+  Object.values(loadPage)
+    .filter((load) => SHOW_INSTAGRAM || load !== loadPage.instagram)
+    .forEach((load) => load().catch(() => {}));
 
 /** Turn any thrown value into something worth showing a user. */
 const describeError = (error, fallback) => {

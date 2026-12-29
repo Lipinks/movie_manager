@@ -4,6 +4,7 @@ import AccountMenu from './AccountMenu';
 import Icon from '../common/Icon';
 import { HeaderSlotContext } from './headerSlot';
 import * as themeService from '../../services/themeService';
+import { SHOW_INSTAGRAM } from '../../features';
 import './Header.css';
 
 // Loaded the first time search opens, so pages that never search don't pay for it.
@@ -19,10 +20,15 @@ const NAV = [
   { path: '/videos', label: 'Videos', icon: 'film', match: (p) => p.startsWith('/videos') },
   { path: '/category', label: 'Categories', icon: 'tag', match: (p) => p.startsWith('/category') },
   { path: '/youtube', label: 'YouTube', icon: 'youtube', match: (p) => p.startsWith('/youtube') },
-  { path: '/instagram', label: 'Instagram', icon: 'instagram', match: (p) => p.startsWith('/instagram') },
+  SHOW_INSTAGRAM && {
+    path: '/instagram',
+    label: 'Instagram',
+    icon: 'instagram',
+    match: (p) => p.startsWith('/instagram'),
+  },
   { path: '/gallery', label: 'Gallery', icon: 'image', match: (p) => p.startsWith('/gallery') },
   { path: '/updates', label: 'Updates', icon: 'bell', match: (p) => p.startsWith('/updates') },
-];
+].filter(Boolean);
 
 /**
  * One row: the name, the pages, and the actions. On phones the pages move to a

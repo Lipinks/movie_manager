@@ -59,6 +59,26 @@ describe('navigation', () => {
   });
 });
 
+it('leaves Instagram out of the tabs and the search for now', async () => {
+  storage.setItem(storage.KEYS.INSTAGRAM, { accounts: ['dawn_daily'] });
+  renderHeader();
+  const tabs = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
+  expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual([
+    'Home',
+    'Videos',
+    'Categories',
+    'YouTube',
+    'Gallery',
+    'Updates',
+  ]);
+
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+  const box = await screen.findByRole('combobox', { name: 'Search' });
+  expect(screen.getByText(/^Type at least 3 letters/)).toHaveTextContent('stars, videos, categories and Updates sites.');
+  fireEvent.change(box, { target: { value: 'dawn' } });
+  expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Stars', 'Videos']);
+});
+
 describe('dark mode toggle', () => {
   const darkModeButton = () => screen.getByRole('button', { name: 'Dark mode' });
 

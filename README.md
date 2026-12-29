@@ -1,9 +1,9 @@
 # Movie Manager
 
 A personal, browser-only media organiser built with React. It tracks stars, the
-videos filed under each one, video categories, YouTube embeds, Instagram
-accounts, an image gallery and a list of websites to check for updates. All data
-lives in the browser's localStorage and is backed up to your own Google Drive.
+videos filed under each one, video categories, YouTube embeds, an image gallery
+and a list of websites to check for updates. All data lives in the browser's
+localStorage and is backed up to your own Google Drive.
 
 Live site: <https://lipinks.github.io/movie_manager>
 
@@ -29,8 +29,9 @@ Live site: <https://lipinks.github.io/movie_manager>
   stars, or just the videos.
 - **YouTube**: saved embeds. Paste a watch URL, a `youtu.be` link or an
   `<iframe>` snippet.
-- **Instagram**: a card for each account you add, with a picture of its latest
-  post. Needs a one-time set-up, described below.
+- **Instagram** (hidden for now): a card for each account you add, with a
+  picture of its latest post. `SHOW_INSTAGRAM` in `src/features.js` brings back
+  its tab and search results. Needs a one-time set-up, described below.
 - **Gallery**: browse, upload and delete images in a `gallery` folder (and its
   subfolders) in your Google Drive.
 - **Updates**: a saved list of websites, with a button to open them all.

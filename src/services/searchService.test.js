@@ -1,6 +1,9 @@
 import * as storage from '../utils/storage';
 import { normalize, buildIndex, search, videoMatches } from './searchService';
 
+// Hidden for now, but searching it has to work when it comes back.
+jest.mock('../features', () => ({ SHOW_INSTAGRAM: true }));
+
 const seed = () => {
   storage.setItem(storage.KEYS.STARS, [
     { Name: 'Zoë Saldaña', Image_Link: 'z.jpg' },
