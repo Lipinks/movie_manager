@@ -22,8 +22,8 @@ import './CategoryPage.css';
  * can be ticked, to see what they have together.
  *
  * The filtering itself is not reimplemented here: the links go to
- * `/videos?tag=…`, the same filter that the sidebar's Category dropdown sets
- * there, so both ways end up in identical state.
+ * `/videos?tag=…`, the same filter that "Filter by category" sets there, so
+ * both ways end up in identical state.
  */
 const CategoryCard = memo(({ category, selected, onSelect, onEdit }) => (
   <div className={`media-card cover-card ${selected ? 'is-selected' : ''}`.trim()}>

@@ -424,21 +424,6 @@
     padding: 0 10px;
   }
 
-  .sidebar-toggle .icon {
-    color: var(--text-3);
-    transition: transform 0.18s ease;
-  }
-
-  .sidebar-toggle.is-open {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent-text);
-  }
-
-  .sidebar-toggle.is-open .icon {
-    transform: rotate(180deg);
-  }
-
   .sidebar-panel {
     order: 1;
     grid-column: 1 / -1;

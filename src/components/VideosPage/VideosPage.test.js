@@ -28,6 +28,12 @@ const renderPage = () =>
 
 const cardCount = (container) => container.querySelectorAll('.video-card').length;
 
+const openFilter = () => fireEvent.click(screen.getByRole('button', { name: 'Filter by category' }));
+const tick = (tag) => fireEvent.click(screen.getByRole('checkbox', { name: tag }));
+/** The tags to filter by, with a ✓ before those in use. */
+const offeredTags = () =>
+  screen.getAllByRole('checkbox').map((box) => `${box.checked ? '✓ ' : ''}${box.closest('label').textContent}`);
+
 beforeEach(() => {
   Object.values(storage.KEYS).forEach((key) => storage.removeItem(key));
   seedVideos();
@@ -165,7 +171,7 @@ describe('the order of the videos', () => {
   const inOrder = Array.from({ length: 50 }, (_, i) => `Video ${i + 1}`);
   const shown = (container) => [...container.querySelectorAll('.video-name')].map((el) => el.textContent);
   const pickSort = (container, label) => {
-    fireEvent.click(container.querySelectorAll('.dropdown-trigger')[1]);
+    fireEvent.click(within(container).getByRole('button', { name: /^Sort by/ }));
     fireEvent.click(screen.getByText(label, { selector: '.dropdown-option' }));
   };
 
@@ -269,7 +275,7 @@ it('finds the page as it was left when going back to it', () => {
   );
   const boxes = () => [...container.querySelectorAll('.dropdown-trigger')].map((box) => box.textContent);
 
-  fireEvent.click(container.querySelectorAll('.dropdown-trigger')[1]);
+  fireEvent.click(screen.getByRole('button', { name: /^Sort by/ }));
   fireEvent.click(screen.getByText('Creation Time', { selector: '.dropdown-option' }));
   fireEvent.click(screen.getByRole('button', { name: 'Test Star 120' })); // in the sidebar
   fireEvent.click(screen.getByRole('button', { name: 'Show more (70 left)' }));
@@ -317,15 +323,9 @@ it('shows every video of the stars with a tag, and the other videos that have it
     'Clip 3',
   ]);
 
-  // The filter lists the tags of both, with this one picked.
-  fireEvent.click(screen.getByRole('button', { name: /Category/ }));
-  expect([...container.querySelectorAll('.dropdown-option')].map((option) => option.textContent)).toEqual([
-    'All Categories',
-    'Dancer',
-    'even',
-    'odd',
-    'Singer',
-  ]);
+  // The filter offers the tags of both, with this one ticked.
+  openFilter();
+  expect(offeredTags()).toEqual(['✓ Dancer', 'even', 'odd', 'Singer']);
 });
 
 describe('filtering by several tags', () => {
@@ -418,20 +418,22 @@ describe('filtering by several tags', () => {
     click('Stop filtering by Dancer');
     click('Stop filtering by Beach');
     expect(stars(container)).toEqual(['All Stars 24', 'Amara 12', 'Bea 8', 'Cleo 4', 'Dina 0']);
-    fireEvent.click(screen.getByRole('button', { name: /^Category/ }));
-    fireEvent.click(screen.getByRole('option', { name: 'Night' }));
+    openFilter();
+    tick('Night');
     expect(stars(container)).toEqual(['All Stars 4', 'Amara 0', 'Cleo 4']);
   });
 
   it('is set from the list, the tags on the cards and the ones beside the title', () => {
     const { container } = open('/videos');
-    fireEvent.click(screen.getByRole('button', { name: /^Category/ }));
-    fireEvent.click(screen.getByRole('option', { name: 'Dancer' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Night' }));
+    openFilter();
+    tick('Dancer');
+    tick('Night');
     expect(address()).toBe('?tag=Dancer&tag=Night');
     expect(sorted(shown(container))).toEqual([...range(1, 12), ...range(21, 24)]);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Beach' })[0]);
+    expect(offeredTags().filter((tag) => tag.startsWith('✓'))).toEqual(['✓ Beach', '✓ Dancer', '✓ Night']);
+    openFilter(); // closes it
     expect(address()).toBe('?tag=Dancer&tag=Night&tag=Beach');
     screen.getAllByRole('button', { name: 'Beach' }).forEach((tag) => expect(tag).toHaveAttribute('aria-pressed', 'true'));
     fireEvent.click(screen.getAllByRole('button', { name: 'Night' })[0]);
@@ -439,15 +441,16 @@ describe('filtering by several tags', () => {
     click('Stop filtering by Dancer');
     expect(address()).toBe('?tag=Beach');
 
-    fireEvent.click(screen.getByRole('option', { name: 'All Categories' }));
+    openFilter();
+    click('Clear');
     expect(address()).toBe('');
     expect(shown(container)).toHaveLength(24);
   });
 
   it('counts both of two clicks made before the page is redrawn', () => {
     open('/videos');
-    fireEvent.click(screen.getByRole('button', { name: /^Category/ }));
-    const [beach, night] = ['Beach', 'Night'].map((name) => screen.getByRole('option', { name }));
+    openFilter();
+    const [beach, night] = ['Beach', 'Night'].map((name) => screen.getByRole('checkbox', { name }));
     act(() => {
       beach.click();
       night.click();
@@ -463,7 +466,42 @@ describe('filtering by several tags', () => {
     expect(shown(container)).toHaveLength(16);
   });
 
-  it("works on a star's page too", () => {
+  it("offers the tags of the star's videos on a star's page", () => {
+    const videos = storage.getItem(storage.KEYS.FAVORITES);
+    storage.setItem(storage.KEYS.FAVORITES, {
+      ...videos,
+      amara: [...videos.amara, clip(25, ['Pool']), clip(26, ['Beach', 'Pool'])],
+    });
+    const { container } = open('/star/amara', 'Amara');
+    openFilter();
+    // Not "Dancer", which is Amara's own: every one of these videos has it.
+    expect(offeredTags()).toEqual(['Beach', 'Pool']);
+    tick('Beach');
+    expect(shown(container)).toEqual([1, 2, 3, 26]);
+    tick('Pool');
+    expect(shown(container)).toEqual([26, 1, 2, 3, 25]);
+    click('All tags');
+    expect(shown(container)).toEqual([26]);
+    expect(address()).toBe('?tag=Beach&tag=Pool');
+  });
+
+  it("is closed again on the next star's page", () => {
+    const page = (starName) => (
+      <MemoryRouter>
+        <VideosPage starName={starName} />
+      </MemoryRouter>
+    );
+    const { rerender } = render(page('Bea'));
+    openFilter();
+    expect(offeredTags()).toEqual(['Beach']);
+
+    rerender(page('Cleo'));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    openFilter();
+    expect(offeredTags()).toEqual(['Night']);
+  });
+
+  it("works on a star's page with links from elsewhere", () => {
     const { container } = open('/star/amara?tag=Dancer&tag=Beach', 'Amara');
     // In the order they were added, but for the best matches.
     expect(shown(container)).toEqual(range(1, 12));

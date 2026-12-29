@@ -46,6 +46,8 @@
 .page-header-filters {
   flex: 1;
   min-width: 0;
+  /* So the title doesn't move when the list of tags opens in a row below. */
+  min-height: inherit;
 }
 
 .page-header-filters:empty {
@@ -177,13 +179,14 @@
     font-size: 21px;
   }
 
-  /* Below the title when there is no room for all of them beside it, or when
-     the page's buttons are there. */
+  /* They follow the title, and those that don't fit go on below it. Where the
+     page's buttons are beside the title, all of them go below. */
   .page-header-filters {
-    flex: 0 1 auto;
+    display: contents;
   }
 
   .page-header:has(.page-header-actions) .page-header-filters {
+    display: flex;
     flex-basis: 100%;
     order: 1;
   }

@@ -111,7 +111,7 @@ describe('the order of the stars', () => {
   });
 });
 
-describe('filtered by tags (?tag=)', () => {
+describe('filtering by tags', () => {
   // Star 0–2 are dancers and singers, 3–9 dancers, 10–19 singers, 20–21 neither.
   const tagsFor = (n) => [...(n < 10 ? ['Dancer'] : []), ...(n < 3 || (n > 9 && n < 20) ? ['Singer'] : [])];
   const tagged = Array.from({ length: 22 }, (_, n) => ({ Name: `Star ${n}`, Image_Link: 'x', Tags: tagsFor(n) }));
@@ -131,6 +131,23 @@ describe('filtered by tags (?tag=)', () => {
   beforeEach(() => {
     storage.removeItem(storage.KEYS.MATCH_ALL_TAGS);
     shuffleStarOrder();
+  });
+
+  it('picks them from every tag that a star has', () => {
+    const { container } = open('/');
+    click('Filter by category');
+    expect(screen.getAllByRole('checkbox').map((box) => box.closest('label').textContent)).toEqual(['Dancer', 'Singer']);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Singer' }));
+    expect(sorted(shown(container))).toEqual([0, 1, 2, ...range(10, 19)]);
+    expect(container.querySelector('.page-count')).toHaveTextContent('13');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Dancer' }));
+    expect(sorted(shown(container))).toEqual(range(0, 19));
+    click('All tags');
+    expect(sorted(shown(container))).toEqual([0, 1, 2]);
+
+    click('Clear');
+    expect(shown(container)).toHaveLength(22);
   });
 
   it('shows the stars with any of them, those with the most of them first', () => {

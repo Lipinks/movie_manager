@@ -96,6 +96,22 @@
   background: var(--accent-soft);
 }
 
+/* A button that opens something below it, with an arrow. */
+.btn[aria-expanded] .icon {
+  color: var(--text-3);
+  transition: transform 0.18s ease;
+}
+
+.btn[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.btn[aria-expanded='true'] .icon {
+  transform: rotate(180deg);
+}
+
 /* Square icon-only button. */
 .icon-btn {
   display: inline-flex;
@@ -230,6 +246,36 @@
 
 .switch:has(input:checked) {
   color: var(--danger);
+}
+
+/* A box to tick: <input type="checkbox" class="tick"> */
+.tick {
+  display: grid;
+  flex-shrink: 0;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  appearance: none;
+  cursor: pointer;
+}
+
+.tick:checked {
+  border: none;
+  background: var(--accent-fill);
+}
+
+.tick:checked::before {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 /* ── Chips: tags, and the filters in use ── */

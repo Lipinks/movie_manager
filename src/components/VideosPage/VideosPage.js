@@ -77,21 +77,24 @@ const VideosPage = ({
   const reload = useCallback(() => setVersion((n) => n + 1), []);
   useRemoteRefresh(reload);
 
-  const { videos, videoTags, categories, roster } = useMemo(
-    () => ({
-      videos: isMainVideosTab ? favoritesService.listAll() : favoritesService.listForStar(starName),
+  const { videos, videoTags, categories, roster } = useMemo(() => {
+    const listed = isMainVideosTab ? favoritesService.listAll() : favoritesService.listForStar(starName);
+    return {
+      videos: listed,
       videoTags: tagService.getTags(),
-      categories: tagService.getCategoryNames(),
+      // To filter by. A star's own tags hold for all of their videos, so on
+      // their page only the videos' tags make a difference.
+      categories: isMainVideosTab ? tagService.getCategoryNames() : listed.flatMap((video) => video.tags),
       // Every star, so those without videos are in the sidebar and the star
       // pickers too.
       roster: starsService.getStars(),
-    }),
+    };
     // Editing the star changes what these videos are filed under.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isMainVideosTab, starName, starTags, version]
-  );
+  }, [isMainVideosTab, starName, starTags, version]);
 
-  // The sidebar, the tags on a card and links from other pages all set these.
+  // The filter beside the title, the sidebar, the tags on a card and links from
+  // other pages all set these.
   const { filters, setFilter, tags: selectedTags, toggleTag, clearTags, matchAll, setMatchAll } = useFilters();
   // Text from the site-wide search's "See all videos" (?q=…).
   const textQuery = filters.get('q') || '';
@@ -156,11 +159,6 @@ const VideosPage = ({
     const query = SHOW_STAR_SEARCH ? starSearch.trim().toLowerCase() : '';
     return query ? starNames.filter((name) => name.includes(query)) : starNames;
   }, [starNames, starSearch]);
-
-  const filterOptions = useMemo(
-    () => [{ value: '', label: 'All Categories' }, ...categories.map((name) => ({ value: name, label: name }))],
-    [categories]
-  );
 
   const starSelectOptions = useMemo(
     () => roster.map((star) => ({ value: star.Name, label: star.Name })),
@@ -407,13 +405,6 @@ const VideosPage = ({
             </button>
           }
         >
-          <Dropdown
-            label="Category"
-            multiple
-            value={selectedTags}
-            options={filterOptions}
-            onSelect={(tag) => (tag ? toggleTag(tag) : clearTags())}
-          />
           <Dropdown label="Sort by" value={selectedSort} options={sortOptions} onSelect={(sort) => setFilter('sort', sort)} />
           {/* Newest or oldest means nothing until there is a time to sort by. */}
           <Dropdown
@@ -433,15 +424,24 @@ const VideosPage = ({
         {!isMainVideosTab && starImage && <img className="star-backdrop" src={starImage} alt="" />}
 
         <PageHeader title="Videos" as={isMainVideosTab ? 'h1' : 'h2'} count={filteredFavorites.length}>
-          {textQuery && (
-            <FilterChip clearLabel="Clear search" onClear={() => setFilter('q', '')}>“{textQuery}”</FilterChip>
-          )}
-          <TagFilter tags={selectedTags} onRemove={toggleTag} matchAll={matchAll} onMatchAll={setMatchAll} />
-          {selectedStar && (
-            <FilterChip clearLabel="Show every star" onClear={() => setSelectedStar('')}>
-              {displayName(selectedStar)}
-            </FilterChip>
-          )}
+          <TagFilter
+            key={starName} // closed again when another star is opened
+            options={categories}
+            tags={selectedTags}
+            onToggle={toggleTag}
+            onClear={clearTags}
+            matchAll={matchAll}
+            onMatchAll={setMatchAll}
+          >
+            {textQuery && (
+              <FilterChip clearLabel="Clear search" onClear={() => setFilter('q', '')}>“{textQuery}”</FilterChip>
+            )}
+            {selectedStar && (
+              <FilterChip clearLabel="Show every star" onClear={() => setSelectedStar('')}>
+                {displayName(selectedStar)}
+              </FilterChip>
+            )}
+          </TagFilter>
         </PageHeader>
 
         {filteredFavorites.length === 0 ? (

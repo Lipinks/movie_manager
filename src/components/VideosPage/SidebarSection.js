@@ -31,7 +31,7 @@ const SidebarSection = ({ title, count, action, closeWhen, children }) => {
       {narrow ? (
         <button
           type="button"
-          className={`btn sidebar-toggle ${open ? 'is-open' : ''}`.trim()}
+          className="btn sidebar-toggle"
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           onClick={() => setOpen((value) => !value)}

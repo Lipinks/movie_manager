@@ -9,19 +9,14 @@ const MENU_ROOM = 290;
 const TYPING_PAUSE_MS = 700;
 
 /**
- * Pick one option from a list, or several.
+ * Pick one option from a list.
  *
  * Works from the keyboard like the browser's own select: arrows, Home and End
  * move, typing jumps to a name, Enter picks and Esc closes.
  *
- * With `multiple`, each option can be ticked and unticked, and the list stays
- * open for the next one. The option whose value is '' stands for none of them.
- *
- * @param {string|string[]} value           currently selected option value; a
- *                                          list of them with `multiple`
+ * @param {string} value                    currently selected option value
  * @param {{value:string,label:string}[]} options
- * @param {(value:string)=>void} onSelect   the option that was clicked
- * @param {boolean} multiple
+ * @param {(value:string)=>void} onSelect
  * @param {string} [label]                  what is being picked, shown in the box
  * @param {string} placeholder              shown when no option matches `value`
  * @param {boolean} openUp                  list the options above the box, for
@@ -33,7 +28,6 @@ const Dropdown = ({
   value,
   options,
   onSelect,
-  multiple = false,
   label,
   placeholder = 'None',
   openUp = false,
@@ -43,10 +37,8 @@ const Dropdown = ({
   const id = useId();
   const ref = useRef(null);
   const typing = useRef({ text: '', at: 0 });
-  const selected = multiple ? value : [value];
-  const isSelected = (option) => (selected.length ? selected.includes(option.value) : option.value === '');
-  const selectedIndex = options.findIndex(isSelected);
-  const selectedLabel = selected.length > 1 ? `${selected.length} selected` : options[selectedIndex]?.label;
+  const selectedIndex = options.findIndex((option) => option.value === value);
+  const selectedLabel = options[selectedIndex]?.label;
 
   const [open, setOpen] = useState(defaultOpen);
   const [above, setAbove] = useState(openUp);
@@ -63,7 +55,7 @@ const Dropdown = ({
 
   const choose = (option) => {
     if (option) onSelect(option.value);
-    if (!multiple || !option?.value) setOpen(false);
+    setOpen(false);
   };
 
   useEffect(() => {
@@ -146,27 +138,17 @@ const Dropdown = ({
       </button>
 
       {open && (
-        <div
-          className={`dropdown-menu ${above ? 'open-up' : ''}`.trim()}
-          id={`${id}-menu`}
-          role="listbox"
-          aria-multiselectable={multiple || undefined}
-        >
+        <div className={`dropdown-menu ${above ? 'open-up' : ''}`.trim()} id={`${id}-menu`} role="listbox">
           {options.map((option, index) => (
             <div
               key={option.value}
               id={`${id}-${index}`}
               role="option"
-              aria-selected={isSelected(option)}
-              className={`dropdown-option ${isSelected(option) ? 'active' : ''} ${index === active ? 'is-focused' : ''}`}
+              aria-selected={index === selectedIndex}
+              className={`dropdown-option ${index === selectedIndex ? 'active' : ''} ${index === active ? 'is-focused' : ''}`}
               onMouseMove={() => index !== active && setActive(index)}
-              // While the list stays open, so does the keyboard on it: Esc closes it.
-              onMouseDown={(event) => multiple && event.preventDefault()}
               onClick={() => choose(option)}
             >
-              {multiple && option.value && (
-                <span className="dropdown-tick"><Icon name="check" size={12} strokeWidth={3.5} /></span>
-              )}
               {option.label}
             </div>
           ))}

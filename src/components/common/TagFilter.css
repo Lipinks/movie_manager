@@ -1,0 +1,66 @@
+/* Every tag to filter by: across the page, below its title row. */
+.tag-panel {
+  flex: 1 0 100%;
+  order: 2;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  animation: appear 0.15s ease;
+}
+
+/* With very many tags it scrolls, so what they find stays in view below. The
+   edge leaves room for the outline of the one the keyboard is on. */
+.tag-panel-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: min(45vh, 380px);
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Ticking one changes nothing about its size, so the others stay put. */
+.tag-option {
+  gap: 7px;
+  padding-left: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tag-option:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.tag-option:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tag-option .tick {
+  outline: none;
+}
+
+/* The choice between any and all of them, and "Clear". */
+.tag-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tag-panel > .tag-tools {
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+@media (max-width: 768px) {
+  .tag-option {
+    height: 34px;
+  }
+}

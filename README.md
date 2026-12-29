@@ -10,20 +10,23 @@ Live site: <https://lipinks.github.io/movie_manager>
 ## Features
 
 - **Stars**: a photo grid of stars, in a new random order each time the site
-  opens, that can be reshuffled or sorted alphabetically. Each star has a page
-  with its videos, an optional database link, and an edit dialog. Stars have
-  their own tags, picked separately from the video tags.
+  opens, that can be reshuffled, sorted alphabetically or filtered. Each star
+  has a page with its videos, an optional database link, and an edit dialog.
+  Stars have their own tags, picked separately from the video tags.
 - **Videos**: every video across all stars, in a new random order each time the
-  site opens. Filterable by star and by one or more categories, sortable by
-  creation or modified time, and shuffleable.
+  site opens. Filterable by star and category, sortable by creation or modified
+  time, and shuffleable.
+- **Filter by category**: beside the title of the Stars page, the Videos page
+  and each star's page. Tick one or more categories to see what has any of
+  them, best matches first, or only what has all of them. A star's page offers
+  the ones its videos have.
 - **Categories**: one card per tag, for video tags and star tags alike, with a
   cover picked automatically (or pinned by hand). A category holds the videos
-  with that tag and every video of the stars with that tag. Tick several to see
-  the stars and videos that have any of them, best matches first, or only those
-  that have all of them. Videos can be added to or removed from a category, and
-  a category can be deleted without deleting its videos or stars. "Delete tags"
-  in the star and video pop-ups deletes a tag for just the stars, or just the
-  videos.
+  with that tag and every video of the stars with that tag. Tick several to
+  filter the stars and the videos by them. Videos can be added to or removed
+  from a category, and a category can be deleted without deleting its videos or
+  stars. "Delete tags" in the star and video pop-ups deletes a tag for just the
+  stars, or just the videos.
 - **YouTube**: saved embeds. Paste a watch URL, a `youtu.be` link or an
   `<iframe>` snippet.
 - **Instagram**: a card for each account you add, with a picture of its latest

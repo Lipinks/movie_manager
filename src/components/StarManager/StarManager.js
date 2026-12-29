@@ -72,8 +72,9 @@ const StarManager = ({ updateStarDetails, stars }) => {
   // persisted and add/delete/fetch keep working against the real list.
   const [order, setOrder] = useState(getStarOrder);
 
-  // The Categories page links here to show the stars that have some tags.
-  const { tags, toggleTag, matchAll, setMatchAll } = useFilters();
+  // Set by the filter beside the title, and by links from the Categories page.
+  const { tags, toggleTag, clearTags, matchAll, setMatchAll } = useFilters();
+  const starTags = useMemo(() => keyedStars.flatMap(tagsOf), [keyedStars]);
   const displayStars = useMemo(() => {
     const matching = keyedStars.filter((entry) => matchesTags(tagsOf(entry), tags, matchAll));
     const arranged = arrangeStars(matching, order);
@@ -149,7 +150,14 @@ const StarManager = ({ updateStarDetails, stars }) => {
           </HeaderPageActions>
         }
       >
-        <TagFilter tags={tags} onRemove={toggleTag} matchAll={matchAll} onMatchAll={setMatchAll} />
+        <TagFilter
+          options={starTags}
+          tags={tags}
+          onToggle={toggleTag}
+          onClear={clearTags}
+          matchAll={matchAll}
+          onMatchAll={setMatchAll}
+        />
       </PageHeader>
 
       {stars.length === 0 ? (
