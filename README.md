@@ -46,6 +46,10 @@ Live site: <https://lipinks.github.io/movie_manager>
 - **Gallery**: browse, upload and delete images in a `gallery` folder (and its
   subfolders) in your Google Drive.
 - **Updates**: a saved list of websites, with a button to open them all.
+- **Stats**: what the collection adds up to. The totals (stars, videos,
+  favourites, categories, watch time), the stars and the categories with the
+  most videos, and the videos added in each of the last twelve months, as a
+  chart or a table.
 
 ## How data is stored
 

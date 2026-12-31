@@ -71,6 +71,7 @@ it('leaves Instagram out of the tabs and the search for now', async () => {
     'YouTube',
     'Gallery',
     'Updates',
+    'Stats',
   ]);
 
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true });

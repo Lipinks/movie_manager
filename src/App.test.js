@@ -123,3 +123,13 @@ it('brings a deleted star and their videos back with Undo', () => {
   expect(storage.getItem(FAVORITES).amara.map((video) => video.name)).toEqual(['Night Walk']);
   expect(screen.getByRole('link', { name: 'Amara' })).toBeInTheDocument();
 });
+
+it('has a Stats page, reached from the header', async () => {
+  storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara', Image_Link: 'a.jpg' }]);
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('link', { name: 'Stats' }));
+
+  expect(await screen.findByRole('heading', { name: 'Stats' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Stats' })).toHaveAttribute('aria-current', 'page');
+});

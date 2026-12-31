@@ -51,3 +51,21 @@ export const formatDurationInput = (raw, { autoColon = true } = {}) => {
 
   return out;
 };
+
+/**
+ * A video's duration ("12:30", "1:02:33") in seconds; 0 for one that is
+ * missing or half typed.
+ */
+export const toSeconds = (duration) => {
+  const parts = String(duration ?? '').trim().split(':');
+  if (parts.length < 2 || parts.length > 3 || parts.some((part) => !/^\d+$/.test(part))) return 0;
+  return parts.reduce((total, part) => total * 60 + Number(part), 0);
+};
+
+/** A length of time in hours and minutes: "45 min", "12 h 30 min", "260 h". */
+export const formatLength = (seconds) => {
+  const minutes = Math.round(seconds / 60);
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  if (!hours) return `${rest} min`;
+  return rest ? `${hours.toLocaleString()} h ${rest} min` : `${hours.toLocaleString()} h`;
+};

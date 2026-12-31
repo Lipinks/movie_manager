@@ -29,6 +29,7 @@ const NAV = [
   },
   { path: '/gallery', label: 'Gallery', icon: 'image', match: (p) => p.startsWith('/gallery') },
   { path: '/updates', label: 'Updates', icon: 'bell', match: (p) => p.startsWith('/updates') },
+  { path: '/stats', label: 'Stats', icon: 'bar-chart', match: (p) => p.startsWith('/stats') },
 ].filter(Boolean);
 
 /**

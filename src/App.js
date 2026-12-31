@@ -38,6 +38,7 @@ const loadPage = {
   youtube: () => import(/* webpackChunkName: "youtube" */ './components/youtube/youtube'),
   instagram: () => import(/* webpackChunkName: "instagram" */ './components/instagram/instagram'),
   gallery: () => import(/* webpackChunkName: "gallery" */ './components/gallery/gallery'),
+  stats: () => import(/* webpackChunkName: "stats" */ './components/StatsPage/StatsPage'),
 };
 const StarDetails = lazy(loadPage.star);
 const VideosPage = lazy(loadPage.videos);
@@ -46,6 +47,7 @@ const UpdatesPage = lazy(loadPage.updates);
 const YoutubePage = lazy(loadPage.youtube);
 const InstagramPage = lazy(loadPage.instagram);
 const Gallery = lazy(loadPage.gallery);
+const StatsPage = lazy(loadPage.stats);
 
 /** One that fails here is asked for again when the page is opened. */
 const preloadPages = () =>
@@ -252,6 +254,7 @@ const App = () => {
                 <Route path="/youtube" element={<YoutubePage />} />
                 <Route path="/instagram" element={<InstagramPage />} />
                 <Route path="/gallery" element={<Gallery />} />
+                <Route path="/stats" element={<StatsPage />} />
               </Routes>
             </Suspense>
           </PageErrorBoundary>

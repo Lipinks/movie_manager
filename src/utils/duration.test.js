@@ -1,4 +1,4 @@
-import { formatDurationInput } from './duration';
+import { formatDurationInput, formatLength, toSeconds } from './duration';
 
 it.each([
   ['1', '1'],
@@ -25,4 +25,30 @@ it('lets backspace remove the automatic colon', () => {
 
 it('puts the colon back as soon as the seconds are typed again', () => {
   expect(formatDurationInput('123')).toBe('12:3');
+});
+
+describe('toSeconds', () => {
+  it.each([
+    ['12:30', 750],
+    ['1:02:33', 3753],
+    ['0:05', 5],
+  ])('reads %s', (duration, seconds) => {
+    expect(toSeconds(duration)).toBe(seconds);
+  });
+
+  it.each(['', undefined, '12:', '12', 'about an hour', '1:2:3:4'])('gives 0 for %j', (duration) => {
+    expect(toSeconds(duration)).toBe(0);
+  });
+});
+
+describe('formatLength', () => {
+  it.each([
+    [0, '0 min'],
+    [45 * 60, '45 min'],
+    [3600, '1 h'],
+    [4500, '1 h 15 min'],
+    [1234 * 3600 + 120, '1,234 h 2 min'],
+  ])('writes %i seconds as %s', (seconds, text) => {
+    expect(formatLength(seconds)).toBe(text);
+  });
 });

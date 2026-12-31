@@ -57,6 +57,8 @@
   --warn-line: #f0d49d;
   /* A favourite's heart. */
   --heart: #d6385a;
+  /* The marks of a chart. A gold deep enough to stand out from a card. */
+  --chart: #b8860b;
 
   /* The header, and the tab bar it becomes on phones. */
   --bar: #fffdf8;
@@ -131,6 +133,7 @@
   --warn-soft: #30250f;
   --warn-line: #5e471c;
   --heart: #ff7d93;
+  --chart: #bf8f24;
 
   --bar: #131315;
   --bar-line: #2a2822;
