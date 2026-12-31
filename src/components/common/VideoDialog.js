@@ -3,6 +3,7 @@ import Modal from './Modal';
 import VideoFormFields from './VideoFormFields';
 import Dropdown from './Dropdown';
 import Icon from './Icon';
+import { toHttpUrl } from '../../utils/url';
 import './VideoDialog.css';
 
 /**
@@ -69,10 +70,17 @@ const VideoDialog = ({
     setError('');
   };
 
-  /** Runs `send` when the form is complete; otherwise says what is missing. */
+  /** Hands `send` the video when the form is complete; otherwise says what is missing. */
   const submit = (send) => {
     if (!formData.name.trim() || !formData.imageUrl.trim()) {
       setError('A name and an image link are both required.');
+      return;
+    }
+    // The link becomes what the card opens, so it has to be a web address.
+    const typedLink = String(formData.url ?? '').trim();
+    const url = toHttpUrl(typedLink);
+    if (typedLink && !url) {
+      setError('The video link is not a web address. It has to start with http:// or https://.');
       return;
     }
     if (starOptions && !starName) {
@@ -81,11 +89,11 @@ const VideoDialog = ({
     }
 
     setError('');
-    send();
+    send({ ...formData, url });
   };
 
-  const handleSave = () => submit(() => onSave(starOptions ? { ...formData, starName } : formData));
-  const handleMove = () => submit(() => onMove(formData, moveTo));
+  const handleSave = () => submit((video) => onSave(starOptions ? { ...video, starName } : video));
+  const handleMove = () => submit((video) => onMove(video, moveTo));
 
   const buttons = moveTo !== null ? (
     <div className="video-move" role="group" aria-label="Move to another star">

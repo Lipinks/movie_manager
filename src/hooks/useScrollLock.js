@@ -3,6 +3,9 @@ import { useEffect } from 'react';
 /** Open pop-ups; the page scrolls again once the last one closes. */
 let locks = 0;
 
+/** Whether a pop-up, or the cover shown during a Fetch or Sync, is over the page. */
+export const isPopupOpen = () => locks > 0;
+
 /**
  * Keeps the page behind a pop-up from scrolling while the pop-up is open. The
  * scrollbar's width is kept as a gap (see .scroll-locked in styles/theme.css),

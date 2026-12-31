@@ -6,7 +6,7 @@ import MediaImage from '../common/MediaImage';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { buildIndex, search, isLongEnough, MIN_QUERY_LENGTH } from '../../services/searchService';
-import { getFaviconUrl } from '../../utils/url';
+import { getFaviconUrl, toHttpUrl } from '../../utils/url';
 import { viewerUrl } from '../../utils/driveImage';
 import { countOf } from '../../utils/text';
 import { SHOW_INSTAGRAM } from '../../features';
@@ -120,7 +120,8 @@ const SearchPanel = ({ onClose }) => {
       } else if (row.group === 'stars') {
         navigate(`/star/${encodeURIComponent(row.item.starKey)}`);
       } else if (['videos', 'instagram', 'updates'].includes(row.group)) {
-        if (row.item.url) openInNewTab(row.item.url);
+        const url = toHttpUrl(row.item.url);
+        if (url) openInNewTab(url);
       } else if (row.group === 'categories') {
         navigate(`/videos?tag=${encodeURIComponent(row.item.title)}`);
       } else if (row.group === 'gallery') {

@@ -2,6 +2,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import * as storage from '../../utils/storage';
 import * as themeService from '../../services/themeService';
+import Modal from '../common/Modal';
 import Header from './Header';
 
 const Location = () => {
@@ -159,6 +160,20 @@ describe('search', () => {
 
     fireEvent.keyDown(window, { key: '/' });
     expect(await searchBox()).toHaveFocus();
+  });
+
+  it('stays closed while a pop-up is open, so the page under it can\'t change', () => {
+    render(
+      <MemoryRouter>
+        <Header {...handlers()} />
+        <Modal title="Edit Star" onClose={() => {}} />
+      </MemoryRouter>
+    );
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    fireEvent.keyDown(window, { key: '/' });
+
+    expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull();
   });
 
   it('ignores "/" while typing in a field', () => {

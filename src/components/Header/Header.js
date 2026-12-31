@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import AccountMenu from './AccountMenu';
 import Icon from '../common/Icon';
 import { HeaderSlotContext } from './headerSlot';
+import { isPopupOpen } from '../../hooks/useScrollLock';
 import * as themeService from '../../services/themeService';
 import { SHOW_INSTAGRAM } from '../../features';
 import './Header.css';
@@ -46,10 +47,14 @@ const Header = ({ onSignOut, onSync, onFetchData }) => {
     const handleKeyDown = (event) => {
       const commandK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
       const slash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !isTyping(event.target);
-      if (commandK || slash) {
-        event.preventDefault();
-        setSearchOpen(true);
-      }
+      if (!commandK && !slash) return;
+      // Ctrl+K stays the app's own key, also when it does nothing here.
+      if (commandK) event.preventDefault();
+      // Not over a pop-up, or while the data is being replaced: what is open
+      // would stay open while the search changes the page under it.
+      if (isPopupOpen()) return;
+      event.preventDefault();
+      setSearchOpen(true);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);

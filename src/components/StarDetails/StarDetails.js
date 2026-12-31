@@ -6,15 +6,14 @@ import StarLinks from './StarLinks/StarLinks';
 import VideosPage from '../VideosPage/VideosPage';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
-import { isSameStar } from '../../utils/starName';
+import { isSameStar, toStarKey } from '../../utils/starName';
 
 /**
  * A single star's page. Video listing, adding and editing all live in
  * VideosPage — this component only resolves the star from the route and owns
  * the "edit star" dialog.
  */
-const StarDetails = ({ stars = [], onStarsUpdate }) => {
-  const { starName } = useParams();
+const StarDetails = ({ starName, stars = [], onStarsUpdate }) => {
   const [showEditStar, setShowEditStar] = useState(false);
 
   const starIndex = stars.findIndex((s) => isSameStar(s.Name, starName));
@@ -67,4 +66,14 @@ const StarDetails = ({ stars = [], onStarsUpdate }) => {
   );
 };
 
-export default StarDetails;
+/**
+ * The page of the star in the address. Each star gets a page of its own, so
+ * that nothing half done for one of them (an open pop-up, a typed address)
+ * carries over when another star is opened.
+ */
+const StarPage = (props) => {
+  const { starName } = useParams();
+  return <StarDetails key={toStarKey(starName)} starName={starName} {...props} />;
+};
+
+export default StarPage;

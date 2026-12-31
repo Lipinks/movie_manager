@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AddStarDialog from './AddStarDialog/AddStarDialog';
 import EmptyState from '../common/EmptyState';
@@ -6,7 +6,7 @@ import Icon from '../common/Icon';
 import MediaImage from '../common/MediaImage';
 import PageHeader from '../common/PageHeader';
 import TagFilter from '../common/TagFilter';
-import { askToConfirm } from '../common/feedback';
+import { askToConfirm, notify } from '../common/feedback';
 import { HeaderPageActions } from '../Header/headerSlot';
 import { useFilters } from '../../hooks/useFilters';
 import * as favoritesService from '../../services/favoritesService';
@@ -90,10 +90,24 @@ const StarManager = ({ updateStarDetails, stars }) => {
     navigate(starPath(newStar));
   };
 
-  const deleteStar = ({ star, index }) => {
-    // Remove by position, not by name: the grid may be showing a shuffled
-    // order, and a name can be shared by more than one star.
-    const remaining = stars.filter((_, i) => i !== index);
+  // The roster as it is when a question is answered, which is later than when
+  // it was asked: a change from another device can come in between.
+  const latestStars = useRef(stars);
+  useEffect(() => {
+    latestStars.current = stars;
+  });
+
+  const deleteStar = (star) => {
+    // The same record is looked for, not the name, which more than one star
+    // can have, nor the position, which the change may have moved.
+    const roster = latestStars.current;
+    const record = JSON.stringify(star);
+    const at = roster.findIndex((other) => other === star || JSON.stringify(other) === record);
+    if (at === -1) {
+      notify(`${star.Name} was changed or deleted in the meantime, so nothing was deleted now.`, 'error');
+      return;
+    }
+    const remaining = roster.filter((_, i) => i !== at);
     updateStarDetails(remaining);
 
     // Videos are filed under the star's name, so a same-named star that is
@@ -109,7 +123,7 @@ const StarManager = ({ updateStarDetails, stars }) => {
       title: `Delete ${entry.star.Name}?`,
       message: 'Their videos will be removed too.',
       confirmLabel: 'Delete',
-      onConfirm: () => deleteStar(entry),
+      onConfirm: () => deleteStar(entry.star),
     });
 
   return (

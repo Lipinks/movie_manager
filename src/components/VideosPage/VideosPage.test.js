@@ -593,3 +593,56 @@ it("moves a video off a star's page to the chosen star", () => {
   // It takes its own tags along, and neither star's.
   expect(stored['other star']).toEqual([expect.objectContaining({ id: 1, name: 'Video 1', tags: ['even'] })]);
 });
+
+describe('sorting by time', () => {
+  const names = (container) => [...container.querySelectorAll('.video-name')].map((name) => name.textContent);
+  const open = (address) =>
+    render(
+      <MemoryRouter initialEntries={[address]}>
+        <VideosPage starName="" />
+      </MemoryRouter>
+    );
+
+  beforeEach(() => {
+    const clip = (id, creation, modification) => ({ id, name: `Clip ${id}`, imageUrl: 'x', url: '', tags: [], creation, modification });
+    storage.setItem(storage.KEYS.FAVORITES, {
+      'test star': [
+        clip(1, '2026-01-01T10:00', '2026-03-01T10:00'),
+        clip(2, '2026-02-01T10:00'), // never edited
+        clip(3, '2026-01-15T10:00', '2026-06-01T10:00'),
+        clip(4, '2026-04-01T10:00'), // never edited
+        clip(5), // from before dates were kept
+      ],
+    });
+  });
+
+  it('puts the latest edit first, counting a video that was never edited from when it was added', () => {
+    const { container } = open('/videos?sort=modification');
+    expect(names(container)).toEqual(['Clip 3', 'Clip 4', 'Clip 1', 'Clip 2', 'Clip 5']);
+  });
+
+  it('can be turned round, and by when the videos were added', () => {
+    expect(names(open('/videos?sort=modification&order=old').container)).toEqual([
+      'Clip 5', 'Clip 2', 'Clip 1', 'Clip 4', 'Clip 3',
+    ]);
+  });
+
+  it('sorts by when the videos were added', () => {
+    const { container } = open('/videos?sort=creation');
+    expect(names(container)).toEqual(['Clip 4', 'Clip 2', 'Clip 3', 'Clip 1', 'Clip 5']);
+  });
+});
+
+it('opens a video saved without "https://" at its own address, and makes no link of what is not one', () => {
+  storage.setItem(storage.KEYS.FAVORITES, {
+    'test star': [
+      { id: 1, name: 'Bare', imageUrl: 'x', url: 'www.example.test/watch/1', tags: [] },
+      { id: 2, name: 'Script', imageUrl: 'x', url: ['javascript', 'alert(1)'].join(':'), tags: [] },
+    ],
+  });
+  renderPage();
+
+  expect(screen.getByRole('link', { name: 'Bare' })).toHaveAttribute('href', 'https://www.example.test/watch/1');
+  expect(screen.queryByRole('link', { name: 'Script' })).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Script' })).toBeInTheDocument();
+});

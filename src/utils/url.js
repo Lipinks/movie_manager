@@ -62,6 +62,21 @@ export const normalizeUrl = (value) => {
   return '';
 };
 
+/**
+ * A typed link as an http(s) address. One that already starts with http:// or
+ * https:// is kept as it is; "example.com/watch" gets https:// put before it;
+ * anything else gives '', and must not become a live link.
+ */
+export const toHttpUrl = (value) => {
+  const trimmed = String(value ?? '').trim();
+  if (!/^https?:\/\//i.test(trimmed)) return normalizeUrl(trimmed);
+  try {
+    return new URL(trimmed) && trimmed;
+  } catch {
+    return '';
+  }
+};
+
 /** Hostname of an http(s) URL, or '' when it is not one. */
 export const getHostname = (value) => parse(value)?.hostname || '';
 

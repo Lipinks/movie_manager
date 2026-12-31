@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import CopyButton from '../common/CopyButton';
 import Icon from '../common/Icon';
 import MediaImage from '../common/MediaImage';
+import { toHttpUrl } from '../../utils/url';
 
 /**
  * One video. Its name is a link stretched over the whole card (.card-link), so
@@ -17,7 +18,8 @@ import MediaImage from '../common/MediaImage';
  * @param {string[]} selectedTags  the ones the page is filtered by
  */
 const VideoCard = ({ video, starLabel, selectedTags, onTagClick, onEdit, onDelete }) => {
-  const url = String(video.url ?? '').trim();
+  // Only a web address becomes a link; one saved without "https://" gets it.
+  const url = toHttpUrl(video.url);
 
   return (
     <article className="media-card video-card">

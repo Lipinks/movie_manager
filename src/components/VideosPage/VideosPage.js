@@ -51,6 +51,14 @@ const SHOW_STAR_SEARCH = false;
 const videoKey = (video) => `${video.starName}-${video.id}`;
 
 /**
+ * A video's time to sort by, in milliseconds. One that was never edited counts
+ * from when it was added, and one without a readable date sorts as the oldest:
+ * a missing date still has to give a number, or nothing gets sorted.
+ */
+const timeOf = (video, sort) =>
+  (sort === 'modification' && Date.parse(video.modification)) || Date.parse(video.creation) || 0;
+
+/**
  * The Videos page's random order: new each time the site is opened, then kept
  * until it is reloaded, so leaving the page and coming back finds the videos
  * where they were.
@@ -173,9 +181,8 @@ const VideosPage = ({
     }
     if (selectedSort) {
       result = [...result].sort((a, b) => {
-        const dateA = new Date(selectedSort === 'creation' ? a.creation : a.modification) || 0;
-        const dateB = new Date(selectedSort === 'creation' ? b.creation : b.modification) || 0;
-        return selectedOrder === 'new' ? dateB - dateA : dateA - dateB;
+        const [timeA, timeB] = [timeOf(a, selectedSort), timeOf(b, selectedSort)];
+        return selectedOrder === 'new' ? timeB - timeA : timeA - timeB;
       });
     } else {
       if (ranks) result = orderByRank(result, videoKey, ranks);

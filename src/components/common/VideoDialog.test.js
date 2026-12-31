@@ -147,3 +147,31 @@ describe('moving a video to another star', () => {
     expect(button('Move')).toBeNull();
   });
 });
+
+describe('the video link', () => {
+  const saveWithLink = (link) => {
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clip' } });
+    fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/i.jpg' } });
+    fireEvent.change(screen.getByLabelText('Video link'), { target: { value: link } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  };
+
+  it('gets "https://" when it was typed without', () => {
+    const onSave = renderDialog();
+    saveWithLink('www.example.test/watch/1');
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://www.example.test/watch/1' }));
+  });
+
+  it('is kept as it is when it is a full address', () => {
+    const onSave = renderDialog();
+    saveWithLink('https://example.test/watch?v=1&t=20');
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://example.test/watch?v=1&t=20' }));
+  });
+
+  it('is refused when it is not a web address', () => {
+    const onSave = renderDialog();
+    saveWithLink(['javascript', 'alert(1)'].join(':'));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('The video link is not a web address.');
+  });
+});

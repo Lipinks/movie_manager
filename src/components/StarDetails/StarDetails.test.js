@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import * as starsService from '../../services/starsService';
 import * as storage from '../../utils/storage';
 import StarDetails from './StarDetails';
@@ -172,4 +172,32 @@ describe('site links', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
     expect(saved[0].Links).toEqual(['https://a.test/']);
   });
+});
+
+it("closes a star's pop-up when another star is opened, instead of keeping it for that one", () => {
+  storage.setItem(storage.KEYS.STARS, [
+    { Name: 'Amara Dawn', Image_Link: 'a.jpg', Tags: ['Dancer'] },
+    { Name: 'Bela Stone', Image_Link: 'b.jpg', Tags: ['Singer'] },
+  ]);
+  // As the search does from over the page.
+  const OpenBela = () => {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate('/star/bela%20stone')}>Open Bela</button>;
+  };
+  render(
+    <MemoryRouter initialEntries={['/star/amara%20dawn']}>
+      <OpenBela />
+      <Routes>
+        <Route path="/star/:starName" element={<StarDetails stars={starsService.getStars()} onStarsUpdate={() => {}} />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
+  expect(screen.getByRole('dialog', { name: 'Edit Star' })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open Bela' }));
+
+  expect(screen.getByRole('heading', { name: 'Bela Stone' })).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

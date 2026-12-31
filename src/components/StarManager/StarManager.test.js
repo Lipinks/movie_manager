@@ -5,6 +5,7 @@ import StarManager from './StarManager';
 import { shuffleStarOrder } from './starOrder';
 import * as storage from '../../utils/storage';
 import Header from '../Header/Header';
+import Feedback from '../common/feedback';
 import { HeaderSlotContext } from '../Header/headerSlot';
 
 const stars = [
@@ -54,6 +55,50 @@ describe('star cards', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete Bea Noor' }));
     expect(updateStarDetails).toHaveBeenCalledWith([stars[0]]);
     expect(screen.queryByTestId('location')).toBeNull();
+  });
+});
+
+describe('deleting a star', () => {
+  const phoneStar = { Name: 'Aaron New', Image_Link: 'n.jpg' };
+
+  /** The page with the roster in a state, as App keeps it, and a way to change it from outside. */
+  const renderWithRoster = (updateStarDetails, changed) => {
+    const Page = () => {
+      const [roster, setRoster] = useState(stars);
+      return (
+        <MemoryRouter>
+          <button type="button" onClick={() => setRoster(changed)}>Change from the phone</button>
+          <StarManager stars={roster} updateStarDetails={updateStarDetails} />
+          <Feedback />
+        </MemoryRouter>
+      );
+    };
+    render(<Page />);
+  };
+  const confirmDelete = () =>
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+
+  it('takes the star out of the roster as it is when the question is answered', () => {
+    const updateStarDetails = jest.fn();
+    renderWithRoster(updateStarDetails, [phoneStar, ...stars]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Bea Noor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change from the phone' }));
+    confirmDelete();
+
+    expect(updateStarDetails).toHaveBeenCalledWith([phoneStar, stars[0]]);
+  });
+
+  it('deletes nothing when the star itself was changed in the meantime', () => {
+    const updateStarDetails = jest.fn();
+    renderWithRoster(updateStarDetails, [stars[0], { ...stars[1], Tags: ['Singer'] }]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Bea Noor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change from the phone' }));
+    confirmDelete();
+
+    expect(updateStarDetails).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Bea Noor was changed or deleted in the meantime');
   });
 });
 
