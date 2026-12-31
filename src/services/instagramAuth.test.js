@@ -60,9 +60,14 @@ describe('finishLogin', () => {
     expect(address()).toBe('/#/instagram');
   });
 
-  it('accepts the short token when it is the only one, and an answer without the code', () => {
-    expect(arriveAt('/#access_token=short&expires_in=5000')).toBeNull();
+  it('accepts the short token when it is the only one', () => {
+    expect(arriveAt('/#access_token=short&expires_in=5000&state=abc')).toBeNull();
     expect(instagramAuth.getLogin()).toEqual({ token: 'short' });
+  });
+
+  it('refuses an answer that comes without the code of the login', () => {
+    expect(arriveAt('/#access_token=someone-elses&expires_in=5000')).toMatch(/couldn’t be checked/);
+    expect(instagramAuth.getLogin()).toBeNull();
   });
 
   it('refuses a login that was not started here', () => {

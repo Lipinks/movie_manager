@@ -27,8 +27,8 @@ Live site: <https://lipinks.github.io/movie_manager>
   from a category, and a category can be deleted without deleting its videos or
   stars. "Delete tags" in the star and video pop-ups deletes a tag for just the
   stars, or just the videos.
-- **YouTube**: saved embeds. Paste a watch URL, a `youtu.be` link or an
-  `<iframe>` snippet.
+- **YouTube**: saved embeds. Paste any link to a YouTube video (watch,
+  `youtu.be`, Shorts) or its `<iframe>` snippet.
 - **Instagram** (hidden for now): a card for each account you add, with a
   picture of its latest post. `SHOW_INSTAGRAM` in `src/features.js` brings back
   its tab and search results. Needs a one-time set-up, described below.

@@ -101,7 +101,7 @@ export const finishLogin = () => {
   // Only an answer to a login started in this browser counts, not a link made by someone else.
   const state = storage.getRaw(storage.KEYS.INSTAGRAM_LOGIN_STATE);
   storage.removeItem(storage.KEYS.INSTAGRAM_LOGIN_STATE);
-  if (!state || (answer.has('state') && answer.get('state') !== state)) {
+  if (!state || answer.get('state') !== state) {
     return 'That Instagram login couldn’t be checked. Please log in again.';
   }
 

@@ -30,14 +30,21 @@ const VideoCard = memo(({ url, number, onDelete }) => {
         {isPlaying ? (
           <iframe
             className="yt-player"
-            src={`${url}${url.includes('?') ? '&' : '?'}autoplay=1`}
+            src={youtubeService.playerUrl(url)}
             title={`YouTube video ${number}`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
           />
         ) : (
-          <button type="button" className="yt-play" onClick={() => setIsPlaying(true)} aria-label={`Play video ${number}`}>
+          <button
+            type="button"
+            className="yt-play"
+            onClick={() => setIsPlaying(true)}
+            // An entry that is not a YouTube video is listed, but not played.
+            disabled={!videoId}
+            aria-label={`Play video ${number}`}
+          >
             <MediaImage src={videoId && `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`} />
             <PlayMark />
           </button>
