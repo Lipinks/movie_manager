@@ -76,3 +76,15 @@ it('asks first when there are many', () => {
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Open all' }));
   expect(open).toHaveBeenCalledTimes(6);
 });
+
+it('puts a removed site back where it was with Undo', () => {
+  renderPage(3);
+  click('Remove Site 2');
+  click('Remove');
+  expect(screen.getByRole('status')).toHaveTextContent('Removed Site 2.');
+
+  click('Undo');
+
+  expect(storage.getItem(storage.KEYS.UPDATES).map((site) => site.name)).toEqual(['Site 1', 'Site 2', 'Site 3']);
+  expect(screen.getByRole('link', { name: 'Site 2' })).toBeInTheDocument();
+});

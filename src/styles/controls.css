@@ -112,6 +112,18 @@
   transform: rotate(180deg);
 }
 
+/* A button that switches something on, and stays lit while it is on. */
+.btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* The heart of the Favourites buttons is filled while they are on. */
+.favorites-toggle[aria-pressed='true'] .icon {
+  fill: currentColor;
+}
+
 /* Square icon-only button. */
 .icon-btn {
   display: inline-flex;

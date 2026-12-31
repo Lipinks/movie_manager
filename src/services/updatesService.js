@@ -57,3 +57,17 @@ export const removeSite = (id) => {
   storage.setItem(storage.KEYS.UPDATES, next);
   return next;
 };
+
+/**
+ * Put a removed website back at the place it had, unless it is in the list
+ * again. Returns the list.
+ */
+export const restoreSite = (site, index) => {
+  const sites = getSites();
+  if (sites.some((other) => other.id === site.id || other.url === site.url)) return sites;
+
+  const next = [...sites];
+  next.splice(Math.min(index, next.length), 0, site);
+  storage.setItem(storage.KEYS.UPDATES, next);
+  return next;
+};

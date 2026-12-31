@@ -74,6 +74,12 @@ const toListed = (video, starName, starTags = []) => ({
 /** What is stored of a listed video. */
 const toStored = ({ starName, starTags, ...fields }) => fields;
 
+/** A record with `isFavorite: true`, or without the field: nothing else is stored for it. */
+const withFavorite = ({ isFavorite, ...fields }) => (isFavorite ? { ...fields, isFavorite: true } : fields);
+
+/** Names one video among all of them: ids are only unique within a star. */
+const refKey = ({ starName, id }) => `${toStarKey(starName)}::${id}`;
+
 /** Videos belonging to one star. */
 export const listForStar = (starName) => {
   const key = toStarKey(starName);
@@ -100,12 +106,12 @@ export const isInCategory = (video, name) => categoriesOf(video).includes(name);
  */
 export const add = (starName, video) => {
   const key = toStarKey(starName);
-  const record = {
+  const record = withFavorite({
     ...toStored(video),
     id: createId(),
     tags: ownTags(video),
     creation: nowInIST(),
-  };
+  });
 
   writeList(key, [...readList(key), record]);
   return { ...record, starName: key };
@@ -120,7 +126,7 @@ export const update = (starName, id, patch) => {
   const list = readList(key);
   if (!list.some((video) => video.id === id)) return null;
 
-  const merged = { ...list.find((video) => video.id === id), ...toStored(patch), modification: nowInIST() };
+  const merged = withFavorite({ ...list.find((video) => video.id === id), ...toStored(patch), modification: nowInIST() });
 
   writeList(key, list.map((video) => (video.id === id ? merged : video)));
   return { ...merged, starName: key };
@@ -143,13 +149,13 @@ export const move = (fromStar, id, toStar, patch = {}) => {
   if (!video) return null;
 
   const target = readList(to);
-  const moved = {
+  const moved = withFavorite({
     ...video,
     ...toStored(patch),
     // Ids only have to be unique within a star, so older data can clash.
     id: target.some((item) => item.id === id) ? createId() : id,
     modification: nowInIST(),
-  };
+  });
 
   const next = { ...readMap(), [to]: [...target, moved] };
   const left = source.filter((item) => item.id !== id);
@@ -159,15 +165,81 @@ export const move = (fromStar, id, toStar, patch = {}) => {
   return { ...moved, starName: to };
 };
 
-/** Remove a single video from a star. */
-export const remove = (starName, id) => {
-  const key = toStarKey(starName);
-  writeList(key, readList(key).filter((video) => video.id !== id));
+/**
+ * Move several videos to one star. Those that are filed under it already stay
+ * as they are.
+ * @param {{starName: string, id: number}[]} videoRefs
+ * @returns {number} how many were moved
+ */
+export const moveMany = (videoRefs, toStar) =>
+  videoRefs.filter((ref) => toStarKey(ref.starName) !== toStarKey(toStar) && move(ref.starName, ref.id, toStar)).length;
+
+/* ------------------------------------------------------------------ *
+ * Removing, and putting back
+ *
+ * What is removed is handed back as { starName, video, index } entries, the
+ * index being the video's place in its star's list, so that an Undo can put
+ * each one back where it was (see `restore`).
+ * ------------------------------------------------------------------ */
+
+/**
+ * Remove several videos, of any stars, in one storage write.
+ * @param {{starName: string, id: number}[]} videoRefs
+ * @returns {{starName: string, video: object, index: number}[]} what was removed
+ */
+export const removeMany = (videoRefs) => {
+  const wanted = new Set(videoRefs.map(refKey));
+  const removed = [];
+  const next = {};
+
+  Object.entries(readMap()).forEach(([starKey, list]) => {
+    const kept = (Array.isArray(list) ? list : []).filter((video, index) => {
+      if (!wanted.has(`${starKey}::${video.id}`)) return true;
+      removed.push({ starName: starKey, video, index });
+      return false;
+    });
+    // A star's entry goes when its list empties out.
+    if (kept.length) next[starKey] = kept;
+  });
+
+  if (removed.length) storage.setItem(storage.KEYS.FAVORITES, next);
+  return removed;
 };
 
-/** Remove every video belonging to a star (used when the star itself is deleted). */
+/** Remove a single video from a star. Returns what was removed, like `removeMany`. */
+export const remove = (starName, id) => removeMany([{ starName, id }]);
+
+/**
+ * Remove every video belonging to a star (used when the star itself is
+ * deleted). Returns what was removed, like `removeMany`.
+ */
 export const removeStar = (starName) => {
-  writeList(toStarKey(starName), []);
+  const key = toStarKey(starName);
+  const removed = readList(key).map((video, index) => ({ starName: key, video, index }));
+  if (removed.length) writeList(key, []);
+  return removed;
+};
+
+/**
+ * Put back what was removed. Each video goes to the place it had, unless one
+ * with its id is in the list again.
+ * @param {{starName: string, video: object, index: number}[]} removed
+ */
+export const restore = (removed) => {
+  if (!removed.length) return;
+  const next = { ...readMap() };
+
+  // In the order of their places, so that each lands where it was.
+  [...removed]
+    .sort((a, b) => a.index - b.index)
+    .forEach(({ starName, video, index }) => {
+      const list = Array.isArray(next[starName]) ? [...next[starName]] : [];
+      if (list.some((other) => other.id === video.id)) return;
+      list.splice(Math.min(index, list.length), 0, video);
+      next[starName] = list;
+    });
+
+  storage.setItem(storage.KEYS.FAVORITES, next);
 };
 
 /* ------------------------------------------------------------------ *
@@ -211,7 +283,7 @@ const rewriteAllVideos = (transform) => {
  * @param {string} tag
  */
 export const addTagToVideos = (videoRefs, tag) => {
-  const wanted = new Set(videoRefs.map((ref) => `${toStarKey(ref.starName)}::${ref.id}`));
+  const wanted = new Set(videoRefs.map(refKey));
   if (!wanted.size) return;
 
   rewriteAllVideos((video, starKey) => {
@@ -251,5 +323,28 @@ export const removeTagEverywhere = (tag) => {
   rewriteAllVideos((video) => {
     if (!hasTag(video, tag)) return video;
     return { ...video, tags: video.tags.filter((existing) => existing !== tag) };
+  });
+};
+
+/* ------------------------------------------------------------------ *
+ * Favourites: `video.isFavorite`
+ *
+ * Like a tag, it says something about a video rather than changing it, so it
+ * doesn't stamp `modification` either.
+ * ------------------------------------------------------------------ */
+
+/**
+ * Make the given videos favourites, or take that away from them.
+ * @param {{starName: string, id: number}[]} videoRefs
+ * @param {boolean} isFavorite
+ */
+export const setFavorite = (videoRefs, isFavorite) => {
+  const wanted = new Set(videoRefs.map(refKey));
+  if (!wanted.size) return;
+
+  rewriteAllVideos((video, starKey) => {
+    if (!wanted.has(`${starKey}::${video.id}`) || Boolean(video.isFavorite) === isFavorite) return video;
+    const { isFavorite: was, ...rest } = video;
+    return isFavorite ? { ...rest, isFavorite: true } : rest;
   });
 };

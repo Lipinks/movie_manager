@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import './VideosPage.css';
 import SidebarSection from './SidebarSection';
 import VideoCard from './VideoCard';
+import VideoSelection from './VideoSelection';
 import VideoDialog from '../common/VideoDialog';
 import CopyButton from '../common/CopyButton';
 import Dropdown from '../common/Dropdown';
@@ -12,7 +13,8 @@ import MediaImage from '../common/MediaImage';
 import PageHeader from '../common/PageHeader';
 import ShowMore from '../common/ShowMore';
 import TagFilter, { FilterChip } from '../common/TagFilter';
-import { askToConfirm } from '../common/feedback';
+import { askToConfirm, notify } from '../common/feedback';
+import { undo } from '../common/undo';
 import askToDeleteTag from '../common/askToDeleteTag';
 import { useFilters } from '../../hooks/useFilters';
 import { usePaged } from '../../hooks/usePaged';
@@ -26,7 +28,7 @@ import { useRemoteRefresh } from '../../hooks/useRemoteRefresh';
 import { videoMatches } from '../../services/searchService';
 // The Data Base value is user-entered, so it is only rendered as a link once
 // confirmed to be http(s) — this keeps a pasted `javascript:` value inert.
-import { isHttpUrl } from '../../utils/url';
+import { isHttpUrl, toHttpUrl } from '../../utils/url';
 
 const sortOptions = [
   { value: '', label: 'None' },
@@ -64,6 +66,9 @@ const timeOf = (video, sort) =>
  * where they were.
  */
 let visitRanks = new Map();
+
+/** The videos "Surprise me" has opened this visit, so that it brings up another each time. */
+const surprised = new Set();
 
 /**
  * Video browser, used both as the standalone /videos page (starName === '')
@@ -109,6 +114,7 @@ const VideosPage = ({
   const selectedStar = (isMainVideosTab && filters.get('star')) || '';
   const selectedSort = sortOptions.find(({ value }) => value === filters.get('sort'))?.value || '';
   const selectedOrder = filters.get('order') === 'old' ? 'old' : 'new';
+  const favoritesOnly = filters.get('fav') === '1';
   const setSelectedStar = (star) => setFilter('star', star);
 
   // Set by the Shuffle button, for the page it was pressed on: a star's page
@@ -122,6 +128,8 @@ const VideosPage = ({
 
   const [editingVideo, setEditingVideo] = useState(null);
   const [showAddVideo, setShowAddVideo] = useState(false);
+  /** The ticked videos, by videoKey: something can be done with several at once. */
+  const [selected, setSelected] = useState(() => new Set());
 
   /* ---------------------------------------------------------------- *
    * Derived data
@@ -129,9 +137,13 @@ const VideosPage = ({
 
   /** What the tags and the searched text leave, of every star. */
   const matchingVideos = useMemo(() => {
-    const tagged = videos.filter((video) => matchesTags(favoritesService.categoriesOf(video), selectedTags, matchAll));
+    const tagged = videos.filter(
+      (video) =>
+        (!favoritesOnly || video.isFavorite) &&
+        matchesTags(favoritesService.categoriesOf(video), selectedTags, matchAll)
+    );
     return textQuery ? tagged.filter((video) => videoMatches(video, textQuery)) : tagged;
-  }, [videos, selectedTags, matchAll, textQuery]);
+  }, [videos, favoritesOnly, selectedTags, matchAll, textQuery]);
 
   const videoCountByStar = useMemo(
     () =>
@@ -194,7 +206,7 @@ const VideosPage = ({
 
   // Render a page of cards at a time. Changing what is shown starts again
   // from the first page; edits, deletes and shuffles keep the current length.
-  const shown = [selectedStar, ...selectedTags, matchAll, textQuery, selectedSort, selectedOrder].join('|');
+  const shown = [selectedStar, ...selectedTags, matchAll, favoritesOnly, textQuery, selectedSort, selectedOrder].join('|');
   const {
     visible: visibleFavorites,
     remaining: hiddenCount,
@@ -207,7 +219,16 @@ const VideosPage = ({
     if (lastShown.current === shown) return;
     lastShown.current = shown;
     window.scrollTo(0, 0);
+    // Nor is anything left ticked that the new list may not show.
+    setSelected(new Set());
   }, [shown]);
+
+  // Only what the list holds counts as ticked, so nothing is changed unseen.
+  const selectedVideos = useMemo(
+    () => (selected.size ? filteredFavorites.filter((video) => selected.has(videoKey(video))) : []),
+    [filteredFavorites, selected]
+  );
+  const selecting = selectedVideos.length > 0;
 
   /* ---------------------------------------------------------------- *
    * Mutations
@@ -258,12 +279,50 @@ const VideosPage = ({
         message: `“${video.name}” will be removed. This can't be undone.`,
         confirmLabel: 'Delete',
         onConfirm: () => {
-          favoritesService.remove(video.starName, video.id);
+          const removed = favoritesService.remove(video.starName, video.id);
           reload();
+          notify(`Deleted “${video.name}”.`, 'ok', undo(() => favoritesService.restore(removed)));
         },
       }),
     [reload]
   );
+
+  const handleFavorite = useCallback(
+    (video) => {
+      favoritesService.setFavorite([video], !video.isFavorite);
+      reload();
+    },
+    [reload]
+  );
+
+  const toggleSelected = useCallback((video) => {
+    const key = videoKey(video);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }, []);
+
+  /** Open one of the listed videos, picked at random: another one each time. */
+  const handleSurprise = () => {
+    const withLink = filteredFavorites.filter((video) => toHttpUrl(video.url));
+    if (!withLink.length) {
+      notify('None of these videos has a link to open.', 'error');
+      return;
+    }
+    let fresh = withLink.filter((video) => !surprised.has(videoKey(video)));
+    if (!fresh.length) {
+      // Every one has had its turn: they all get another.
+      withLink.forEach((video) => surprised.delete(videoKey(video)));
+      fresh = withLink;
+    }
+    const pick = fresh[Math.floor(Math.random() * fresh.length)];
+    surprised.add(videoKey(pick));
+    // Straight from the click, or the browser would block the new tab.
+    window.open(toHttpUrl(pick.url), '_blank', 'noopener,noreferrer');
+    notify(`Opening “${pick.name}”${isMainVideosTab ? ` by ${displayName(pick.starName)}` : ''}.`);
+  };
 
   const handleShuffle = () => {
     const fresh = new Map();
@@ -381,6 +440,13 @@ const VideosPage = ({
         </EmptyState>
       );
     }
+    if (favoritesOnly && !videos.some((video) => video.isFavorite)) {
+      return (
+        <EmptyState icon="heart" title="No favourites yet" hint="Press the heart beside a video’s name to make it one.">
+          <button type="button" className="btn" onClick={() => setFilter('fav', '')}>Show all videos</button>
+        </EmptyState>
+      );
+    }
     const needsAll = matchAll && selectedTags.length > 1;
     const title = needsAll ? 'No video has all of these tags' : 'No videos here';
     return (
@@ -430,7 +496,19 @@ const VideosPage = ({
       <div className="videos-main">
         {!isMainVideosTab && starImage && <img className="star-backdrop" src={starImage} alt="" />}
 
-        <PageHeader title="Videos" as={isMainVideosTab ? 'h1' : 'h2'} count={filteredFavorites.length}>
+        <PageHeader
+          title="Videos"
+          as={isMainVideosTab ? 'h1' : 'h2'}
+          count={filteredFavorites.length}
+          actions={
+            filteredFavorites.length > 0 && (
+              <button type="button" className="btn btn--small" onClick={handleSurprise} title="Open one of these videos, picked at random">
+                <Icon name="gift" size={15} />
+                Surprise me
+              </button>
+            )
+          }
+        >
           <TagFilter
             key={starName} // closed again when another star is opened
             options={categories}
@@ -440,6 +518,16 @@ const VideosPage = ({
             matchAll={matchAll}
             onMatchAll={setMatchAll}
           >
+            <button
+              type="button"
+              className="btn btn--small favorites-toggle"
+              aria-pressed={favoritesOnly}
+              onClick={() => setFilter('fav', favoritesOnly ? '' : '1')}
+              title={favoritesOnly ? 'Show all videos' : 'Show only your favourites'}
+            >
+              <Icon name="heart" size={14} />
+              Favourites
+            </button>
             {textQuery && (
               <FilterChip clearLabel="Clear search" onClear={() => setFilter('q', '')}>“{textQuery}”</FilterChip>
             )}
@@ -455,21 +543,41 @@ const VideosPage = ({
           nothingFound()
         ) : (
           <>
-            <div className="card-grid">
+            <div className={`card-grid ${selecting ? 'is-selecting' : ''}`.trim()}>
               {visibleFavorites.map((favorite) => (
                 <VideoCard
                   key={videoKey(favorite)}
                   video={favorite}
                   starLabel={isMainVideosTab ? displayName(favorite.starName) : undefined}
                   selectedTags={selectedTags}
+                  isSelected={selected.has(videoKey(favorite))}
+                  selecting={selecting}
                   onTagClick={toggleTag}
                   onEdit={setEditingVideo}
                   onDelete={handleDeleteVideo}
+                  onFavorite={handleFavorite}
+                  onSelect={toggleSelected}
                 />
               ))}
             </div>
             <ShowMore remaining={hiddenCount} onShowMore={showMore} />
           </>
+        )}
+
+        {selecting && (
+          <VideoSelection
+            videos={selectedVideos}
+            total={filteredFavorites.length}
+            starOptions={isMainVideosTab ? starSelectOptions : starSelectOptions.filter(({ value }) => !isSameStar(value, starName))}
+            tags={videoTags}
+            onCreateTag={handleCreateTag}
+            onSelectAll={() => setSelected(new Set(filteredFavorites.map(videoKey)))}
+            onClear={() => setSelected(new Set())}
+            onChanged={() => {
+              setSelected(new Set());
+              reload();
+            }}
+          />
         )}
       </div>
 

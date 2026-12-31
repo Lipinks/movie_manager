@@ -45,54 +45,6 @@
   pointer-events: auto;
 }
 
-.is-selecting .card-actions {
-  display: none;
-}
-
-.categories-grid .media-card.is-selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent);
-}
-
-/* What is selected: over the foot of the page while there is more below. */
-.selection-bar {
-  position: sticky;
-  bottom: calc(var(--tabbar-h) + 16px);
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: fit-content;
-  max-width: min(100%, 860px);
-  margin: 20px auto 0;
-  padding: 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-l);
-  background: var(--surface);
-  box-shadow: var(--shadow-3);
-  animation: appear 0.15s ease;
-}
-
-.selection-names {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.selection-results {
-  display: flex;
-  flex-shrink: 0;
-  gap: 8px;
-}
-
-.selection-none {
-  padding: 0 8px;
-  color: var(--text-2);
-}
-
 @media (hover: none) {
   .category-select {
     opacity: 1;
@@ -109,19 +61,4 @@
     left: 10px;
   }
 
-  /* The names and the choice, then the buttons over the full width. */
-  .selection-bar {
-    flex-wrap: wrap;
-    bottom: calc(var(--tabbar-h) + 10px);
-    gap: 8px;
-    width: auto;
-  }
-
-  .selection-results {
-    flex: 1 0 100%;
-  }
-
-  .selection-results .btn {
-    flex: 1;
-  }
 }

@@ -7,12 +7,14 @@ import MediaImage from '../common/MediaImage';
 import PageHeader from '../common/PageHeader';
 import TagFilter from '../common/TagFilter';
 import { askToConfirm, notify } from '../common/feedback';
+import { undo } from '../common/undo';
 import { HeaderPageActions } from '../Header/headerSlot';
 import { useFilters } from '../../hooks/useFilters';
 import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
 import { toStarKey, isSameStar } from '../../utils/starName';
 import { bestMatchFirst, matchesTags } from '../../utils/tags';
+import { countOf } from '../../utils/text';
 import { arrangeStars, getStarOrder, shuffleStarOrder, sortStarOrderByName } from './starOrder';
 
 /** Up to two initials, for a star whose photo can't be shown. */
@@ -113,9 +115,15 @@ const StarManager = ({ updateStarDetails, stars }) => {
     // Videos are filed under the star's name, so a same-named star that is
     // still in the roster would lose its videos too. Only clear the bucket
     // once no star is using that name any more.
-    if (!remaining.some((s) => isSameStar(s.Name, star.Name))) {
-      favoritesService.removeStar(star.Name);
-    }
+    const videos = remaining.some((s) => isSameStar(s.Name, star.Name)) ? [] : favoritesService.removeStar(star.Name);
+
+    // Undo goes through the services: by then another page may be open.
+    const putBack = () => {
+      const now = starsService.getStars();
+      if (!now.some((other) => JSON.stringify(other) === record)) starsService.saveStars([...now, star]);
+      favoritesService.restore(videos);
+    };
+    notify(`Deleted ${star.Name}${videos.length ? ` and their ${countOf(videos.length, 'video')}` : ''}.`, 'ok', undo(putBack));
   };
 
   const handleDelete = (entry) =>

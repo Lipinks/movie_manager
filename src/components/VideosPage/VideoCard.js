@@ -16,19 +16,58 @@ import { toHttpUrl } from '../../utils/url';
  * @param {object} video
  * @param {string} [starLabel]  the star's name; left out on the star's own page
  * @param {string[]} selectedTags  the ones the page is filtered by
+ * @param {boolean} [isSelected]  ticked, to do something with several at once
+ * @param {boolean} [selecting]   some video is ticked: a click anywhere on a
+ *                                card then ticks it, instead of opening it
  */
-const VideoCard = ({ video, starLabel, selectedTags, onTagClick, onEdit, onDelete }) => {
+const VideoCard = ({
+  video,
+  starLabel,
+  selectedTags,
+  isSelected = false,
+  selecting = false,
+  onTagClick,
+  onEdit,
+  onDelete,
+  onFavorite,
+  onSelect,
+}) => {
   // Only a web address becomes a link; one saved without "https://" gets it.
   const url = toHttpUrl(video.url);
+  const isFavorite = Boolean(video.isFavorite);
+
+  const tickInstead = (event) => {
+    // The circle is a checkbox, and ticks by itself.
+    if (event.target.closest('.card-pick')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onSelect(video);
+  };
 
   return (
-    <article className="media-card video-card">
+    <article
+      className={`media-card video-card ${isSelected ? 'is-selected' : ''}`.trim()}
+      onClickCapture={selecting ? tickInstead : undefined}
+    >
       <div className="media-card-image card-image">
         <MediaImage src={video.imageUrl} fallback={String(video.name ?? '').charAt(0)} />
         {url && (
           <span className="video-play">
             <Icon name="play" size={20} />
           </span>
+        )}
+        {onSelect && (
+          <label className="card-pick" title={isSelected ? undefined : 'Select'}>
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => onSelect(video)}
+              aria-label={`Select ${video.name}`}
+            />
+            <span className="pick-mark">
+              <Icon name="check" size={14} strokeWidth={3} />
+            </span>
+          </label>
         )}
       </div>
 
@@ -48,6 +87,18 @@ const VideoCard = ({ video, starLabel, selectedTags, onTagClick, onEdit, onDelet
               video.name
             )}
           </h3>
+          {onFavorite && (
+            <button
+              type="button"
+              className={`favorite-btn ${isFavorite ? 'is-favorite' : ''}`.trim()}
+              onClick={() => onFavorite(video)}
+              aria-pressed={isFavorite}
+              aria-label={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+              title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+            >
+              <Icon name="heart" size={14} />
+            </button>
+          )}
           <CopyButton text={video.name} label="video name" />
         </div>
 

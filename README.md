@@ -16,6 +16,17 @@ Live site: <https://lipinks.github.io/movie_manager>
 - **Videos**: every video across all stars, in a new random order each time the
   site opens. Filterable by star and category, sortable by creation or modified
   time, and shuffleable.
+- **Favourites**: the heart beside a video's name makes it a favourite, and
+  the "Favourites" button beside the title shows only those.
+- **Surprise me**: opens one of the listed videos, picked at random, and
+  another one each time.
+- **Ticking several videos**: the circle on a video's picture ticks it, and
+  after that a click anywhere on another card ticks that one too. A bar at the
+  foot of the page then makes them favourites, tags them, moves them to
+  another star or deletes them, all together.
+- **Undo**: the message shown after deleting a star, videos, a YouTube entry or
+  an Updates site has an Undo button for about ten seconds, which puts
+  everything back where it was.
 - **Filter by category**: beside the title of the Stars page, the Videos page
   and each star's page. Tick one or more categories to see what has any of
   them, best matches first, or only what has all of them. A star's page offers

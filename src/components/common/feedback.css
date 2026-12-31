@@ -54,6 +54,12 @@
   flex-shrink: 0;
 }
 
+/* Undo, or whatever else can be done about the message. */
+.toast-action {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
 .toast--ok > .icon {
   color: var(--ok);
 }

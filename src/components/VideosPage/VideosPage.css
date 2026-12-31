@@ -302,14 +302,56 @@
 
 /* Above the link stretched over the card, so these keep their own click. */
 .video-card .copy-btn,
+.favorite-btn,
 .star-name,
 .video-tags {
   position: relative;
   z-index: 2;
 }
 
-.video-card .copy-btn {
+.video-card .copy-btn,
+.favorite-btn {
   margin: -2px -4px 0 0;
+}
+
+/* The heart beside a video's name: an outline, filled once it is a favourite.
+   The size of the copy button it stands beside. */
+.favorite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.favorite-btn:hover {
+  background: var(--surface-3);
+  color: var(--heart);
+}
+
+.favorite-btn.is-favorite {
+  color: var(--heart);
+}
+
+.favorite-btn.is-favorite .icon {
+  fill: currentColor;
+}
+
+/* The bar of the ticked videos stays clear of the page's edges. */
+.videos-main > .selection-bar {
+  margin-bottom: 16px;
+}
+
+/* The stars to move videos to, in a pop-up. */
+.move-list {
+  margin: 8px 0 0;
 }
 
 .star-name {

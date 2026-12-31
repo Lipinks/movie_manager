@@ -55,6 +55,8 @@
   --warn: #9f5606;
   --warn-soft: #fff4df;
   --warn-line: #f0d49d;
+  /* A favourite's heart. */
+  --heart: #d6385a;
 
   /* The header, and the tab bar it becomes on phones. */
   --bar: #fffdf8;
@@ -128,6 +130,7 @@
   --warn: #f2b760;
   --warn-soft: #30250f;
   --warn-line: #5e471c;
+  --heart: #ff7d93;
 
   --bar: #131315;
   --bar-line: #2a2822;

@@ -3,6 +3,7 @@ import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
 import PageHeader from '../common/PageHeader';
 import { askToConfirm, notify } from '../common/feedback';
+import { undo } from '../common/undo';
 import * as updatesService from '../../services/updatesService';
 import { getFaviconUrl, toShortUrl } from '../../utils/url';
 import { useRemoteRefresh } from '../../hooks/useRemoteRefresh';
@@ -82,7 +83,11 @@ const UpdatesPage = () => {
       title: `Remove ${site.name}?`,
       message: 'It will be taken off your Updates list.',
       confirmLabel: 'Remove',
-      onConfirm: () => setSites(updatesService.removeSite(site.id)),
+      onConfirm: () => {
+        const index = updatesService.getSites().findIndex((other) => other.id === site.id);
+        setSites(updatesService.removeSite(site.id));
+        notify(`Removed ${site.name}.`, 'ok', undo(() => updatesService.restoreSite(site, index)));
+      },
     });
 
   /**

@@ -118,6 +118,10 @@ const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, onDele
               <input type="checkbox" name="isVPN" checked={!!formData.isVPN} onChange={handleInputChange} />
               VPN needed
             </label>
+            <label className="switch">
+              <input type="checkbox" name="isFavorite" checked={!!formData.isFavorite} onChange={handleInputChange} />
+              Favourite
+            </label>
           </div>
         </div>
       </div>

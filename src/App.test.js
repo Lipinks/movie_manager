@@ -102,3 +102,24 @@ describe('signing out', () => {
     expect(storage.getItem(DRIVE_VERSIONS)).toEqual({});
   });
 });
+
+it('brings a deleted star and their videos back with Undo', () => {
+  const { STARS, FAVORITES } = storage.KEYS;
+  storage.setItem(STARS, [
+    { Name: 'Amara', Image_Link: 'a.jpg' },
+    { Name: 'Bela', Image_Link: 'b.jpg' },
+  ]);
+  storage.setItem(FAVORITES, { amara: [{ id: 1, name: 'Night Walk', imageUrl: '1.jpg', url: '', tags: [] }] });
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Amara' }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+  expect(storage.getItem(STARS).map((star) => star.Name)).toEqual(['Bela']);
+  expect(storage.getItem(FAVORITES)).toEqual({});
+  expect(screen.getByRole('status')).toHaveTextContent('Deleted Amara and their 1 video.');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(storage.getItem(STARS).map((star) => star.Name)).toEqual(['Amara', 'Bela']);
+  expect(storage.getItem(FAVORITES).amara.map((video) => video.name)).toEqual(['Night Walk']);
+  expect(screen.getByRole('link', { name: 'Amara' })).toBeInTheDocument();
+});

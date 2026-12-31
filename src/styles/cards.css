@@ -155,8 +155,64 @@
   color: #281d00;
 }
 
+/* ── Ticking several cards ──
+   The circle in the corner of a picture is the card's checkbox. It shows while
+   the card is pointed at, and on every card once one of them is ticked. */
+.card-pick {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: grid;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.card-pick input {
+  position: absolute;
+  opacity: 0;
+}
+
+.card-pick .pick-mark {
+  position: relative;
+}
+
+/* Easier to hit than it looks. */
+.card-pick .pick-mark::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.card-pick:has(:focus-visible) .pick-mark {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.media-card:hover .card-pick,
+.media-card:has(:focus-visible) .card-pick,
+.is-selecting .card-pick {
+  opacity: 1;
+}
+
+/* While some are ticked, a click anywhere on a card ticks it. */
+.is-selecting .media-card {
+  cursor: pointer;
+}
+
+.is-selecting .card-actions {
+  display: none;
+}
+
+.media-card.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 @media (hover: none) {
-  .card-actions {
+  .card-actions,
+  .card-pick {
     opacity: 1;
   }
 

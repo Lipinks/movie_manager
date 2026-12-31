@@ -32,7 +32,9 @@ const openFilter = () => fireEvent.click(screen.getByRole('button', { name: 'Fil
 const tick = (tag) => fireEvent.click(screen.getByRole('checkbox', { name: tag }));
 /** The tags to filter by, with a ✓ before those in use. */
 const offeredTags = () =>
-  screen.getAllByRole('checkbox').map((box) => `${box.checked ? '✓ ' : ''}${box.closest('label').textContent}`);
+  within(screen.getByRole('group', { name: 'Categories' }))
+    .getAllByRole('checkbox')
+    .map((box) => `${box.checked ? '✓ ' : ''}${box.closest('label').textContent}`);
 
 beforeEach(() => {
   Object.values(storage.KEYS).forEach((key) => storage.removeItem(key));
@@ -496,7 +498,7 @@ describe('filtering by several tags', () => {
     expect(offeredTags()).toEqual(['Beach']);
 
     rerender(page('Cleo'));
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Categories' })).toBeNull();
     openFilter();
     expect(offeredTags()).toEqual(['Night']);
   });
@@ -645,4 +647,209 @@ it('opens a video saved without "https://" at its own address, and makes no link
   expect(screen.getByRole('link', { name: 'Bare' })).toHaveAttribute('href', 'https://www.example.test/watch/1');
   expect(screen.queryByRole('link', { name: 'Script' })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Script' })).toBeInTheDocument();
+});
+
+/** The star's own page, where the videos are in the order they were added, with the messages shown. */
+const renderStarPage = () =>
+  render(
+    <MemoryRouter>
+      <VideosPage starName="Test Star" />
+      <Feedback />
+    </MemoryRouter>
+  );
+const savedVideos = (star = 'test star') => storage.getItem(storage.KEYS.FAVORITES)[star] || [];
+const firstNames = (container, count = 4) =>
+  [...container.querySelectorAll('.video-name')].slice(0, count).map((name) => name.textContent);
+const confirmDelete = () =>
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+
+describe('favourites', () => {
+  it('are made with the heart beside a name, and can be shown alone', () => {
+    const { container } = renderStarPage();
+    const firstCard = () => within(container.querySelector('.video-card'));
+
+    fireEvent.click(firstCard().getByRole('button', { name: 'Add to favourites' }));
+    expect(savedVideos()[0].isFavorite).toBe(true);
+    // Not an edit of the video: its place in "Modified Time" doesn't change.
+    expect(savedVideos()[0].modification).toBeUndefined();
+    expect(firstCard().getByRole('button', { name: 'Remove from favourites' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Favourites' }));
+    expect(firstNames(container)).toEqual(['Video 1']);
+    expect(screen.getByRole('button', { name: 'Favourites' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(firstCard().getByRole('button', { name: 'Remove from favourites' }));
+    expect(screen.getByText('No favourites yet')).toBeInTheDocument();
+    expect('isFavorite' in savedVideos()[0]).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all videos' }));
+    expect(cardCount(container)).toBe(50);
+  });
+});
+
+describe('"Surprise me"', () => {
+  it('opens one of the listed videos that has a link, another one each time', () => {
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    const clip = (id, url) => ({ id, name: `Clip ${id}`, imageUrl: 'x', url, tags: [] });
+    storage.setItem(storage.KEYS.FAVORITES, {
+      'test star': [clip(1, 'https://example.test/watch/1'), clip(2, 'example.test/watch/2'), clip(3, '')],
+    });
+    render(
+      <MemoryRouter initialEntries={['/videos']}>
+        <VideosPage starName="" />
+        <Feedback />
+      </MemoryRouter>
+    );
+    const surprise = () => fireEvent.click(screen.getByRole('button', { name: 'Surprise me' }));
+    // The dice always fall the same way: only "another one each time" tells the two presses apart.
+    const dice = jest.spyOn(Math, 'random').mockReturnValue(0);
+
+    try {
+      surprise();
+      surprise();
+      // Each of the two once, in a new tab; the one without a link never.
+      expect(open.mock.calls.map(([url]) => url)).toEqual([
+        'https://example.test/watch/1',
+        'https://example.test/watch/2',
+      ]);
+      expect(open.mock.calls[0].slice(1)).toEqual(['_blank', 'noopener,noreferrer']);
+      expect(screen.getAllByRole('status').pop()).toHaveTextContent(/^Opening “Clip 2” by Test Star\.$/);
+
+      // Both have had their turn: they get another.
+      surprise();
+      expect(open.mock.calls[2][0]).toBe('https://example.test/watch/1');
+    } finally {
+      dice.mockRestore();
+    }
+  });
+});
+
+it('puts a deleted video back where it was with Undo', () => {
+  const { container } = renderStarPage();
+  const secondCard = within(container.querySelectorAll('.video-card')[1]);
+
+  fireEvent.click(secondCard.getByRole('button', { name: 'Delete video' }));
+  confirmDelete();
+  expect(firstNames(container)).toEqual(['Video 1', 'Video 3', 'Video 4', 'Video 5']);
+  expect(screen.getByRole('status')).toHaveTextContent('Deleted “Video 2”.');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(firstNames(container)).toEqual(['Video 1', 'Video 2', 'Video 3', 'Video 4']);
+  expect(savedVideos()).toHaveLength(120);
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+describe('ticking several videos', () => {
+  const tick = (number) => fireEvent.click(screen.getByRole('checkbox', { name: `Select Video ${number}` }));
+  const bar = () => within(screen.getByRole('region', { name: 'Selected videos' }));
+  const selectedCount = () => bar().getByRole('status').textContent;
+  const noBar = () => screen.queryByRole('region', { name: 'Selected videos' }) === null;
+
+  beforeEach(() => {
+    storage.setItem(storage.KEYS.STARS, [
+      { Name: 'Bea Noor', Image_Link: '' },
+      { Name: 'Test Star', Image_Link: '' },
+    ]);
+  });
+
+  it('shows how many are ticked, and ticks a card that is clicked anywhere', () => {
+    renderStarPage();
+    tick(1);
+    expect(selectedCount()).toBe('1 video selected');
+
+    // The name would open the video; while some are ticked it ticks this one.
+    fireEvent.click(screen.getByRole('link', { name: 'Video 2' }));
+    expect(selectedCount()).toBe('2 videos selected');
+    expect(screen.getByRole('checkbox', { name: 'Select Video 2' })).toBeChecked();
+
+    // And unticks it again.
+    fireEvent.click(screen.getByRole('link', { name: 'Video 2' }));
+    expect(selectedCount()).toBe('1 video selected');
+
+    // All of the list, also the ones further down that aren't drawn yet.
+    fireEvent.click(bar().getByRole('button', { name: 'Select all 120' }));
+    expect(selectedCount()).toBe('120 videos selected');
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(noBar()).toBe(true);
+    expect(screen.getByRole('checkbox', { name: 'Select Video 1' })).not.toBeChecked();
+  });
+
+  it('unticks them when the list changes', () => {
+    renderStarPage();
+    tick(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Favourites' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show all videos' }));
+    expect(noBar()).toBe(true);
+  });
+
+  it('makes them favourites together, and takes that away again', () => {
+    renderStarPage();
+    tick(1);
+    tick(3);
+    fireEvent.click(bar().getByRole('button', { name: 'Favourite' }));
+
+    expect(savedVideos().filter((video) => video.isFavorite).map((video) => video.id)).toEqual([1, 3]);
+    expect(screen.getByRole('status')).toHaveTextContent('2 videos added to your favourites.');
+    expect(noBar()).toBe(true);
+
+    tick(1);
+    tick(3);
+    fireEvent.click(bar().getByRole('button', { name: 'Unfavourite' }));
+    expect(savedVideos().some((video) => video.isFavorite)).toBe(false);
+  });
+
+  it('gives them tags together', () => {
+    renderStarPage();
+    tick(1);
+    tick(3);
+    fireEvent.click(bar().getByRole('button', { name: 'Tag' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Tag 2 videos' }));
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Add odd' }));
+    fireEvent.change(dialog.getByPlaceholderText('Create new tag'), { target: { value: 'Concert' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Create Tag' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Add 2 tags' }));
+
+    expect(savedVideos()[0].tags).toEqual(['even', 'odd', 'Concert']);
+    expect(savedVideos()[2].tags).toEqual(['even', 'odd', 'Concert']);
+    expect(savedVideos()[1].tags).toEqual(['odd']);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(noBar()).toBe(true);
+  });
+
+  it('moves them to another star together', () => {
+    const { container } = renderStarPage();
+    tick(1);
+    tick(2);
+    fireEvent.click(bar().getByRole('button', { name: 'Move' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Move 2 videos' }));
+
+    // Their own star isn't offered.
+    expect(dialog.queryByRole('button', { name: 'Test Star' })).toBeNull();
+    expect(dialog.getByRole('button', { name: 'Move' })).toBeDisabled();
+    fireEvent.click(dialog.getByRole('button', { name: 'Bea Noor' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Move' }));
+
+    expect(savedVideos('bea noor').map((video) => video.name)).toEqual(['Video 1', 'Video 2']);
+    expect(savedVideos()).toHaveLength(118);
+    expect(firstNames(container, 2)).toEqual(['Video 3', 'Video 4']);
+    expect(screen.getByRole('status')).toHaveTextContent('Moved 2 videos to Bea Noor.');
+  });
+
+  it('deletes them together after asking, and Undo puts them all back', () => {
+    const { container } = renderStarPage();
+    tick(2);
+    tick(4);
+    fireEvent.click(bar().getByRole('button', { name: 'Delete' }));
+    expect(savedVideos()).toHaveLength(120);
+    confirmDelete();
+
+    expect(firstNames(container)).toEqual(['Video 1', 'Video 3', 'Video 5', 'Video 6']);
+    expect(savedVideos()).toHaveLength(118);
+    expect(noBar()).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(firstNames(container, 5)).toEqual(['Video 1', 'Video 2', 'Video 3', 'Video 4', 'Video 5']);
+  });
 });

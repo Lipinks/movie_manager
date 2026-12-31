@@ -83,3 +83,14 @@ it('lists a saved entry that is not a YouTube video, but plays only YouTube', ()
   fireEvent.click(screen.getByRole('button', { name: 'Play video 2' }));
   expect(screen.getByTitle('YouTube video 2')).toHaveAttribute('src', `${embed('two')}?autoplay=1&start=30`);
 });
+
+it('puts a deleted video back where it was with Undo', () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Delete video 1' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  expect(storage.getItem(storage.KEYS.YOUTUBE)).toEqual([embed('two')]);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+  expect(storage.getItem(storage.KEYS.YOUTUBE)).toEqual([embed('one'), embed('two')]);
+  expect(screen.getAllByRole('button', { name: /^Play video/ })).toHaveLength(2);
+});

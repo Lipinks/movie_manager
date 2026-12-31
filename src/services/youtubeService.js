@@ -106,3 +106,14 @@ export const removeVideoAt = (index) => {
   storage.setItem(storage.KEYS.YOUTUBE, next);
   return next;
 };
+
+/** Put a removed video back at `index`, unless it is in the list again; returns the list. */
+export const restoreVideoAt = (url, index) => {
+  const videos = getVideos();
+  if (videos.includes(url)) return videos;
+
+  const next = [...videos];
+  next.splice(Math.min(index, next.length), 0, url);
+  storage.setItem(storage.KEYS.YOUTUBE, next);
+  return next;
+};

@@ -175,3 +175,13 @@ describe('the video link', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The video link is not a web address.');
   });
 });
+
+it('can make the video a favourite', () => {
+  const onSave = renderDialog();
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clip' } });
+  fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/i.jpg' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Favourite' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ isFavorite: true }));
+});

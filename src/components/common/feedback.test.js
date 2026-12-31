@@ -63,3 +63,34 @@ describe('notify', () => {
     jest.useRealTimers();
   });
 });
+
+describe('a message with a button', () => {
+  it('does what the button says, and goes away', () => {
+    const onAction = jest.fn();
+    render(<Feedback />);
+    act(() => notify('Deleted “Night Walk”.', 'ok', { label: 'Undo', onAction }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Deleted “Night Walk”.')).toBeNull();
+  });
+
+  it('stays for longer than one without', () => {
+    jest.useFakeTimers();
+    try {
+      render(<Feedback />);
+      act(() => notify('Saved.'));
+      act(() => notify('Deleted “Night Walk”.', 'ok', { label: 'Undo', onAction: () => {} }));
+
+      act(() => jest.advanceTimersByTime(5000));
+      expect(screen.queryByText('Saved.')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+
+      act(() => jest.advanceTimersByTime(6000));
+      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

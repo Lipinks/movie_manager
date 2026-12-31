@@ -3,7 +3,8 @@ import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
 import MediaImage from '../common/MediaImage';
 import PageHeader from '../common/PageHeader';
-import { askToConfirm } from '../common/feedback';
+import { askToConfirm, notify } from '../common/feedback';
+import { undo } from '../common/undo';
 import * as youtubeService from '../../services/youtubeService';
 import { useRemoteRefresh } from '../../hooks/useRemoteRefresh';
 import './youtube.css';
@@ -92,7 +93,9 @@ const YoutubePage = () => {
         onConfirm: () => {
           // Looked up now, as the list may have changed while the question was open.
           const index = youtubeService.getVideos().indexOf(url);
-          if (index !== -1) setVideos(youtubeService.removeVideoAt(index));
+          if (index === -1) return;
+          setVideos(youtubeService.removeVideoAt(index));
+          notify('Deleted the video.', 'ok', undo(() => youtubeService.restoreVideoAt(url, index)));
         },
       }),
     []
