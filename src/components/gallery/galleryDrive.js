@@ -32,12 +32,25 @@ const listAllFiles = async ({ q, fields, orderBy }) => {
   return files;
 };
 
-/** The id of the "gallery" folder, which is created the first time. */
-export const getGalleryFolderId = async () => {
-  const found = await authedDriveJson(
-    `${DRIVE_API}/files?q=name='gallery' and mimeType='${FOLDER_TYPE}' and trashed=false&fields=files(id,name)`
+/** The folders called "gallery", oldest first. `where` narrows the search. */
+const findGalleryFolders = (where = '') =>
+  authedDriveJson(
+    `${DRIVE_API}/files?${new URLSearchParams({
+      q: `name = 'gallery' and mimeType = '${FOLDER_TYPE}' and trashed = false${where}`,
+      fields: 'files(id)',
+      orderBy: 'createdTime',
+    })}`
   );
-  if (found.files?.length) return found.files[0].id;
+
+/**
+ * The id of the "gallery" folder, which is created the first time. The one at
+ * the top of the Drive, where it is created, comes before any other folder of
+ * that name; one from elsewhere is used only when there is none at the top.
+ */
+export const getGalleryFolderId = async () => {
+  const atTop = await findGalleryFolders(" and 'root' in parents");
+  const found = atTop.files?.[0] || (await findGalleryFolders()).files?.[0];
+  if (found) return found.id;
 
   const created = await authedDriveJson(`${DRIVE_API}/files`, {
     method: 'POST',

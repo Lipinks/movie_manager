@@ -1,5 +1,6 @@
 import { Fragment, useState, useEffect, useCallback, useRef } from 'react';
 import Viewer from './Viewer';
+import * as galleryCache from './galleryCache';
 import { deleteImage, fetchOriginal, getGalleryFolderId, listFolder, uploadImage } from './galleryDrive';
 import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
@@ -12,16 +13,6 @@ import { countOf } from '../../utils/text';
 import './gallery.css';
 
 const IMAGES_PER_PAGE = 40;
-
-// Session-cache helpers for a folder's { folders, images } payload.
-const folderCacheKey = (id) => `galleryFolder_${id}`;
-const readFolderCache = (id) => {
-  const cached = sessionStorage.getItem(folderCacheKey(id));
-  return cached ? JSON.parse(cached) : null;
-};
-const writeFolderCache = (id, data) => {
-  sessionStorage.setItem(folderCacheKey(id), JSON.stringify(data));
-};
 
 /**
  * A picture in the grid. Prefers Drive's token-free thumbnail (Google caches
@@ -110,7 +101,7 @@ const Gallery = () => {
     const isCurrent = () => request === lastRequest.current;
     setError(null);
 
-    const cached = fresh ? null : readFolderCache(folderId);
+    const cached = fresh ? null : galleryCache.readFolder(folderId);
     if (cached) {
       setContents({ folderId, folders: cached.folders || [], images: cached.images || [] });
       setLoading(false);
@@ -120,7 +111,7 @@ const Gallery = () => {
     setLoading(true);
     try {
       const listed = await listFolder(folderId);
-      writeFolderCache(folderId, listed);
+      galleryCache.writeFolder(folderId, listed);
       if (isCurrent()) setContents({ folderId, ...listed });
     } catch (err) {
       console.error('Error fetching folder contents:', err);
@@ -130,18 +121,18 @@ const Gallery = () => {
     }
   }, []);
 
-  /** Finds the gallery's own folder, then opens it. */
-  const openGallery = useCallback(async () => {
+  /** Finds the gallery's own folder, then opens it. `fresh` asks Drive for both again. */
+  const openGallery = useCallback(async ({ fresh = false } = {}) => {
     setLoading(true);
     setError(null);
     try {
-      let rootId = sessionStorage.getItem('galleryFolderId');
+      let rootId = fresh ? null : galleryCache.readRootId();
       if (!rootId) {
         rootId = await getGalleryFolderId();
-        sessionStorage.setItem('galleryFolderId', rootId);
+        galleryCache.writeRootId(rootId);
       }
       setFolderPath([{ id: rootId, name: 'Gallery' }]);
-      await loadFolder(rootId);
+      await loadFolder(rootId, { fresh });
     } catch (err) {
       console.error('Error opening the gallery:', err);
       setError('Failed to open the gallery. Please try again.');
@@ -155,7 +146,10 @@ const Gallery = () => {
     openGallery();
   }, [openGallery]);
 
-  const refresh = () => (folder ? loadFolder(folder.id, { fresh: true }) : openGallery());
+  // At the top, the folder itself is looked for again too: it may have been
+  // deleted on Drive and made anew, which gives it another id.
+  const refresh = () =>
+    folderPath.length > 1 ? loadFolder(folder.id, { fresh: true }) : openGallery({ fresh: true });
 
   const openFolder = (path) => {
     setFolderPath(path);
@@ -165,8 +159,7 @@ const Gallery = () => {
 
   /** Change a folder's pictures, on screen (if it is still open) and in the cache. */
   const updateImages = (folderId, change) => {
-    const cached = readFolderCache(folderId);
-    if (cached) writeFolderCache(folderId, { ...cached, images: change(cached.images || []) });
+    galleryCache.updateImages(folderId, change);
     setContents((prev) => (prev.folderId === folderId ? { ...prev, images: change(prev.images) } : prev));
   };
 

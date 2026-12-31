@@ -10,12 +10,14 @@ const picture = (id) => ({ id, name: `${id}.jpg`, thumbnailLink: `https://exampl
 const drive = {
   root: { folders: [{ id: 'trips', name: 'Trips' }], images: ['a', 'b', 'c'].map(picture) },
   trips: { folders: [], images: [picture('beach')] },
+  // The gallery folder after it was deleted on Drive and made again.
+  remade: { folders: [], images: [picture('new')] },
 };
 
 const pictures = () => screen.queryAllByRole('button', { name: /^Open/ }).map((tile) => tile.textContent);
 
 const openGallery = async () => {
-  render(
+  const page = render(
     <MemoryRouter>
       <Gallery />
       <Feedback />
@@ -23,6 +25,7 @@ const openGallery = async () => {
   );
   // It can't be pressed while the folder is loading.
   await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled());
+  return page;
 };
 
 beforeEach(() => {
@@ -95,4 +98,49 @@ it('can be tried again when Drive fails', async () => {
 
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
   expect(pictures()).toEqual(['a.jpg', 'b.jpg', 'c.jpg']);
+});
+
+it('looks for the gallery folder again on Refresh, in case it was made anew on Drive', async () => {
+  await openGallery();
+  galleryDrive.getGalleryFolderId.mockResolvedValue('remade');
+
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Refresh' })));
+
+  expect(pictures()).toEqual(['new.jpg']);
+});
+
+it('refreshes only the open folder when it is one further down', async () => {
+  await openGallery();
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Trips' })));
+
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Refresh' })));
+
+  expect(galleryDrive.getGalleryFolderId).toHaveBeenCalledTimes(1);
+  expect(galleryDrive.listFolder).toHaveBeenLastCalledWith('trips');
+});
+
+it('asks Drive again for what was kept for more than an hour', async () => {
+  const { unmount } = await openGallery();
+  unmount();
+  const kept = JSON.parse(sessionStorage.getItem('galleryFolder_root'));
+  sessionStorage.setItem('galleryFolder_root', JSON.stringify({ ...kept, savedAt: Date.now() - 2 * 60 * 60 * 1000 }));
+
+  await openGallery();
+
+  // The folder itself is looked for again too, then listed again.
+  expect(galleryDrive.getGalleryFolderId).toHaveBeenCalledTimes(2);
+  expect(galleryDrive.listFolder).toHaveBeenCalledTimes(2);
+});
+
+it('shows a folder whose listing is too big to keep', async () => {
+  const full = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+  });
+  try {
+    await openGallery();
+    expect(pictures()).toEqual(['a.jpg', 'b.jpg', 'c.jpg']);
+    expect(screen.queryByText('Failed to load contents. Please try again.')).toBeNull();
+  } finally {
+    full.mockRestore();
+  }
 });
