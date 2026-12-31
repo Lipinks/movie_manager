@@ -1,10 +1,20 @@
 export const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 export const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
 
+/** Why Drive refused, from its error body: "storageQuotaExceeded", "rateLimitExceeded", … or ''. */
+const reasonOf = (text) => {
+  try {
+    return JSON.parse(text)?.error?.errors?.[0]?.reason || '';
+  } catch {
+    return '';
+  }
+};
+
 /**
  * Centralized Google Drive fetch: injects the Bearer auth header and turns any
- * non-OK response into a thrown Error carrying the HTTP status. Every Drive
- * call in the app should go through this instead of hand-rolling headers.
+ * non-OK response into a thrown Error carrying the HTTP status and Drive's
+ * `reason`. Every Drive call in the app should go through this instead of
+ * hand-rolling headers.
  *
  * @param {string} url                full request URL
  * @param {object} opts               { token, ...fetchOptions }
@@ -24,6 +34,7 @@ export const driveFetch = async (url, { token, headers, ...options } = {}) => {
     const text = await response.text().catch(() => '');
     const error = new Error(`Drive request failed: ${response.status} ${response.statusText} ${text}`.trim());
     error.status = response.status;
+    error.reason = reasonOf(text);
     throw error;
   }
 
@@ -53,7 +64,7 @@ const escapeQueryValue = (value) => String(value).replace(/\\/g, '\\\\').replace
  *
  * @param {string}   token
  * @param {string[]} names  exact file names to look for
- * @returns {Promise<{id: string, name: string, modifiedTime: string}[]>}
+ * @returns {Promise<{id: string, name: string, modifiedTime: string, appProperties?: object}[]>}
  */
 export const findFilesByName = async (token, names) => {
   if (!names.length) return [];
@@ -61,7 +72,7 @@ export const findFilesByName = async (token, names) => {
   const nameClause = names.map((name) => `name = '${escapeQueryValue(name)}'`).join(' or ');
   const params = new URLSearchParams({
     q: `(${nameClause}) and trashed = false`,
-    fields: 'nextPageToken,files(id,name,modifiedTime)',
+    fields: 'nextPageToken,files(id,name,modifiedTime,appProperties)',
     orderBy: 'modifiedTime desc',
     pageSize: '1000',
   });

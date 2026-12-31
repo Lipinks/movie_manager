@@ -16,9 +16,15 @@ import * as driveSyncService from './driveSyncService';
  *    are always uploaded before anything is downloaded, so a download can
  *    never overwrite them.
  *  - The first time a browser syncs, nothing is overwritten automatically
- *    unless that is safe: an empty browser takes Drive's copy, a browser that
- *    already matches Drive just starts tracking, and otherwise sync waits for
- *    the user to press Fetch or Sync once to say which copy wins.
+ *    unless that is safe: an empty browser takes Drive's copy (all of it, or
+ *    nothing while a file can't be downloaded), a browser that already
+ *    matches Drive just starts tracking, and otherwise sync waits for the
+ *    user to press Fetch or Sync once to say which copy wins.
+ *  - Only the Sync button uploads every document. Resuming after a failure
+ *    and signing out upload the edits that wait, as background work does: the
+ *    other documents may be newer on Drive.
+ *  - Another tab of the site uploads its own edits. Here they only count as
+ *    changes to read again.
  *
  * Conflicts between devices are not detected: as with the Sync button, the
  * most recent upload wins.
@@ -217,18 +223,26 @@ const succeeded = () => {
 };
 
 /**
- * Upload local data. Background calls upload only the documents with pending
- * edits; the Sync button (userInitiated) uploads everything.
+ * Upload local data.
+ *
+ * @param {{userInitiated?: boolean, everything?: boolean}} [options]
+ *        userInitiated: asked for with a click, so Google's window may open
+ *        and a failure is thrown. everything (the Sync button): every document
+ *        goes up and replaces Drive's copy, whatever the first-sync check
+ *        would say. Otherwise only the documents with pending edits go up.
  */
-const push = async ({ userInitiated = false } = {}) => {
+const push = async ({ userInitiated = false, everything = false } = {}) => {
   if (!running) return;
   clearPushTimer();
 
   const pending = readPending();
-  if (!userInitiated) {
+  if (!everything) {
     if (needsChoice) return;
     // Never synced from this browser: the first-sync check decides what's safe.
-    if (!driveSyncService.hasBaseline()) return pull();
+    if (!driveSyncService.hasBaseline()) {
+      await pull({ userInitiated });
+      return;
+    }
     if (!pending.size) return;
   }
   if (!(await ensureToken(userInitiated))) {
@@ -241,7 +255,7 @@ const push = async ({ userInitiated = false } = {}) => {
   inFlight = true;
   refreshStatus();
   try {
-    await driveSyncService.syncToDrive(userInitiated ? {} : { keys: [...pending] });
+    await driveSyncService.syncToDrive(everything ? {} : { keys: [...pending] });
     succeeded();
     needsChoice = false;
 
@@ -261,6 +275,14 @@ const push = async ({ userInitiated = false } = {}) => {
   }
 };
 
+/** What a click is told when some files of a download failed. */
+const downloadError = (failures) => {
+  const names = failures.map(({ file }) => file).join(', ');
+  const error = new Error(`${names} could not be downloaded. The other files are up to date; try again in a moment.`);
+  error.cause = failures[0].error;
+  return error;
+};
+
 /**
  * Bring in changes from Drive.
  * @param {{userInitiated?: boolean, force?: boolean}} options  force (the
@@ -276,7 +298,9 @@ const pull = async ({ userInitiated = false, force = false } = {}) => {
     // Pending edits go up first; downloading now would overwrite them.
     if (!firstSync && isDirty()) {
       await push({ userInitiated });
-      return null;
+      // Still waiting (the upload failed, sync is paused, or there was another
+      // edit meanwhile): nothing comes down before they are up.
+      if (isDirty()) return null;
     }
   }
   if (!(await ensureToken(userInitiated))) {
@@ -294,27 +318,37 @@ const pull = async ({ userInitiated = false, force = false } = {}) => {
     // edit rather than overwrite it; the scheduled upload takes it from here.
     if (!force && localRevision !== revision) return null;
 
-    if (firstSync && !driveSyncService.isLocallyEmpty()) {
+    if (firstSync) {
+      // A first download counts only when it is complete. A document left
+      // empty here by a failure would be uploaded over Drive's full copy with
+      // the next edit to it.
       const failure = entries.find((e) => e.outcome === 'failed');
       if (failure) throw failure.error;
 
-      if (!driveSyncService.matchesLocal(entries)) {
-        needsChoice = true;
+      if (!driveSyncService.isLocallyEmpty()) {
+        if (!driveSyncService.matchesLocal(entries)) {
+          needsChoice = true;
+          return null;
+        }
+        driveSyncService.markBaseline(entries);
+        clearPending();
+        succeeded();
+        lastPullAt = Date.now();
         return null;
       }
-      driveSyncService.markBaseline(entries);
-      clearPending();
-      succeeded();
-      lastPullAt = Date.now();
-      return null;
     }
 
     const result = driveSyncService.applyDownload(entries);
     if (force) {
-      // Local data now mirrors Drive, so nothing is left to upload.
+      // Local data now mirrors Drive, except for documents Drive has no copy
+      // of: those keep their data here, and still have to go up.
       clearPushTimer();
-      clearPending();
+      writePending(new Set(result.localOnlyKeys));
+      if (result.localOnlyKeys.length) schedulePush(config.pushDelayMs);
       needsChoice = false;
+      // Drive's copy was asked for, so a file that failed is downloaded at the
+      // next check, even if it hasn't changed since this browser last had it.
+      driveSyncService.forgetVersions(result.failures.map(({ file }) => file));
     }
 
     if (result.failures.length) lastError = result.failures[0].error;
@@ -322,7 +356,7 @@ const pull = async ({ userInitiated = false, force = false } = {}) => {
     lastPullAt = Date.now();
 
     if (result.changedKeys.length) notifyRemoteChange(result);
-    if (userInitiated && result.starsError) throw result.starsError;
+    if (userInitiated && result.failures.length) throw downloadError(result.failures);
     return result.stars;
   } catch (error) {
     lastError = error;
@@ -338,8 +372,20 @@ const pull = async ({ userInitiated = false, force = false } = {}) => {
  * Triggers
  * ------------------------------------------------------------------ */
 
-const handleStorageChange = (key, { fromRemote }) => {
-  if (fromRemote || !driveSyncService.SYNCED_KEYS.includes(key)) return;
+const handleStorageChange = (key, { fromRemote, fromOtherTab }) => {
+  if (!driveSyncService.SYNCED_KEYS.includes(key)) return;
+
+  if (fromOtherTab) {
+    // Changed in another tab of this browser, which uploads its own edits. Here
+    // it counts as a change (so nothing downloaded or uploaded meanwhile is
+    // taken for the latest), and the pages read their data again.
+    localRevision += 1;
+    keyRevisions.set(key, (keyRevisions.get(key) || 0) + 1);
+    remoteListeners.forEach((listener) => listener({ stars: null, changedKeys: [key] }));
+    return;
+  }
+  if (fromRemote) return;
+
   localRevision += 1;
   keyRevisions.set(key, (keyRevisions.get(key) || 0) + 1);
   const pending = readPending();
@@ -380,7 +426,7 @@ export const start = (options = {}) => {
   enqueue(() => pull());
 };
 
-/** Stop syncing (on sign-out). Pending edits stay flagged and upload next time. */
+/** Stop syncing. Pending edits stay flagged and upload next time. */
 export const stop = () => {
   if (!running) return;
   running = false;
@@ -399,7 +445,32 @@ export const stop = () => {
 };
 
 /** The Sync button: upload everything now, replacing Drive's copy. */
-export const syncNow = () => enqueue(() => push({ userInitiated: true }));
+export const syncNow = () => enqueue(() => push({ userInitiated: true, everything: true }));
+
+/**
+ * Upload the edits that are still waiting, now. For signing out, where a
+ * click is behind it, so Google's window may open.
+ *
+ * Rejects when the upload fails. While the first sync still waits for the
+ * user to choose a copy, nothing is uploaded: ask hasPendingChanges() after.
+ */
+export const uploadPending = () => enqueue(() => push({ userInitiated: true }));
+
+/**
+ * Stop for a sign-out, and take this browser's copy of the data away, so that
+ * whoever signs in here next doesn't find it. It stays when it is not all on
+ * Drive: with edits still waiting, or before a first sync.
+ * @returns {Promise<boolean>} whether the data was removed
+ */
+export const stopAndForget = () => {
+  stop();
+  // What is under way finishes first: it may still store what it downloaded.
+  return queue.then(() => {
+    if (!driveSyncService.hasBaseline() || isDirty()) return false;
+    driveSyncService.forgetLocalData();
+    return true;
+  });
+};
 
 /** The Fetch button: download everything now, replacing local data. Resolves to the stars. */
 export const fetchNow = () => enqueue(() => pull({ userInitiated: true, force: true }));
@@ -414,7 +485,8 @@ export const resume = () => {
   authBlocked = false;
   lastError = null;
   refreshStatus();
-  return enqueue(() => (isDirty() ? push({ userInitiated: true }) : pull({ userInitiated: true })));
+  // Waiting edits go up first, and only those: see pull().
+  return enqueue(() => pull({ userInitiated: true }));
 };
 
 /** Resolves once every queued sync operation has finished. */

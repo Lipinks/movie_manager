@@ -48,27 +48,40 @@ Drive automatically while you're signed in:
   files another device changed are downloaded.
 - The indicator in the header shows the state (Synced, Pending, Syncing, Sync
   failed, Sync paused). Click it to retry after a failure, or to resume after
-  your Google session expires.
+  your Google session expires. That uploads the edits that are waiting, not
+  everything.
 - The first time a browser syncs, nothing is overwritten unless that's safe.
-  If this browser's data and Drive's copy differ, auto-sync waits for you to
-  press Fetch or Sync once.
+  An empty browser takes Drive's copy, all of it or, while a file can't be
+  downloaded, none. If this browser's data and Drive's copy differ, auto-sync
+  waits for you to press Fetch or Sync once.
 - There's no conflict detection: if two devices edit before syncing, the
   latest upload wins.
+- Two tabs of the site follow each other's changes.
+- Signing out uploads the edits that are waiting, then removes the data from
+  the browser, so that the next person to sign in there doesn't find it. If an
+  edit can't be uploaded, you are asked first, and the data stays.
 
 The two header buttons still force a full transfer:
 
 - **Sync** uploads every document to Drive, overwriting the copies there.
 - **Fetch** downloads them and replaces the local copies. A document that does
-  not exist on Drive yet leaves its local copy untouched.
+  not exist on Drive yet keeps its local copy, which is then uploaded. If a
+  file can't be downloaded, Fetch says which one; it is downloaded at the next
+  check.
 
 The documents are JSON files in your Drive: `star.json`, `favorites.json`,
 `tags.json`, `youtube.json`, `categoryThumbnails.json`, `updates.json` and
 `instagram.json`. `tags.json` lists the tags made for videos; a star's tags are
-saved with it in `star.json`.
+saved with it in `star.json`. The app marks these files as its own (with
+Drive's `appProperties`) and uses a marked file before any other of that name,
+so another program's `tags.json` in the same Drive is left alone.
 
-Sign-in uses Google Identity Services with the full `drive` scope. Access
-tokens last about an hour and are renewed silently while your Google session
-is alive; if renewal needs you, the app returns to the login screen.
+Sign-in uses Google Identity Services with the full `drive` scope, which the
+Gallery needs to show a folder and pictures that were put into Drive by hand.
+Access tokens last about an hour and are renewed silently while your Google
+session is alive; if renewal needs you, the app returns to the login screen.
+A refusal that isn't about the sign-in (a full Drive, too many requests) is
+shown as an error and leaves you signed in.
 
 ## Instagram login
 

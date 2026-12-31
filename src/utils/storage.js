@@ -10,6 +10,10 @@
  * when the follow-up setItem() never happens (early return, thrown error).
  * Always build a new value and pass it to setItem(). The services in
  * `src/services` are the intended way to read/write the app's domain data.
+ *
+ * Another tab of the site writes to the same localStorage. Its writes are
+ * followed (see "Other tabs" below), so this tab never builds a change on a
+ * copy that the other one has replaced.
  */
 
 const cache = new Map();
@@ -23,14 +27,16 @@ const MISS = Symbol('storage-miss');
  * Auto-sync listens here to notice local edits, so no service has to
  * report its own writes. Writes that merely store a copy downloaded from
  * Drive pass `{ fromRemote: true }`, which tells auto-sync not to upload
- * them straight back.
+ * them straight back. A change made in another tab comes with
+ * `fromOtherTab: true` as well: that tab uploads it.
  * ------------------------------------------------------------------ */
 
 const listeners = new Set();
 
 /**
- * @param {(key: string, info: {fromRemote: boolean}) => void} listener
- *        called after every successful setItem() / removeItem()
+ * @param {(key: string, info: {fromRemote: boolean, fromOtherTab?: boolean}) => void} listener
+ *        called after every successful setItem() / removeItem(), and after a
+ *        change made in another tab
  * @returns {() => void} unsubscribe
  */
 export const subscribe = (listener) => {
@@ -38,8 +44,8 @@ export const subscribe = (listener) => {
   return () => listeners.delete(listener);
 };
 
-const emit = (key, fromRemote) => {
-  listeners.forEach((listener) => listener(key, { fromRemote }));
+const emit = (key, info) => {
+  listeners.forEach((listener) => listener(key, info));
 };
 
 /**
@@ -93,7 +99,7 @@ export const setItem = (key, value, { fromRemote = false } = {}) => {
     console.error(`[storage] Failed to persist "${key}":`, error);
     throw error;
   }
-  emit(key, fromRemote);
+  emit(key, { fromRemote });
 };
 
 /**
@@ -112,11 +118,13 @@ export const setRaw = (key, value) => {
 
 /**
  * Remove a key from both cache and localStorage.
+ * @param {{fromRemote?: boolean}} [options]  as for setItem(): fromRemote
+ *        marks a removal that is not a local edit
  */
-export const removeItem = (key) => {
+export const removeItem = (key, { fromRemote = false } = {}) => {
   cache.delete(key);
   localStorage.removeItem(key);
-  emit(key, false);
+  emit(key, { fromRemote });
 };
 
 /**
@@ -126,6 +134,28 @@ export const removeItem = (key) => {
 export const invalidate = (key) => {
   cache.delete(key);
 };
+
+/* ------------------------------------------------------------------ *
+ * Other tabs
+ *
+ * The browser sends a 'storage' event to every other tab of the site when
+ * one of them writes. The copy kept here is dropped then, so the next read
+ * takes the new value, and listeners are told.
+ * ------------------------------------------------------------------ */
+
+const followOtherTab = (key) => {
+  cache.delete(key);
+  emit(key, { fromRemote: true, fromOtherTab: true });
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.storageArea && event.storageArea !== localStorage) return;
+    // No key: the other tab cleared everything.
+    if (event.key === null) [...cache.keys()].forEach(followOtherTab);
+    else followOtherTab(event.key);
+  });
+}
 
 /** Convenience: common keys */
 export const KEYS = {

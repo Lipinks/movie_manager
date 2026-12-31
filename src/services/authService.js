@@ -23,6 +23,11 @@ import * as storage from '../utils/storage';
  *     instead of silently failing.
  */
 
+/**
+ * All of the Drive, not the narrower drive.file (only what the app made
+ * itself): the Gallery shows a folder, and pictures in it, that were put into
+ * Drive by hand, and those drive.file doesn't let the app see.
+ */
 export const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
 
 /** Renew this long before the real expiry so in-flight calls never race it. */
@@ -96,6 +101,11 @@ const notify = () => {
   const token = getAccessToken();
   listeners.forEach((listener) => listener(token));
 };
+
+// Signing in or out in another tab of the site counts in this one too.
+storage.subscribe((key, { fromOtherTab }) => {
+  if (fromOtherTab && key === storage.KEYS.ACCESS_TOKEN) notify();
+});
 
 /** Drop the local session and tell the UI to show the login screen. */
 export const endSession = () => {
@@ -256,15 +266,23 @@ export const ensureValidToken = async () => {
   return requestToken({ interactive: false });
 };
 
-const isUnauthorized = (error) => error?.status === 401 || error?.status === 403;
+/**
+ * Drive's reasons for a 403 that a new token can help with. Every other 403
+ * (too many requests, a full Drive, a file that belongs to someone else) is
+ * an ordinary failure: renewing the token for it would only end the session.
+ */
+const TOKEN_REASONS = ['authError', 'insufficientPermissions'];
+
+const isUnauthorized = (error) =>
+  error?.status === 401 || (error?.status === 403 && TOKEN_REASONS.includes(error.reason));
 
 /**
  * Run a Drive API call with a guaranteed-fresh access token.
  *
- * On a 401/403 the token is renewed once and the call retried, which covers
- * tokens revoked server-side before their nominal expiry. If the token cannot
- * be renewed without the user, the session ends and subscribers move the UI
- * back to the login screen.
+ * When Drive doesn't accept the token (a 401, or a 403 about the token), it is
+ * renewed once and the call retried, which covers tokens revoked server-side
+ * before their nominal expiry. If the token cannot be renewed without the
+ * user, the session ends and subscribers move the UI back to the login screen.
  *
  * @param {(token: string) => Promise<any>} apiCall
  */

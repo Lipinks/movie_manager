@@ -13,6 +13,7 @@ import LoadingPage from './components/LoadingPage/LoadingPage';
 import Header from './components/Header/Header';
 import { HeaderSlotContext } from './components/Header/headerSlot';
 import StarManager from './components/StarManager/StarManager';
+import * as galleryCache from './components/gallery/galleryCache';
 import { SHOW_INSTAGRAM } from './features';
 
 const GOOGLE_CLIENT_ID =
@@ -62,8 +63,14 @@ const describeError = (error, fallback) => {
   return error?.message ? `${fallback}: ${error.message}` : fallback;
 };
 
-/** The Instagram login goes too, so nothing stays signed in. */
+/**
+ * Nothing stays signed in, the Instagram login included. The browser's copy
+ * of the data goes too, so that whoever signs in here next doesn't find it,
+ * unless some of it is not on Drive yet.
+ */
 const signOut = () => {
+  autoSyncService.stopAndForget();
+  galleryCache.clear();
   instagramAuth.logOut();
   authService.signOut();
 };
@@ -145,19 +152,18 @@ const App = () => {
 
   const handleSignOut = useCallback(async () => {
     // Upload anything still waiting first, so signing out never strands edits.
+    // Only those edits: the other documents may be newer on Drive.
+    if (autoSyncService.hasPendingChanges()) await autoSyncService.uploadPending().catch(() => {});
+
     if (autoSyncService.hasPendingChanges()) {
-      try {
-        await autoSyncService.syncNow();
-      } catch {
-        askToConfirm({
-          title: 'Sign out anyway?',
-          message:
-            "Some changes couldn't be uploaded to Drive yet. They stay in this browser and upload the next time you sign in here.",
-          confirmLabel: 'Sign out',
-          onConfirm: signOut,
-        });
-        return;
-      }
+      askToConfirm({
+        title: 'Sign out anyway?',
+        message:
+          "Some changes couldn't be uploaded to Drive yet. They stay in this browser, with the rest of your data, and upload the next time you sign in here.",
+        confirmLabel: 'Sign out',
+        onConfirm: signOut,
+      });
+      return;
     }
     signOut();
   }, []);

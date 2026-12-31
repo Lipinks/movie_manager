@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import App from './App';
 import * as autoSyncService from './services/autoSyncService';
 import * as storage from './utils/storage';
@@ -60,5 +60,45 @@ describe('the Instagram login', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sign out/ }));
     await screen.findByRole('button', { name: /Sign in/ });
     expect(storage.getItem(INSTAGRAM_LOGIN)).toBeNull();
+  });
+});
+
+describe('signing out', () => {
+  const { STARS, DRIVE_VERSIONS, SYNC_PENDING } = storage.KEYS;
+  const amara = { Name: 'Amara', Image_Link: 'a.jpg' };
+
+  const signOut = () => {
+    fireEvent.click(screen.getByRole('button', { name: /Sync and sign out/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Sign out/ }));
+  };
+
+  beforeEach(() => {
+    storage.setItem(STARS, [amara]);
+    storage.setItem(DRIVE_VERSIONS, {}); // this browser has synced before
+    sessionStorage.setItem('galleryFolderId', 'root');
+  });
+
+  it('takes the data out of the browser when it is all on Drive', async () => {
+    render(<App />);
+    signOut();
+
+    await screen.findByRole('button', { name: /Sign in/ });
+    await waitFor(() => expect(storage.getItem(STARS)).toBeNull());
+    expect(storage.getItem(DRIVE_VERSIONS)).toBeNull();
+    expect(sessionStorage.getItem('galleryFolderId')).toBeNull();
+  });
+
+  it('asks first, and keeps the data, while a change is not on Drive', async () => {
+    storage.setRaw(SYNC_PENDING, JSON.stringify([STARS]));
+    render(<App />);
+    signOut();
+
+    const question = await screen.findByRole('alertdialog');
+    expect(question).toHaveTextContent('Sign out anyway?');
+    fireEvent.click(within(question).getByRole('button', { name: 'Sign out' }));
+
+    await screen.findByRole('button', { name: /Sign in/ });
+    expect(storage.getItem(STARS)).toEqual([amara]);
+    expect(storage.getItem(DRIVE_VERSIONS)).toEqual({});
   });
 });

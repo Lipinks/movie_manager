@@ -105,6 +105,27 @@ describe('first sync on a browser', () => {
     expect(state()).toBe('saved');
   });
 
+  it('takes nothing while a file of the first download fails', async () => {
+    drive.write('star.json', [{ Name: 'Drive Star' }]);
+    drive.write('favorites.json', { 'drive star': [{ id: 1, name: 'Clip' }] });
+    drive.failingNames.add('favorites.json');
+
+    autoSync.start(FAST);
+    await settle();
+
+    // The stars without their videos would be half of Drive's copy.
+    expect(storage.getItem(storage.KEYS.STARS)).toBeNull();
+    expect(storage.getItem(storage.KEYS.DRIVE_VERSIONS)).toBeNull();
+    expect(state()).toBe('error');
+
+    // So a video added now is not uploaded over the ones on Drive.
+    drive.failingNames.clear();
+    storage.setItem(storage.KEYS.FAVORITES, { 'new star': [{ id: 2, name: 'Mine' }] });
+    await settle();
+    expect(drive.read('favorites.json')).toEqual({ 'drive star': [{ id: 1, name: 'Clip' }] });
+    expect(state()).toBe('setup');
+  });
+
   it("uses Drive's copy when the user presses Fetch", async () => {
     storage.setItem(storage.KEYS.TAGS, ['local']);
     drive.write('tags.json', ['drive']);
@@ -184,6 +205,20 @@ describe('uploading local edits', () => {
     expect(drive.read('tags.json')).toEqual(['mine']);
   });
 
+  it('then checks Drive for what other devices changed', async () => {
+    storage.setItem(storage.KEYS.TAGS, ['mine']);
+    storage.setItem(storage.KEYS.DRIVE_VERSIONS, {});
+    storage.setRaw(storage.KEYS.SYNC_PENDING, JSON.stringify([storage.KEYS.TAGS]));
+    drive.write('tags.json', ['older']);
+    drive.write('youtube.json', ['https://www.youtube.com/embed/from-phone']);
+
+    autoSync.start(FAST);
+    await settle();
+
+    expect(drive.read('tags.json')).toEqual(['mine']);
+    expect(storage.getItem(storage.KEYS.YOUTUBE)).toEqual(['https://www.youtube.com/embed/from-phone']);
+  });
+
   it('uploads only the documents left pending by the last visit', async () => {
     storage.setItem(storage.KEYS.TAGS, ['mine']);
     storage.setItem(storage.KEYS.YOUTUBE, ['https://www.youtube.com/embed/x']);
@@ -233,6 +268,182 @@ describe('uploading local edits', () => {
     expect(drive.read('tags.json')).toEqual(['a', 'b', 'c']);
     expect(state()).toBe('saved');
   });
+
+  it('uploads only the waiting edits when sync is resumed, not the other documents', async () => {
+    await startInSync();
+    drive.write('star.json', [{ Name: 'From The Phone' }]);
+    authService.hasFreshToken.mockReturnValue(false);
+    authService.ensureValidToken.mockRejectedValue(new Error('popup blocked'));
+    storage.setItem(storage.KEYS.TAGS, ['a', 'b']);
+    await settle();
+    expect(state()).toBe('paused');
+
+    await autoSync.resume();
+
+    expect(drive.read('tags.json')).toEqual(['a', 'b']);
+    // The phone's stars are not replaced by this browser's empty list: they come down.
+    expect(drive.read('star.json')).toEqual([{ Name: 'From The Phone' }]);
+    expect(storage.getItem(storage.KEYS.STARS)).toEqual([{ Name: 'From The Phone' }]);
+  });
+});
+
+describe('signing out', () => {
+  it('uploads the waiting edits only, then takes the data out of the browser', async () => {
+    await startInSync({ ...FAST, pushDelayMs: 60 * 1000 });
+    drive.write('star.json', [{ Name: 'From The Phone' }]);
+    storage.setItem(storage.KEYS.TAGS, ['a', 'b']);
+
+    await autoSync.uploadPending();
+    expect(drive.read('tags.json')).toEqual(['a', 'b']);
+    expect(drive.read('star.json')).toEqual([{ Name: 'From The Phone' }]);
+    expect(autoSync.hasPendingChanges()).toBe(false);
+
+    await expect(autoSync.stopAndForget()).resolves.toBe(true);
+    expect(localTags()).toBeNull();
+    expect(storage.getItem(storage.KEYS.DRIVE_VERSIONS)).toBeNull();
+    // Emptying the browser is not an edit to upload.
+    expect(autoSync.hasPendingChanges()).toBe(false);
+    expect(state()).toBe('off');
+  });
+
+  it('keeps the data while some of it is not on Drive', async () => {
+    // The first sync is waiting for the user to choose a copy.
+    storage.setItem(storage.KEYS.TAGS, ['local']);
+    drive.write('tags.json', ['drive']);
+    autoSync.start(FAST);
+    await settle();
+    storage.setItem(storage.KEYS.TAGS, ['local', 'more']);
+
+    await autoSync.uploadPending();
+    expect(drive.read('tags.json')).toEqual(['drive']);
+    expect(autoSync.hasPendingChanges()).toBe(true);
+
+    await expect(autoSync.stopAndForget()).resolves.toBe(false);
+    expect(localTags()).toEqual(['local', 'more']);
+  });
+
+  it('lets a download that is under way finish before the data is taken out', async () => {
+    await startInSync();
+    drive.write('tags.json', ['a', 'from-phone']);
+    const release = drive.holdDownloads();
+    setVisibility('visible');
+    await sleep(10);
+
+    const forgotten = autoSync.stopAndForget();
+    release();
+
+    await expect(forgotten).resolves.toBe(true);
+    await settle();
+    // Not put back by the download that came in after the sign-out.
+    expect(localTags()).toBeNull();
+    expect(storage.getItem(storage.KEYS.DRIVE_VERSIONS)).toBeNull();
+  });
+});
+
+describe('the Fetch button', () => {
+  it('says which file it could not get, and gets it at the next check', async () => {
+    await startInSync({ ...FAST, pushDelayMs: 60 * 1000 });
+    storage.setItem(storage.KEYS.TAGS, ['a', 'not-uploaded']);
+    drive.failingNames.add('tags.json');
+
+    await expect(autoSync.fetchNow()).rejects.toThrow('tags.json could not be downloaded');
+    expect(state()).toBe('error');
+    // Drive's copy was asked for, so this browser's is not uploaded over it.
+    expect(autoSync.hasPendingChanges()).toBe(false);
+
+    drive.failingNames.clear();
+    setVisibility('visible');
+    await settle();
+    expect(localTags()).toEqual(['a']);
+    expect(drive.uploads()).toHaveLength(0);
+    expect(state()).toBe('saved');
+  });
+
+  it('keeps what Drive has no copy of, and uploads it', async () => {
+    storage.setItem(storage.KEYS.TAGS, ['local']);
+    storage.setItem(storage.KEYS.YOUTUBE, ['https://www.youtube.com/embed/mine']);
+    drive.write('tags.json', ['drive']);
+    autoSync.start(FAST);
+    await settle();
+
+    await autoSync.fetchNow();
+    await settle();
+
+    expect(localTags()).toEqual(['drive']);
+    expect(drive.read('youtube.json')).toEqual(['https://www.youtube.com/embed/mine']);
+    expect(state()).toBe('saved');
+  });
+});
+
+describe('another tab of the site', () => {
+  it('has its change read again here, and is left to upload it', async () => {
+    await startInSync();
+    const changes = [];
+    const unsubscribe = autoSync.onRemoteChange((change) => changes.push(change));
+
+    // What the other tab does: it writes, and the browser tells this one.
+    localStorage.setItem(storage.KEYS.TAGS, JSON.stringify(['a', 'other-tab']));
+    window.dispatchEvent(new StorageEvent('storage', { key: storage.KEYS.TAGS, storageArea: localStorage }));
+    await settle();
+    unsubscribe();
+
+    expect(localTags()).toEqual(['a', 'other-tab']);
+    expect(changes).toEqual([{ stars: null, changedKeys: [storage.KEYS.TAGS] }]);
+    expect(drive.uploads()).toHaveLength(0);
+  });
+});
+
+describe("the app's own files on Drive", () => {
+  const filesNamed = (name) => drive.named(name).map(({ content, marked }) => ({ content, marked }));
+
+  it('marks a file from before the mark existed with its next upload', async () => {
+    storage.setItem(storage.KEYS.TAGS, ['a']);
+    drive.add('tags.json', ['a'], { marked: false });
+    autoSync.start(FAST);
+    await settle();
+
+    storage.setItem(storage.KEYS.TAGS, ['a', 'b']);
+    await settle();
+
+    expect(filesNamed('tags.json')).toEqual([{ content: ['a', 'b'], marked: true }]);
+  });
+
+  it('marks the file it has been syncing with at the next check, which costs one download', async () => {
+    storage.setItem(storage.KEYS.TAGS, ['a']);
+    drive.add('tags.json', ['a'], { marked: false });
+    autoSync.start(FAST);
+    await settle();
+
+    const downloadsOfNextCheck = async () => {
+      drive.resetRequests();
+      setVisibility('visible');
+      await settle();
+      return drive.downloads().length;
+    };
+
+    expect(await downloadsOfNextCheck()).toBe(0);
+    expect(filesNamed('tags.json')).toEqual([{ content: ['a'], marked: true }]);
+    // Marking moved Drive's date on, so the file comes down once more, and that is all.
+    expect(await downloadsOfNextCheck()).toBe(1);
+    expect(await downloadsOfNextCheck()).toBe(0);
+    expect(drive.marks()).toHaveLength(0);
+  });
+
+  it("leaves another program's newer file of the same name alone", async () => {
+    await startInSync();
+    drive.add('tags.json', { another: 'program' }, { marked: false });
+
+    setVisibility('visible');
+    await settle();
+    expect(localTags()).toEqual(['a']);
+
+    storage.setItem(storage.KEYS.TAGS, ['a', 'b']);
+    await settle();
+    expect(filesNamed('tags.json')).toEqual([
+      { content: ['a', 'b'], marked: true },
+      { content: { another: 'program' }, marked: false },
+    ]);
+  });
 });
 
 describe('downloading changes from Drive', () => {
@@ -264,6 +475,17 @@ describe('downloading changes from Drive', () => {
 
     expect(drive.requests).toHaveLength(1);
     expect(drive.downloads()).toHaveLength(0);
+  });
+
+  it('downloads a document this browser no longer has, even at the version it remembers', async () => {
+    await startInSync();
+    // Gone here, while what is remembered of Drive's file stayed.
+    storage.removeItem(storage.KEYS.TAGS, { fromRemote: true });
+
+    setVisibility('visible');
+    await settle();
+
+    expect(localTags()).toEqual(['a']);
   });
 
   it('keeps an edit made while a download is in flight', async () => {

@@ -40,7 +40,45 @@ const FILE_NAMES = DOCUMENTS.map((doc) => doc.file);
 export const SYNCED_KEYS = DOCUMENTS.map((doc) => doc.key);
 
 /** Ask Drive to return these fields for every file it writes. */
-const FILE_FIELDS = 'id,name,modifiedTime,trashed';
+const FILE_FIELDS = 'id,name,modifiedTime,trashed,appProperties';
+
+/* ------------------------------------------------------------------ *
+ * The app's own files
+ *
+ * A Drive can hold other files called tags.json or favorites.json, from
+ * another program or shared by someone. So the app marks its files, with
+ * Drive's appProperties (which only this app sees), and takes a marked file
+ * before any other of that name. Files from before the mark existed get it
+ * with their next upload, or at the first check by a browser that has been
+ * syncing with them. Until one is marked, the newest of its name is used.
+ * ------------------------------------------------------------------ */
+
+const APP_MARK = { movieManager: 'document' };
+
+const isMarked = (file) => file?.appProperties?.movieManager === APP_MARK.movieManager;
+
+/** The Drive file of a document, among those found by name, newest first. */
+const fileOf = (files, doc) => {
+  const named = files.filter((file) => file.name === doc.file);
+  return named.find(isMarked) || named[0];
+};
+
+/**
+ * Mark a file as the app's own. Syncing works without the mark, so a failure
+ * is only noted: the next upload tries again.
+ */
+const markFile = async (token, id) => {
+  try {
+    await driveJson(`${DRIVE_API}/files/${id}?fields=id`, {
+      token,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ appProperties: APP_MARK }),
+    });
+  } catch (error) {
+    console.warn(`[sync] Could not mark the Drive file ${id}:`, error);
+  }
+};
 
 /** The local value of a document, in the shape that is uploaded. */
 const readLocal = (doc) => {
@@ -90,6 +128,29 @@ const rememberFiles = (files) => {
 /** True once this browser has completed at least one sync with Drive. */
 export const hasBaseline = () => storage.getItem(storage.KEYS.DRIVE_VERSIONS, null) !== null;
 
+/**
+ * Forget which version of these files this browser has, so that the next
+ * check downloads them again. Their ids stay, for uploading.
+ * @param {string[]} fileNames
+ */
+export const forgetVersions = (fileNames) => {
+  const known = readKnownFiles();
+  fileNames.forEach((name) => {
+    if (known[name]) known[name] = { id: known[name].id };
+  });
+  storage.setItem(storage.KEYS.DRIVE_VERSIONS, known);
+};
+
+/**
+ * Remove this browser's copy of every document, and what it knows of Drive's
+ * files. The next sync is a first one, which takes Drive's copy.
+ */
+export const forgetLocalData = () => {
+  // Not an edit: none of it is to be uploaded.
+  DOCUMENTS.forEach((doc) => storage.removeItem(doc.key, { fromRemote: true }));
+  storage.removeItem(storage.KEYS.DRIVE_VERSIONS);
+};
+
 /* ------------------------------------------------------------------ *
  * Upload
  * ------------------------------------------------------------------ */
@@ -109,7 +170,7 @@ const updateFile = (token, id, data) =>
   });
 
 const createFile = (token, fileName, data) => {
-  const metadata = { name: fileName, mimeType: 'application/json' };
+  const metadata = { name: fileName, mimeType: 'application/json', appProperties: APP_MARK };
   const form = new FormData();
   form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
   form.append('file', toJsonBlob(data));
@@ -129,19 +190,29 @@ const createFile = (token, fileName, data) => {
  */
 const uploadDocument = async (token, doc, knownId, findExisting) => {
   const data = readLocal(doc);
+  let written = null;
 
   if (knownId) {
     try {
-      const written = await updateFile(token, knownId, data);
-      if (!written.trashed) return written;
+      const updated = await updateFile(token, knownId, data);
+      if (!updated.trashed) written = updated;
     } catch (error) {
       if (error.status !== 404) throw error;
     }
     // The remembered file was deleted or trashed on Drive: use the live one.
   }
 
-  const existing = (await findExisting()).find((file) => file.name === doc.file && file.id !== knownId);
-  return existing ? updateFile(token, existing.id, data) : createFile(token, doc.file, data);
+  if (!written) {
+    const others = (await findExisting()).filter((file) => file.id !== knownId);
+    const existing = fileOf(others, doc);
+    written = existing ? await updateFile(token, existing.id, data) : await createFile(token, doc.file, data);
+  }
+
+  // The version to remember stays the upload's own. If marking moves Drive's
+  // date on, the next check downloads the file once more, which is harmless;
+  // remembering the later date could hide another device's upload in between.
+  if (!isMarked(written)) await markFile(token, written.id);
+  return written;
 };
 
 /**
@@ -191,17 +262,30 @@ export const syncToDrive = async ({ keys } = {}) => {
 export const downloadFromDrive = async ({ onlyChanged = false } = {}) =>
   withAuth(async (token) => {
     const files = await findFilesByName(token, FILE_NAMES);
-    const known = onlyChanged ? readKnownFiles() : {};
+    const known = readKnownFiles();
 
     return Promise.all(
       DOCUMENTS.map(async (doc) => {
-        const file = files.find((f) => f.name === doc.file);
+        const file = fileOf(files, doc);
         if (!file) return { doc, outcome: 'absent' };
 
-        // Same file at the same version as last time. A different id means
-        // another device wrote a newer copy, so that one is downloaded.
         const last = known[doc.file];
-        if (onlyChanged && last && file.modifiedTime === last.modifiedTime && (!last.id || last.id === file.id)) {
+        // The file this browser has been syncing with all along is the app's
+        // own. Not waited for: the check doesn't depend on it.
+        if (last?.id === file.id && !isMarked(file)) markFile(token, file.id);
+
+        // Same file at the same version as last time. A different id means
+        // another device wrote a newer copy, so that one is downloaded. So is
+        // a document this browser no longer has, whatever it remembers: left
+        // empty here, it would be uploaded over Drive's copy with its next edit.
+        const hasLocalCopy = storage.getItem(doc.key, null) !== null;
+        if (
+          onlyChanged &&
+          hasLocalCopy &&
+          last &&
+          file.modifiedTime === last.modifiedTime &&
+          (!last.id || last.id === file.id)
+        ) {
           return { doc, outcome: 'unchanged', file };
         }
 
@@ -224,8 +308,10 @@ export const downloadFromDrive = async ({ onlyChanged = false } = {}) =>
  * account that predates that file), leaves the local copy untouched instead
  * of replacing it with an empty value.
  *
- * @returns {{stars: object[], changedKeys: string[], failures: {file: string, error: Error}[], starsError: Error|null}}
+ * @returns {{stars: object[], changedKeys: string[], localOnlyKeys: string[], failures: {file: string, error: Error}[], starsError: Error|null}}
  *          `stars` is the roster now in effect, downloaded or not.
+ *          `localOnlyKeys` are the documents with data here that Drive has no
+ *          copy of.
  */
 export const applyDownload = (entries) => {
   const changedKeys = [];
@@ -252,6 +338,9 @@ export const applyDownload = (entries) => {
   return {
     stars: downloadedStars ?? normalizeStars(storage.getItem(STARS.key, STARS.empty)),
     changedKeys,
+    localOnlyKeys: entries
+      .filter(({ doc, outcome }) => outcome === 'absent' && !isEmptyValue(readLocal(doc)))
+      .map(({ doc }) => doc.key),
     failures,
     starsError: failures.find((f) => f.file === STARS.file)?.error ?? null,
   };

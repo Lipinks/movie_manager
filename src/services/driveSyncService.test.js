@@ -1,5 +1,5 @@
 import * as storage from '../utils/storage';
-import { findFilesByName } from './driveService';
+import { driveFetch, findFilesByName } from './driveService';
 import { fetchFromDrive, syncToDrive } from './driveSyncService';
 
 // Skip real Google auth: hand every Drive call a fixed token.
@@ -55,6 +55,18 @@ beforeEach(() => {
 
 afterEach(() => {
   delete global.fetch;
+});
+
+describe('driveFetch', () => {
+  it("throws with the status and Drive's reason for refusing", async () => {
+    const body = { error: { code: 403, errors: [{ reason: 'storageQuotaExceeded' }] } };
+    global.fetch = jest.fn(async () => jsonResponse(body, 403));
+
+    await expect(driveFetch('https://www.googleapis.com/drive/v3/files', { token: 'tok' })).rejects.toMatchObject({
+      status: 403,
+      reason: 'storageQuotaExceeded',
+    });
+  });
 });
 
 describe('findFilesByName', () => {
@@ -120,7 +132,7 @@ describe('syncToDrive', () => {
 
     await syncToDrive();
 
-    const uploads = global.fetch.mock.calls.filter(([, options = {}]) => options.method);
+    const uploads = global.fetch.mock.calls.filter(([url, options = {}]) => options.method && url.includes('/upload/'));
     const patches = uploads.filter(([, options]) => options.method === 'PATCH');
     const creates = uploads.filter(([, options]) => options.method === 'POST');
 
