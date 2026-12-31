@@ -694,17 +694,14 @@ describe('"Surprise me"', () => {
     storage.setItem(storage.KEYS.FAVORITES, {
       'test star': [clip(1, 'https://example.test/watch/1'), clip(2, 'example.test/watch/2'), clip(3, '')],
     });
-    render(
-      <MemoryRouter initialEntries={['/videos']}>
-        <VideosPage starName="" />
-        <Feedback />
-      </MemoryRouter>
-    );
-    const surprise = () => fireEvent.click(screen.getByRole('button', { name: 'Surprise me' }));
-    // The dice always fall the same way: only "another one each time" tells the two presses apart.
+    // On the star's own page, where the videos are in the order they were
+    // added. The dice always fall the same way: only "another one each time"
+    // tells the two presses apart.
     const dice = jest.spyOn(Math, 'random').mockReturnValue(0);
+    const surprise = () => fireEvent.click(screen.getByRole('button', { name: 'Surprise me' }));
 
     try {
+      renderStarPage();
       surprise();
       surprise();
       // Each of the two once, in a new tab; the one without a link never.
@@ -713,7 +710,7 @@ describe('"Surprise me"', () => {
         'https://example.test/watch/2',
       ]);
       expect(open.mock.calls[0].slice(1)).toEqual(['_blank', 'noopener,noreferrer']);
-      expect(screen.getAllByRole('status').pop()).toHaveTextContent(/^Opening “Clip 2” by Test Star\.$/);
+      expect(screen.getAllByRole('status').pop()).toHaveTextContent(/^Opening “Clip 2”\.$/);
 
       // Both have had their turn: they get another.
       surprise();
