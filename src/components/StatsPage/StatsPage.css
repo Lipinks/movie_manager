@@ -223,6 +223,7 @@
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
+  white-space: nowrap;
 }
 
 /* The whole width of a month answers to the pointer, not only its column. */
@@ -300,7 +301,7 @@
   white-space: nowrap;
 }
 
-.columns-month--short {
+.columns-label--short {
   display: none;
 }
 
@@ -330,6 +331,27 @@
 .stats-table thead th:last-child {
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* ── The check-ins: a row each, with its two buttons at the end ── */
+.checkin-table td,
+.checkin-table thead th:last-child {
+  text-align: left;
+}
+
+.checkin-table td:nth-child(4),
+.checkin-table thead th:nth-child(4) {
+  text-align: right;
+}
+
+.checkin-table td:last-child {
+  width: 1%;
+  padding: 2px 0 2px 12px;
+  white-space: nowrap;
+}
+
+.stats-card-head + .stats-note {
+  margin-top: 6px;
 }
 
 @media (max-width: 900px) {
@@ -373,12 +395,69 @@
   }
 }
 
-@media (max-width: 520px) {
-  .columns-month {
+/* A check-in in two lines, where five columns don't fit: its day, and under
+   it the two times; its length and its buttons beside both. */
+@media (max-width: 600px) {
+  .checkin-table thead {
     display: none;
   }
 
-  .columns-month--short {
+  .checkin-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 6px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .checkin-table tbody th,
+  .checkin-table td {
+    padding: 0;
+    border: none;
+  }
+
+  .checkin-table tbody th {
+    grid-column: 1 / 3;
+    font-weight: 600;
+  }
+
+  .checkin-table td:nth-child(2),
+  .checkin-table td:nth-child(3) {
+    grid-row: 2;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+
+  .checkin-table td:nth-child(2)::after {
+    content: ' –';
+  }
+
+  /* Up to the buttons: one that ended on the next day names that day too. */
+  .checkin-table td:nth-child(3) {
+    grid-column: 2 / 4;
+  }
+
+  .checkin-table td:nth-child(4) {
+    grid-column: 3;
+    grid-row: 1;
+    font-weight: 600;
+  }
+
+  .checkin-table td:last-child {
+    grid-column: 4;
+    grid-row: 1 / 3;
+    width: auto;
+    padding: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .columns-label {
+    display: none;
+  }
+
+  .columns-label--short {
     display: inline;
   }
 }

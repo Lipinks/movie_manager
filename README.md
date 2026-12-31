@@ -46,10 +46,15 @@ Live site: <https://lipinks.github.io/movie_manager>
 - **Gallery**: browse, upload and delete images in a `gallery` folder (and its
   subfolders) in your Google Drive.
 - **Updates**: a saved list of websites, with a button to open them all.
+- **Check in and out**: the button beside the search checks you in when you
+  start using the site, and out when you are done. While you are checked in it
+  is a clock with the time since. Both can be taken back with Undo.
 - **Stats**: what the collection adds up to. The totals (stars, videos,
   favourites, categories, watch time), the stars and the categories with the
   most videos, and the videos added in each of the last twelve months, as a
-  chart or a table.
+  chart or a table. Then the time on the site: the total, the time per day for
+  the last two weeks, and every check-in, which can be changed, deleted or
+  added by hand when one was forgotten.
 
 ## How data is stored
 
@@ -85,8 +90,9 @@ The two header buttons still force a full transfer:
   check.
 
 The documents are JSON files in your Drive: `star.json`, `favorites.json`,
-`tags.json`, `youtube.json`, `categoryThumbnails.json`, `updates.json` and
-`instagram.json`. `tags.json` lists the tags made for videos; a star's tags are
+`tags.json`, `youtube.json`, `categoryThumbnails.json`, `updates.json`,
+`instagram.json` and `checkins.json`. `tags.json` lists the tags made for
+videos; a star's tags are
 saved with it in `star.json`. The app marks these files as its own (with
 Drive's `appProperties`) and uses a marked file before any other of that name,
 so another program's `tags.json` in the same Drive is left alone.

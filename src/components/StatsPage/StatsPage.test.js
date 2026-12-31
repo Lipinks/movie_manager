@@ -1,7 +1,8 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import * as storage from '../../utils/storage';
-import { nowInIST } from '../../utils/dateUtils';
+import { formatClock, formatDay, nowInIST } from '../../utils/dateUtils';
+import Feedback from '../common/feedback';
 import StatsPage from './StatsPage';
 
 jest.mock('../../utils/dateUtils', () => ({ ...jest.requireActual('../../utils/dateUtils'), nowInIST: jest.fn() }));
@@ -12,6 +13,7 @@ const renderPage = () =>
   render(
     <MemoryRouter>
       <StatsPage />
+      <Feedback />
     </MemoryRouter>
   );
 
@@ -129,4 +131,134 @@ it('points to the Stars page while there is nothing to count', () => {
 
   expect(screen.getByText('Nothing to count yet')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Go to Stars' })).toHaveAttribute('href', '/');
+});
+
+describe('the time on the site', () => {
+  /** A moment in March 2026, in this machine's time zone. */
+  const at = (day, hour, minute = 0) => new Date(2026, 2, day, hour, minute).getTime();
+  const savedSessions = () => storage.getItem(storage.KEYS.CHECKINS).sessions;
+  const logRows = () => within(card('Check-ins').getByRole('table')).getAllByRole('row').slice(1);
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(at(15, 18));
+    storage.setItem(storage.KEYS.CHECKINS, {
+      open: null,
+      sessions: [
+        { id: 1, start: at(14, 22), end: at(15, 1) }, // past midnight
+        { id: 2, start: at(10, 9), end: at(10, 10, 30) },
+      ],
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('is added up, and drawn per day for the last two weeks', () => {
+    renderPage();
+
+    expect(tile('Time on the site')).toHaveTextContent('4 h 30 min2 check-ins');
+
+    const columns = card('Time on the site per day').getAllByRole('img');
+    expect(columns).toHaveLength(14);
+    expect(columns[8]).toHaveAccessibleName(/10 March: 1 h 30 min$/);
+    // The visit past midnight is split between its two days.
+    expect(columns[12]).toHaveAccessibleName(/14 March: 2 h$/);
+    expect(columns[13]).toHaveAccessibleName(/15 March: 1 h$/);
+    expect(columns[9]).toHaveAccessibleName(/11 March: 0 min$/);
+    expect(columns[12].style.getPropertyValue('--height')).toBe('100%');
+    expect(columns[8].style.getPropertyValue('--height')).toBe('75%');
+    // The tallest carries its time, and the lines are in hours.
+    expect(columns[12]).toHaveTextContent('2 h');
+    expect([...document.querySelectorAll('.columns-line')].map((line) => line.textContent)).toEqual(['0 h', '1 h', '2 h']);
+  });
+
+  it('gives the days as a table too', () => {
+    renderPage();
+    const chart = card('Time on the site per day');
+
+    fireEvent.click(chart.getByRole('button', { name: 'Show as a table' }));
+
+    expect(chart.getAllByRole('row')).toHaveLength(15);
+    expect(chart.getByRole('row', { name: /14 March 2 h$/ })).toBeInTheDocument();
+  });
+
+  it('lists the check-ins, the latest first, one past midnight with the day it ended on', () => {
+    renderPage();
+    const [latest, earlier] = logRows();
+
+    expect(latest).toHaveTextContent(`${formatDay(at(14, 22))}${formatClock(at(14, 22))}`);
+    expect(latest).toHaveTextContent(`${formatDay(at(15, 1))}, ${formatClock(at(15, 1))}3 h`);
+    expect(earlier).toHaveTextContent(`${formatClock(at(10, 9))}${formatClock(at(10, 10, 30))}1 h 30 min`);
+  });
+
+  it('counts a visit that is under way, minute by minute', () => {
+    storage.setItem(storage.KEYS.CHECKINS, { open: at(15, 17), sessions: [] });
+    renderPage();
+    expect(tile('Time on the site')).toHaveTextContent('1 hchecked in now');
+
+    act(() => jest.advanceTimersByTime(30 * 60 * 1000));
+
+    expect(tile('Time on the site')).toHaveTextContent('1 h 30 minchecked in now');
+    expect(card('Check-ins').getByRole('status')).toHaveTextContent(`Checked in since ${formatClock(at(15, 17))}: 1 h 30 min so far.`);
+    expect(card('Time on the site per day').getAllByRole('img')[13]).toHaveAccessibleName(/15 March: 1 h 30 min$/);
+  });
+
+  it('changes a check-in, unless the new times make no visit', () => {
+    renderPage();
+    fireEvent.click(card('Check-ins').getAllByRole('button', { name: /^Change the check-in/ })[1]);
+    const dialog = within(screen.getByRole('dialog', { name: 'Change a check-in' }));
+    expect(dialog.getByLabelText('Checked in')).toHaveValue('2026-03-10T09:00');
+    expect(dialog.getByLabelText('Checked out')).toHaveValue('2026-03-10T10:30');
+
+    fireEvent.change(dialog.getByLabelText('Checked out'), { target: { value: '2026-03-10T08:00' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Save Changes' }));
+    expect(dialog.getByRole('alert')).toHaveTextContent('The check-out has to be after the check-in.');
+    expect(savedSessions()).toContainEqual({ id: 2, start: at(10, 9), end: at(10, 10, 30) });
+
+    fireEvent.change(dialog.getByLabelText('Checked out'), { target: { value: '2026-03-10T12:00' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Save Changes' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(savedSessions()).toContainEqual({ id: 2, start: at(10, 9), end: at(10, 12) });
+    expect(tile('Time on the site')).toHaveTextContent('6 h2 check-ins');
+  });
+
+  it('adds a check-in that was forgotten', () => {
+    renderPage();
+    fireEvent.click(card('Check-ins').getByRole('button', { name: 'Add one by hand' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Add a check-in' }));
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Add' }));
+    expect(dialog.getByRole('alert')).toHaveTextContent('Enter both times.');
+
+    fireEvent.change(dialog.getByLabelText('Checked in'), { target: { value: '2026-03-12T20:00' } });
+    fireEvent.change(dialog.getByLabelText('Checked out'), { target: { value: '2026-03-12T21:15' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Add' }));
+
+    expect(savedSessions()).toContainEqual(expect.objectContaining({ start: at(12, 20), end: at(12, 21, 15) }));
+    expect(logRows()).toHaveLength(3);
+    expect(logRows()[1]).toHaveTextContent('1 h 15 min');
+  });
+
+  it('deletes a check-in, and puts it back with Undo', () => {
+    renderPage();
+
+    fireEvent.click(card('Check-ins').getAllByRole('button', { name: /^Delete the check-in/ })[0]);
+    expect(savedSessions().map((session) => session.id)).toEqual([2]);
+    expect(logRows()).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent(`Deleted the check-in of ${formatDay(at(14, 22))}.`);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(savedSessions().map((session) => session.id).sort()).toEqual([1, 2]);
+    expect(logRows()).toHaveLength(2);
+  });
+
+  it('is shown on its own, before there is a star or a video', () => {
+    renderPage();
+
+    expect(screen.queryByText('Nothing to count yet')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Videos per star' })).toBeNull();
+    expect(card('Check-ins').getByRole('table')).toBeInTheDocument();
+  });
 });

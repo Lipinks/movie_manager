@@ -32,6 +32,7 @@ const OTHER_DOCUMENTS = [
   { file: 'categoryThumbnails.json', key: storage.KEYS.CATEGORY_THUMBNAILS, empty: {} },
   { file: 'updates.json', key: storage.KEYS.UPDATES, empty: [] },
   { file: 'instagram.json', key: storage.KEYS.INSTAGRAM, empty: {} },
+  { file: 'checkins.json', key: storage.KEYS.CHECKINS, empty: {} },
 ];
 const DOCUMENTS = [STARS, ...OTHER_DOCUMENTS];
 const FILE_NAMES = DOCUMENTS.map((doc) => doc.file);

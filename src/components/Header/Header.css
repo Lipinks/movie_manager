@@ -122,6 +122,16 @@
   color: var(--on-accent);
 }
 
+/* ── Checked in: a clock, and the time since ── */
+.header-btn.checkin-btn {
+  width: auto;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Tooltips: icon buttons name themselves on hover and keyboard focus ── */
 .header-btn[data-tooltip]::after {
   content: attr(data-tooltip);
@@ -185,6 +195,31 @@
 
   .header-nav .header-btn {
     width: 40px;
+  }
+}
+
+/* ── Narrow tablets: Home's own buttons, the check-in and seven pages only
+   just fit beside each other, so the pages stand closer still. ── */
+@media (max-width: 860px) {
+  .header-nav .header-btn {
+    width: 34px;
+  }
+
+  .header-actions .header-btn:not(.account-btn) {
+    width: 36px;
+  }
+}
+
+/* Where there is no room for the time since the check-in, the clock alone:
+   beside the pages on a narrow tablet, and beside the name on a small phone. */
+@media (min-width: 769px) and (max-width: 860px), (max-width: 480px) {
+  .checkin-time {
+    display: none;
+  }
+
+  .header-btn.checkin-btn {
+    width: 38px;
+    padding: 0;
   }
 }
 

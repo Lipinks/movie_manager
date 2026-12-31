@@ -138,7 +138,7 @@ describe('syncToDrive', () => {
 
     expect(patches).toHaveLength(1);
     expect(patches[0][0]).toContain('/upload/drive/v3/files/s1?uploadType=media');
-    // The six documents Drive does not have yet are created.
-    expect(creates).toHaveLength(6);
+    // The seven documents Drive does not have yet are created.
+    expect(creates).toHaveLength(7);
   });
 });

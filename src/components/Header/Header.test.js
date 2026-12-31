@@ -1,7 +1,8 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import * as storage from '../../utils/storage';
 import * as themeService from '../../services/themeService';
+import Feedback from '../common/feedback';
 import Modal from '../common/Modal';
 import Header from './Header';
 
@@ -235,5 +236,83 @@ describe('search', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     fireEvent.change(await searchBox(), { target: { value: 'zzz' } });
     expect(screen.getByText('Nothing matches “zzz”.')).toBeInTheDocument();
+  });
+});
+
+describe('checking in and out', () => {
+  const MINUTE = 60 * 1000;
+  const NOW = new Date(2026, 2, 15, 10, 0).getTime();
+  const checkins = () => storage.getItem(storage.KEYS.CHECKINS);
+  const checkInButton = () => screen.getByRole('button', { name: 'Check in' });
+  const checkOutButton = () => screen.getByRole('button', { name: /^Check out/ });
+  const lastMessage = () => screen.getAllByRole('status').pop();
+
+  const renderWithMessages = () =>
+    render(
+      <MemoryRouter>
+        <Header {...handlers()} />
+        <Feedback />
+      </MemoryRouter>
+    );
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('starts a visit, shows the time since, and ends it', () => {
+    renderWithMessages();
+
+    fireEvent.click(checkInButton());
+    expect(checkins()).toEqual({ open: NOW, sessions: [] });
+    expect(checkOutButton()).toHaveTextContent('0:00');
+    expect(lastMessage()).toHaveTextContent(/^Checked in at .*10:00/);
+
+    act(() => jest.advanceTimersByTime(84 * MINUTE));
+    expect(checkOutButton()).toHaveTextContent('1:24');
+
+    fireEvent.click(checkOutButton());
+    expect(checkins()).toEqual({
+      open: null,
+      sessions: [expect.objectContaining({ start: NOW, end: NOW + 84 * MINUTE })],
+    });
+    expect(checkInButton()).toBeInTheDocument();
+    expect(lastMessage()).toHaveTextContent('Checked out after 1 h 24 min.');
+  });
+
+  it('goes on with the visit when the check-out is taken back', () => {
+    renderWithMessages();
+    fireEvent.click(checkInButton());
+    act(() => jest.advanceTimersByTime(30 * MINUTE));
+    fireEvent.click(checkOutButton());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(checkins()).toEqual({ open: NOW, sessions: [] });
+    expect(checkOutButton()).toHaveTextContent('0:30');
+  });
+
+  it('forgets the check-in when it is taken back', () => {
+    renderWithMessages();
+    fireEvent.click(checkInButton());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(checkins()).toEqual({ open: null, sessions: [] });
+    expect(checkInButton()).toBeInTheDocument();
+  });
+
+  it('shows a visit that was checked in to elsewhere, also one that comes in while the page is open', () => {
+    storage.setItem(storage.KEYS.CHECKINS, { open: NOW - 125 * MINUTE, sessions: [] });
+    renderHeader();
+    expect(checkOutButton()).toHaveTextContent('2:05');
+
+    // As a download from Drive stores it.
+    act(() => storage.setItem(storage.KEYS.CHECKINS, { open: null, sessions: [] }, { fromRemote: true }));
+    expect(checkInButton()).toBeInTheDocument();
   });
 });

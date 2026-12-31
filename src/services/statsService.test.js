@@ -1,6 +1,6 @@
 import * as storage from '../utils/storage';
 import { nowInIST } from '../utils/dateUtils';
-import { getStats, monthsUpTo } from './statsService';
+import { getStats, getTimeStats, monthsUpTo } from './statsService';
 
 jest.mock('../utils/dateUtils', () => ({ ...jest.requireActual('../utils/dateUtils'), nowInIST: jest.fn() }));
 
@@ -61,4 +61,49 @@ it('counts the videos added in each of the last twelve months', () => {
 
 it('lists months across the turn of a year', () => {
   expect(monthsUpTo('2026-02', 4).map((month) => month.key)).toEqual(['2025-11', '2025-12', '2026-01', '2026-02']);
+});
+
+describe('the time on the site', () => {
+  const HOUR = 60 * 60 * 1000;
+  /** A moment in March 2026, in this machine's time zone. */
+  const at = (day, hour, minute = 0) => new Date(2026, 2, day, hour, minute).getTime();
+  const NOW = at(15, 18);
+
+  beforeEach(() => {
+    storage.setItem(storage.KEYS.CHECKINS, {
+      open: at(15, 17),
+      sessions: [
+        { id: 1, start: at(14, 22), end: at(15, 1) }, // over midnight: two hours of one day, one of the next
+        { id: 2, start: at(10, 9), end: at(10, 10, 30) },
+        { id: 3, start: at(1, 9), end: at(1, 10) }, // more than two weeks ago
+      ],
+    });
+  });
+
+  it('is added up, the visit that is under way included up to now', () => {
+    const time = getTimeStats(NOW);
+
+    expect(time).toMatchObject({ now: NOW, open: at(15, 17), count: 3 });
+    expect(time.total / HOUR).toBe(3 + 1.5 + 1 + 1);
+    expect(time.sessions.map((session) => session.id)).toEqual([1, 2, 3]);
+  });
+
+  it('is counted per day for the last two weeks, a visit over midnight by its part of each day', () => {
+    const { days } = getTimeStats(NOW);
+
+    expect(days).toHaveLength(14);
+    expect(days[0]).toMatchObject({ key: '2026-03-02', label: '2', month: 'Mar' });
+    expect(days[13]).toMatchObject({ key: '2026-03-15', label: '15', month: 'Mar' });
+    expect(days[13].name).toMatch(/15 March$/);
+    expect(Object.fromEntries(days.filter((day) => day.ms).map((day) => [day.key, day.ms / HOUR]))).toEqual({
+      '2026-03-10': 1.5,
+      '2026-03-14': 2,
+      '2026-03-15': 2, // an hour after midnight, and an hour of the visit under way
+    });
+  });
+
+  it('is nothing without check-ins', () => {
+    storage.removeItem(storage.KEYS.CHECKINS);
+    expect(getTimeStats(NOW)).toMatchObject({ open: null, count: 0, total: 0, sessions: [] });
+  });
 });

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useContext, useSyncExternalStore, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import AccountMenu from './AccountMenu';
+import CheckInButton from './CheckInButton';
 import Icon from '../common/Icon';
 import { HeaderSlotContext } from './headerSlot';
 import { isPopupOpen } from '../../hooks/useScrollLock';
@@ -88,6 +89,7 @@ const Header = ({ onSignOut, onSync, onFetchData }) => {
         <div className="header-page-actions" ref={slotContext?.setSlot} />
 
         <div className="header-actions">
+          <CheckInButton />
           <button
             type="button"
             className="header-btn"
