@@ -3,6 +3,7 @@ import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import * as authService from './services/authService';
 import * as autoSyncService from './services/autoSyncService';
 import * as instagramAuth from './services/instagramAuth';
+import * as pictureCheckService from './services/pictureCheckService';
 import * as starsService from './services/starsService';
 import * as storage from './utils/storage';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -39,6 +40,8 @@ const loadPage = {
   instagram: () => import(/* webpackChunkName: "instagram" */ './components/instagram/instagram'),
   gallery: () => import(/* webpackChunkName: "gallery" */ './components/gallery/gallery'),
   stats: () => import(/* webpackChunkName: "stats" */ './components/StatsPage/StatsPage'),
+  diagnostics: () =>
+    import(/* webpackChunkName: "diagnostics" */ './components/DiagnosticsPage/DiagnosticsPage'),
 };
 const StarDetails = lazy(loadPage.star);
 const VideosPage = lazy(loadPage.videos);
@@ -48,6 +51,7 @@ const YoutubePage = lazy(loadPage.youtube);
 const InstagramPage = lazy(loadPage.instagram);
 const Gallery = lazy(loadPage.gallery);
 const StatsPage = lazy(loadPage.stats);
+const DiagnosticsPage = lazy(loadPage.diagnostics);
 
 /** One that fails here is asked for again when the page is opened. */
 const preloadPages = () =>
@@ -73,6 +77,7 @@ const describeError = (error, fallback) => {
 const signOut = () => {
   autoSyncService.stopAndForget();
   galleryCache.clear();
+  pictureCheckService.reset();
   instagramAuth.logOut();
   authService.signOut();
 };
@@ -255,6 +260,10 @@ const App = () => {
                 <Route path="/instagram" element={<InstagramPage />} />
                 <Route path="/gallery" element={<Gallery />} />
                 <Route path="/stats" element={<StatsPage />} />
+                <Route
+                  path="/diagnostics"
+                  element={<DiagnosticsPage stars={stars} onStarsUpdate={handleStarsUpdate} />}
+                />
               </Routes>
             </Suspense>
           </PageErrorBoundary>

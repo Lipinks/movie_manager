@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import EmptyState from '../common/EmptyState';
 import EditStarDialog from './EditStarDialog/EditStarDialog';
+import afterStarEdit from './EditStarDialog/afterStarEdit';
 import StarLinks from './StarLinks/StarLinks';
 import VideosPage from '../VideosPage/VideosPage';
-import * as favoritesService from '../../services/favoritesService';
 import * as starsService from '../../services/starsService';
 import { isSameStar, toStarKey } from '../../utils/starName';
 
@@ -29,11 +29,8 @@ const StarDetails = ({ starName, stars = [], onStarsUpdate }) => {
 
   const handleEditSave = (updatedStar) => {
     saveStar(updatedStar);
-    // The star's tags already file all of its videos, so the videos needn't
-    // repeat them. Tags the star no longer has are included, so that a repeat
-    // from an earlier version of the app doesn't turn up on the videos now.
     // This comes last: if the star can't be saved, the videos keep their tags.
-    favoritesService.removeTagsFromVideosOf([star.Name], [...starTags, ...starsService.getTags(updatedStar)]);
+    afterStarEdit(star, updatedStar);
     setShowEditStar(false);
   };
 

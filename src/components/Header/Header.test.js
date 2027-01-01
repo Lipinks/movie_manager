@@ -1,7 +1,9 @@
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import * as storage from '../../utils/storage';
+import * as pictureCheck from '../../services/pictureCheckService';
 import * as themeService from '../../services/themeService';
+import FakeImage, { installFakeImages } from '../../services/testing/fakeImage';
 import Feedback from '../common/feedback';
 import Modal from '../common/Modal';
 import Header from './Header';
@@ -141,6 +143,43 @@ describe('sync and sign-out menu', () => {
     fireEvent.click(menuButton());
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole('group', { name: 'Sync and sign out' })).toBeNull();
+  });
+
+  describe('Run diagnostics', () => {
+    installFakeImages();
+    afterEach(() => act(() => pictureCheck.reset()));
+
+    const choose = () => {
+      fireEvent.click(menuButton());
+      fireEvent.click(screen.getByRole('button', { name: /Run diagnostics/ }));
+    };
+
+    it('tries no picture while the menu is only opened', () => {
+      renderHeader();
+      fireEvent.click(menuButton());
+
+      expect(screen.getByRole('button', { name: /Run diagnostics/ })).toHaveTextContent('Find the pictures that don’t load');
+      expect(FakeImage.tried).toEqual([]);
+      expect(pictureCheck.getState().status).toBe('idle');
+    });
+
+    it('starts trying the pictures and opens the page that lists them', () => {
+      renderHeader();
+      choose();
+
+      expect(location()).toBe('/diagnostics');
+      expect(screen.queryByRole('group', { name: 'Sync and sign out' })).toBeNull();
+      expect(pictureCheck.getState()).toMatchObject({ status: 'running', total: 2 });
+      expect(FakeImage.tried).toEqual(['a.jpg', '1.jpg']);
+    });
+
+    it('lets a run that is under way go on, without starting over', () => {
+      renderHeader();
+      choose();
+      choose();
+
+      expect(FakeImage.tried).toEqual(['a.jpg', '1.jpg']);
+    });
   });
 });
 

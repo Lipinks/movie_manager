@@ -1,6 +1,8 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import App from './App';
 import * as autoSyncService from './services/autoSyncService';
+import * as pictureCheck from './services/pictureCheckService';
+import FakeImage, { installFakeImages } from './services/testing/fakeImage';
 import * as storage from './utils/storage';
 
 beforeEach(() => {
@@ -132,4 +134,65 @@ it('has a Stats page, reached from the header', async () => {
 
   expect(await screen.findByRole('heading', { name: 'Stats' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Stats' })).toHaveAttribute('aria-current', 'page');
+});
+
+describe('the Diagnostics page', () => {
+  // A picture whose address has "bad" in it fails; the rest load.
+  installFakeImages();
+
+  beforeEach(() => {
+    storage.setItem(storage.KEYS.STARS, [
+      { Name: 'Amara', Image_Link: 'https://pics.test/bad-amara.jpg' },
+      { Name: 'Bea', Image_Link: 'https://pics.test/bea.jpg' },
+    ]);
+  });
+
+  const runFromMenu = () => {
+    fireEvent.click(screen.getByRole('button', { name: /Sync and sign out/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Run diagnostics/ }));
+  };
+
+  it('tries no picture just by opening the site', async () => {
+    render(<App />);
+    await screen.findByRole('link', { name: /Amara/ });
+
+    expect(FakeImage.tried).toEqual([]);
+  });
+
+  it('is reached from the menu, which starts the run', async () => {
+    render(<App />);
+    runFromMenu();
+
+    expect(await screen.findByRole('heading', { name: 'Diagnostics' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Edit Amara' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Bea' })).toBeNull();
+  });
+
+  it('saves a star changed from it, for the other pages too', async () => {
+    render(<App />);
+    runFromMenu();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Amara' }));
+    fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://pics.test/amara.jpg' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(await screen.findByText('Every picture loads')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Home' }));
+    const card = (await screen.findByRole('link', { name: /Amara/ })).closest('.media-card');
+    expect(card.querySelector('img')).toHaveAttribute('src', 'https://pics.test/amara.jpg');
+  });
+
+  it('forgets what it found when signing out', async () => {
+    render(<App />);
+    runFromMenu();
+    await screen.findByRole('button', { name: 'Edit Amara' });
+
+    fireEvent.click(screen.getByRole('button', { name: /Sync and sign out/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Sign out/ }));
+    await screen.findByRole('button', { name: /Sign in/ });
+
+    expect(pictureCheck.getState().status).toBe('idle');
+  });
+
+  afterEach(() => act(() => pictureCheck.reset()));
 });

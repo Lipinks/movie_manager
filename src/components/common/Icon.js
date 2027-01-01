@@ -6,6 +6,7 @@
  * © 2013–2023 Cole Bemis. "sort" is drawn for this app in the same style.
  */
 const PATHS = {
+  activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
   clipboard: (
     <>
       <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />

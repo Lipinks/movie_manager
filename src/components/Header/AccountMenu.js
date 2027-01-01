@@ -1,14 +1,17 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import * as autoSyncService from '../../services/autoSyncService';
 import { useSyncStatus, describeSyncStatus } from './syncStatus';
 import Icon from '../common/Icon';
+import runDiagnostics from '../DiagnosticsPage/runDiagnostics';
 import './AccountMenu.css';
 
 /**
  * One header button for everything about Drive and the session: the sync
- * status (its icon shows on the button), Fetch, Sync and Sign out. Clicking
- * it opens a panel over the page; a click outside or Esc closes it.
+ * status (its icon shows on the button), Fetch, Sync and Sign out. Run
+ * diagnostics is here too, as it has no page icon of its own. Clicking the
+ * button opens a panel over the page; a click outside or Esc closes it.
  */
 const AccountMenu = ({ onFetchData, onSync, onSignOut }) => {
   const status = useSyncStatus();
@@ -16,6 +19,7 @@ const AccountMenu = ({ onFetchData, onSync, onSignOut }) => {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
   const panelRef = useRef(null);
+  const navigate = useNavigate();
 
   const close = useCallback((returnFocus) => {
     setOpen(false);
@@ -45,6 +49,12 @@ const AccountMenu = ({ onFetchData, onSync, onSignOut }) => {
   const choose = (action) => () => {
     close(false);
     action?.();
+  };
+
+  /** The pictures are tried from here on; the page shows what is found. */
+  const diagnose = () => {
+    runDiagnostics();
+    navigate('/diagnostics');
   };
 
   return (
@@ -108,6 +118,16 @@ const AccountMenu = ({ onFetchData, onSync, onSignOut }) => {
               <span className="account-menu-item-text">
                 <span className="account-menu-item-label">Sync to Drive</span>
                 <span className="account-menu-item-hint">Replace Drive’s copy with this browser’s data</span>
+              </span>
+            </button>
+
+            <div className="account-menu-divider" />
+
+            <button type="button" className="account-menu-item" onClick={choose(diagnose)}>
+              <span className="account-menu-item-icon"><Icon name="activity" /></span>
+              <span className="account-menu-item-text">
+                <span className="account-menu-item-label">Run diagnostics</span>
+                <span className="account-menu-item-hint">Find the pictures that don’t load</span>
               </span>
             </button>
 

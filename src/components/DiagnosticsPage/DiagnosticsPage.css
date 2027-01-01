@@ -1,0 +1,124 @@
+.diagnostics-status {
+  margin-bottom: 18px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.diagnostics-progress {
+  height: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.diagnostics-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-fill);
+  transition: width 0.2s var(--ease);
+}
+
+.diagnostics-group {
+  margin-bottom: 22px;
+}
+
+.diagnostics-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.diagnostics-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  list-style: none;
+}
+
+.diagnostics-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 16px;
+}
+
+.diagnostics-row + .diagnostics-row {
+  border-top: 1px solid var(--line);
+}
+
+/* The name, then the star, then the link that failed, which gives way first. */
+.diagnostics-row-text {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.diagnostics-row-name {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diagnostics-row-star {
+  flex-shrink: 0;
+  color: var(--accent-text);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.diagnostics-row-star:hover {
+  text-decoration: underline;
+}
+
+.diagnostics-row-address {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 12.5px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.diagnostics-row-address:hover {
+  color: var(--text-2);
+  text-decoration: underline;
+}
+
+.diagnostics-row .btn {
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .diagnostics-row {
+    align-items: flex-start;
+    padding-left: 12px;
+  }
+
+  .diagnostics-row-text {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .diagnostics-row-name {
+    max-width: 100%;
+  }
+
+  .diagnostics-row-address {
+    max-width: 100%;
+  }
+}

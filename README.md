@@ -58,6 +58,11 @@ Live site: <https://lipinks.github.io/movie_manager>
   chart or a table. Then the time on the site: the total, the time per day for
   the last two weeks, and every check-in, which can be changed, deleted or
   added by hand when one was forgotten.
+- **Diagnostics**: "Run diagnostics", in the menu at the end of the header,
+  tries the picture of every star and every video and lists the ones that
+  don't load, or have no link. Each has an Edit button to give it another
+  picture; once that one loads, it leaves the list. Nothing is tried until
+  the button is pressed, and what is found is kept until the page is reloaded.
 
 ## How data is stored
 
