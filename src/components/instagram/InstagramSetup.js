@@ -2,6 +2,7 @@ import { useState } from 'react';
 import CopyButton from '../common/CopyButton';
 import Icon from '../common/Icon';
 import Modal from '../common/Modal';
+import PasteInput from '../common/PasteInput';
 import * as instagramAuth from '../../services/instagramAuth';
 import * as instagramService from '../../services/instagramService';
 
@@ -65,7 +66,8 @@ const InstagramSetup = ({ onSaved, onClose }) => {
         <li>
           Paste the <b>App ID</b> from the top of the app’s page. The App secret isn’t needed.
           <form id="ig-setup-form" onSubmit={handleSubmit}>
-            <input
+            <PasteInput
+              what="the App ID"
               className="input"
               inputMode="numeric"
               placeholder="1234567890123456"

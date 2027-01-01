@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from '../../common/Icon';
+import PasteInput from '../../common/PasteInput';
 import SidebarSection from '../../VideosPage/SidebarSection';
 import * as starsService from '../../../services/starsService';
 import { toShortUrl } from '../../../utils/url';
@@ -52,7 +53,8 @@ const StarLinks = ({ star, onChange }) => {
       )}
 
       <form onSubmit={handleAdd}>
-        <input
+        <PasteInput
+          what="the site"
           type="text"
           className="input star-links-input"
           inputMode="url"

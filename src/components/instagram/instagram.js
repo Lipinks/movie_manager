@@ -4,6 +4,7 @@ import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
 import MediaImage from '../common/MediaImage';
 import PageHeader from '../common/PageHeader';
+import PasteInput from '../common/PasteInput';
 import ShowMore from '../common/ShowMore';
 import { askToConfirm } from '../common/feedback';
 import * as instagramAuth from '../../services/instagramAuth';
@@ -165,7 +166,8 @@ const InstagramPage = () => {
         count={accounts.length}
         actions={
           <form className="add-form" onSubmit={handleAdd}>
-            <input
+            <PasteInput
+              what="the username"
               type="text"
               className="input"
               placeholder="Username or link"

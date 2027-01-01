@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import Icon from './Icon';
+import PasteInput from './PasteInput';
 import './TagEditor.css';
 
 /** One tag, as a button that does `action` to it. */
@@ -98,7 +99,8 @@ const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onC
       </div>
 
       <div className="tag-editor-create">
-        <input
+        <PasteInput
+          what="the tag"
           type="text"
           className="input"
           placeholder="Create new tag"

@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
 import PageHeader from '../common/PageHeader';
+import PasteInput from '../common/PasteInput';
 import { askToConfirm, notify } from '../common/feedback';
 import { undo } from '../common/undo';
 import * as updatesService from '../../services/updatesService';
@@ -146,7 +147,8 @@ const UpdatesPage = () => {
       />
 
       <form className="site-form" onSubmit={handleAdd}>
-        <input
+        <PasteInput
+          what="the name"
           type="text"
           name="name"
           className="input"
@@ -156,7 +158,8 @@ const UpdatesPage = () => {
           value={form.name}
           onChange={handleChange}
         />
-        <input
+        <PasteInput
+          what="the website link"
           type="text"
           name="url"
           className="input"

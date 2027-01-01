@@ -88,3 +88,21 @@ it('puts a removed site back where it was with Undo', () => {
   expect(storage.getItem(storage.KEYS.UPDATES).map((site) => site.name)).toEqual(['Site 1', 'Site 2', 'Site 3']);
   expect(screen.getByRole('link', { name: 'Site 2' })).toBeInTheDocument();
 });
+
+it('adds a site from a copied link, with the paste button of the field', async () => {
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { readText: jest.fn().mockResolvedValue(' news.test/latest ') },
+    configurable: true,
+  });
+  renderPage(0);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Website name' }), { target: { value: 'News' } });
+
+  click('Paste the website link');
+  expect(await screen.findByDisplayValue('news.test/latest')).toBe(screen.getByRole('textbox', { name: 'Website link' }));
+  click('Add Website');
+
+  expect(storage.getItem(storage.KEYS.UPDATES)).toEqual([
+    expect.objectContaining({ name: 'News', url: 'https://news.test/latest' }),
+  ]);
+  delete navigator.clipboard;
+});

@@ -3,6 +3,7 @@ import EmptyState from '../common/EmptyState';
 import Icon from '../common/Icon';
 import MediaImage from '../common/MediaImage';
 import PageHeader from '../common/PageHeader';
+import PasteInput from '../common/PasteInput';
 import { askToConfirm, notify } from '../common/feedback';
 import { undo } from '../common/undo';
 import * as youtubeService from '../../services/youtubeService';
@@ -108,7 +109,8 @@ const YoutubePage = () => {
         count={videos.length}
         actions={
           <form className="add-form" onSubmit={handleAdd}>
-            <input
+            <PasteInput
+              what="the YouTube link"
               type="text"
               className="input"
               placeholder="Paste a YouTube link or embed code"

@@ -209,6 +209,51 @@
   opacity: 1;
 }
 
+/* ── A field with a button in it that pastes what was copied (PasteInput) ──
+   It stands where the field would: across a form's column, or stretching in
+   a row beside a button. */
+.paste-field {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.paste-field > .input {
+  padding-right: 36px;
+}
+
+.paste-btn {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  transform: translateY(-50%);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.paste-btn:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.paste-btn.is-pasted {
+  color: var(--ok);
+}
+
+.paste-btn.is-empty,
+.paste-btn.is-failed {
+  color: var(--danger);
+}
+
 /* A yes/no switch: <label class="switch"><input type="checkbox">text</label> */
 .switch {
   display: inline-flex;

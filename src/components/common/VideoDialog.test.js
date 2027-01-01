@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import VideoDialog from './VideoDialog';
 
 const selectedTags = () =>
@@ -184,4 +184,61 @@ it('can make the video a favourite', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ isFavorite: true }));
+});
+
+describe('pasting into the fields', () => {
+  /** Copy a text, then press the paste button of a field and wait for it to arrive. */
+  const pasteInto = async (label, button, text, arrives = text) => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { readText: jest.fn().mockResolvedValue(text) },
+      configurable: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    await waitFor(() => expect(screen.getByLabelText(label)).toHaveValue(arrives));
+  };
+
+  afterEach(() => {
+    delete navigator.clipboard;
+  });
+
+  it('fills the name and the links, each from its own button', async () => {
+    const onSave = renderDialog();
+
+    await pasteInto('Name', 'Paste the name', 'Night Walk');
+    await pasteInto('Image link', 'Paste the image link', 'https://example.test/i.jpg');
+    await pasteInto('Video link', 'Paste the video link', 'https://example.test/watch/9');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Night Walk',
+        imageUrl: 'https://example.test/i.jpg',
+        url: 'https://example.test/watch/9',
+      })
+    );
+  });
+
+  it('replaces what a field held', async () => {
+    renderDialog({ initialValue: { name: 'Old name', imageUrl: 'x', tags: [] } });
+    await pasteInto('Name', 'Paste the name', 'New name');
+  });
+
+  it('writes a pasted duration the way a typed one is written', async () => {
+    renderDialog();
+    await pasteInto('Duration', 'Paste the duration', '1234', '12:34');
+  });
+
+  it('pastes the name of a tag to create', async () => {
+    renderDialog();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { readText: jest.fn().mockResolvedValue('Concert') },
+      configurable: true,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Paste the tag' }));
+    await waitFor(() => expect(screen.getByPlaceholderText('Create new tag')).toHaveValue('Concert'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create Tag' }));
+
+    expect(selectedTags()).toEqual(['Concert']);
+  });
 });

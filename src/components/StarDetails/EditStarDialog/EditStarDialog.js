@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Modal from '../../common/Modal';
+import PasteInput from '../../common/PasteInput';
 import ThumbnailPreview from '../../common/ThumbnailPreview';
 import TagEditor from '../../common/TagEditor';
 import askToDeleteTag from '../../common/askToDeleteTag';
@@ -61,7 +62,8 @@ const EditStarDialog = ({ star, onSave, onCancel }) => {
           </label>
           <label className="field">
             <span className="field-label">Image link</span>
-            <input
+            <PasteInput
+              what="the image link"
               type="url"
               className="input"
               name="Image_Link"
@@ -73,7 +75,8 @@ const EditStarDialog = ({ star, onSave, onCancel }) => {
           </label>
           <label className="field">
             <span className="field-label">Data Base link (leave empty to hide its button)</span>
-            <input
+            <PasteInput
+              what="the Data Base link"
               type="url"
               className="input"
               name="Data_Base"
