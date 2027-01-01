@@ -223,22 +223,15 @@ describe('pasting into the fields', () => {
     await pasteInto('Name', 'Paste the name', 'New name');
   });
 
-  it('writes a pasted duration the way a typed one is written', async () => {
+  it('leaves the duration and the new tag without a button', () => {
     renderDialog();
-    await pasteInto('Duration', 'Paste the duration', '1234', '12:34');
-  });
 
-  it('pastes the name of a tag to create', async () => {
-    renderDialog();
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { readText: jest.fn().mockResolvedValue('Concert') },
-      configurable: true,
-    });
+    const pasteButtons = screen
+      .getAllByRole('button', { name: /^Paste / })
+      .map((button) => button.getAttribute('aria-label'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Paste the tag' }));
-    await waitFor(() => expect(screen.getByPlaceholderText('Create new tag')).toHaveValue('Concert'));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Tag' }));
-
-    expect(selectedTags()).toEqual(['Concert']);
+    expect(pasteButtons).toEqual(['Paste the name', 'Paste the image link', 'Paste the video link']);
+    expect(screen.getByLabelText('Duration').closest('.paste-field')).toBeNull();
+    expect(screen.getByPlaceholderText('Create new tag').closest('.paste-field')).toBeNull();
   });
 });

@@ -46,9 +46,9 @@ Live site: <https://lipinks.github.io/movie_manager>
 - **Gallery**: browse, upload and delete images in a `gallery` folder (and its
   subfolders) in your Google Drive.
 - **Updates**: a saved list of websites, with a button to open them all.
-- **Paste buttons**: every text field of the forms (names, links, a new tag)
-  has a small button that puts in what you last copied, in place of what the
-  field holds. The browser asks once whether the site may read the clipboard.
+- **Paste buttons**: the name and link fields of the forms have a small button
+  that puts in what you last copied, in place of what the field holds. The
+  browser asks once whether the site may read the clipboard.
 - **Check in and out**: the button beside the search checks you in when you
   start using the site, and out when you are done. While you are checked in it
   is a clock with the time since. Both can be taken back with Undo.

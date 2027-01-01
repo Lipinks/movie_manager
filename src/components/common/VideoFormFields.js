@@ -106,8 +106,7 @@ const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, onDele
           <div className="video-form-extras">
             <label className="field">
               <span className="field-label">Duration</span>
-              <PasteInput
-                what="the duration"
+              <input
                 type="text"
                 className="input video-form-duration"
                 name="videoDuration"
