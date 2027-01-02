@@ -57,7 +57,10 @@ Live site: <https://lipinks.github.io/movie_manager>
   start using the site, and out when you are done. While you are checked in it
   is a clock with the time since. Both can be taken back with Undo. After five
   minutes on the site without a check-in, a pop-up asks whether to check in;
-  "Not now" keeps it quiet until the next check-out or the next visit.
+  "Not now" keeps it quiet until the next check-out or the next visit. And when
+  the site comes back after not running for half an hour with a visit still
+  under way, it asks whether to check out at the time it was last open, for a
+  check-out that was forgotten.
 - **Stats**: what the collection adds up to. The totals (actors, videos,
   favourites, categories, watch time), the actors and the categories with the
   most videos, and the videos added in each of the last twelve months, as a

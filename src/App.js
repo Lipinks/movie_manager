@@ -13,6 +13,7 @@ import LoginPage from './components/LoginPage/LoginPage';
 import LoadingPage from './components/LoadingPage/LoadingPage';
 import Header from './components/Header/Header';
 import CheckInReminder from './components/Header/CheckInReminder';
+import CheckOutReminder from './components/Header/CheckOutReminder';
 import { HeaderSlotContext } from './components/Header/headerSlot';
 import StarManager from './components/StarManager/StarManager';
 import * as galleryCache from './components/gallery/galleryCache';
@@ -283,6 +284,7 @@ const App = () => {
         {busy && <LoadingPage message={busy} />}
       </HeaderSlotContext.Provider>
       <CheckInReminder />
+      <CheckOutReminder />
       <Feedback />
     </HashRouter>
   );

@@ -172,6 +172,8 @@ export const KEYS = {
   UPDATES: 'updates',
   /** { open, sessions }: when the site was checked in to and out of. */
   CHECKINS: 'checkins',
+  /** Raw time the site was last running here during a visit. Per browser, not synced. */
+  CHECKIN_SEEN: 'checkinSeen',
   /** { accounts, appId }: the Instagram page's usernames, and the app its login goes through. */
   INSTAGRAM: 'instagram',
   /** { token, userId, username } of the Instagram login. Per browser, not synced. */

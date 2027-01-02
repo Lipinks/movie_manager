@@ -297,3 +297,21 @@ describe('the check-in reminder', () => {
     expect(screen.getByRole('button', { name: /Sign in with Google/ })).toBeInTheDocument();
   });
 });
+
+it('asks about a forgotten check-out when the site is opened again long after', async () => {
+  const [began, lastOpen] = [Date.now() - 3 * 60 * 60 * 1000, Date.now() - 2 * 60 * 60 * 1000];
+  storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara', Image_Link: 'a.jpg' }]);
+  storage.setItem(storage.KEYS.CHECKINS, { open: began, sessions: [] });
+  storage.setRaw(storage.KEYS.CHECKIN_SEEN, String(lastOpen));
+  render(<App />);
+
+  const question = within(await screen.findByRole('alertdialog', { name: 'Still checked in?' }));
+  fireEvent.click(question.getByRole('button', { name: /^Check out at / }));
+
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(storage.getItem(storage.KEYS.CHECKINS)).toEqual({
+    open: null,
+    sessions: [expect.objectContaining({ start: began, end: lastOpen })],
+  });
+  expect(screen.getByText('Checked out after 1 h.')).toBeInTheDocument();
+});

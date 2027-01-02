@@ -149,3 +149,55 @@ it('ignores what is not a visit in what is stored', () => {
   // And a check-in still works from there.
   expect(checkinService.checkIn(at(10))).toBe(at(10));
 });
+
+describe('a check-out that was forgotten', () => {
+  const MINUTE = 60 * 1000;
+  const start = Date.UTC(2027, 0, 2, 20, 0);
+
+  beforeEach(() => {
+    checkinService.checkIn(start);
+  });
+
+  it('is not suspected before the site has been noted as running', () => {
+    expect(checkinService.leftAt(start + 24 * 60 * MINUTE)).toBeNull();
+  });
+
+  it('is suspected once the site has not run for half an hour, from when it last did', () => {
+    checkinService.markSeen(start + 90 * MINUTE);
+
+    expect(checkinService.AWAY_MS).toBe(30 * MINUTE);
+    expect(checkinService.leftAt(start + 120 * MINUTE - 1)).toBeNull();
+    expect(checkinService.leftAt(start + 120 * MINUTE)).toBe(start + 90 * MINUTE);
+  });
+
+  it('is not suspected from a note made before the visit began', () => {
+    checkinService.markSeen(start - MINUTE);
+    expect(checkinService.leftAt(start + 24 * 60 * MINUTE)).toBeNull();
+  });
+
+  it('is not suspected when there is no visit under way', () => {
+    checkinService.markSeen(start + 90 * MINUTE);
+    checkinService.checkOut(start + 91 * MINUTE);
+
+    expect(checkinService.leftAt(start + 24 * 60 * MINUTE)).toBeNull();
+  });
+
+  it('copes with a note that is no time at all, or from a clock that was set back', () => {
+    storage.setRaw(storage.KEYS.CHECKIN_SEEN, 'yesterday');
+    expect(checkinService.leftAt(start + 24 * 60 * MINUTE)).toBeNull();
+
+    checkinService.markSeen(start + 90 * MINUTE);
+    expect(checkinService.leftAt(start + 60 * MINUTE)).toBeNull();
+  });
+
+  it('keeps the note in this browser only: nothing is told of it, so nothing uploads it', () => {
+    const listener = jest.fn();
+    const unsubscribe = storage.subscribe(listener);
+
+    checkinService.markSeen(start + MINUTE);
+    unsubscribe();
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(storage.getItem(storage.KEYS.CHECKINS)).toEqual({ open: start, sessions: [] });
+  });
+});

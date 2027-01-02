@@ -83,6 +83,31 @@ export const resume = (session) => {
   save({ open: session.start, sessions: sessions.filter((other) => other.id !== session.id) });
 };
 
+/* ------------------------------------------------------------------ *
+ * A check-out that was forgotten. While a visit is under way the site notes
+ * every minute that it is running, in this browser only: uploading that to
+ * Drive would be an upload a minute. If the notes stop for a long while (the
+ * tab or the computer was closed, or went to sleep), the visit was probably
+ * over when they stopped.
+ * ------------------------------------------------------------------ */
+
+/** Not running for this long during a visit, and the check-out was probably forgotten. */
+export const AWAY_MS = 30 * 60 * 1000;
+
+/** Note that the site is running now. */
+export const markSeen = (now = Date.now()) => storage.setRaw(storage.KEYS.CHECKIN_SEEN, String(now));
+
+/**
+ * When the site stopped running here, if that was during the visit under way
+ * and long enough ago to ask about; otherwise null. A note from before the
+ * visit began says nothing about it: it was checked in to somewhere else.
+ */
+export const leftAt = (now = Date.now()) => {
+  const open = getOpen();
+  const seen = Number(storage.getRaw(storage.KEYS.CHECKIN_SEEN));
+  return open && isTime(seen) && seen >= open && now - seen >= AWAY_MS ? seen : null;
+};
+
 /** @returns {string|null} what is wrong with a visit's times, if anything is */
 const problemWith = (start, end, now) => {
   if (!isTime(start) || !isTime(end)) return 'Enter both times.';

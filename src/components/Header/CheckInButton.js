@@ -1,13 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Icon from '../common/Icon';
-import { notify } from '../common/feedback';
-import { undo } from '../common/undo';
-import { refreshOpenPages } from '../../hooks/useRemoteRefresh';
 import * as checkinService from '../../services/checkinService';
 import { formatClock } from '../../utils/dateUtils';
-import { formatLength } from '../../utils/duration';
 import * as storage from '../../utils/storage';
 import checkInNow from './checkInNow';
+import checkOutAt from './checkOutAt';
 
 /** How often the time since the check-in is drawn again. It is shown in minutes. */
 const TICK_MS = 15 * 1000;
@@ -35,17 +32,6 @@ const CheckInButton = () => {
     return () => clearInterval(timer);
   }, [since]);
 
-  const checkOut = () => {
-    const session = checkinService.checkOut();
-    if (!session) return;
-    refreshOpenPages();
-    notify(
-      `Checked out after ${formatLength((session.end - session.start) / 1000)}.`,
-      'ok',
-      undo(() => checkinService.resume(session))
-    );
-  };
-
   if (!since) {
     return (
       <button type="button" className="header-btn" onClick={checkInNow} aria-label="Check in" data-tooltip="Check in">
@@ -58,7 +44,7 @@ const CheckInButton = () => {
     <button
       type="button"
       className="header-btn checkin-btn is-active"
-      onClick={checkOut}
+      onClick={() => checkOutAt()}
       aria-label={`Check out (checked in at ${formatClock(since)})`}
       data-tooltip={`Check out · in since ${formatClock(since)}`}
     >
