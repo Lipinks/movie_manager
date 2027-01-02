@@ -1,9 +1,9 @@
 {
   "files": {
-    "main.css": "/movie_manager/static/css/main.b62a47ba.css",
-    "main.js": "/movie_manager/static/js/main.0cae7991.js",
+    "main.css": "/movie_manager/static/css/main.add93cc1.css",
+    "main.js": "/movie_manager/static/js/main.7cde4a52.js",
     "videos.css": "/movie_manager/static/css/videos.7df2e947.chunk.css",
-    "videos.js": "/movie_manager/static/js/videos.49a139cf.chunk.js",
+    "videos.js": "/movie_manager/static/js/videos.0ad338ef.chunk.js",
     "category.css": "/movie_manager/static/css/category.14710d75.chunk.css",
     "category.js": "/movie_manager/static/js/category.916aaf91.chunk.js",
     "updates.css": "/movie_manager/static/css/updates.e7466245.chunk.css",
@@ -16,16 +16,17 @@
     "gallery.js": "/movie_manager/static/js/gallery.b253538d.chunk.js",
     "stats.css": "/movie_manager/static/css/stats.4a148bce.chunk.css",
     "stats.js": "/movie_manager/static/js/stats.9d0a1c5b.chunk.js",
-    "diagnostics.css": "/movie_manager/static/css/diagnostics.577602d1.chunk.css",
-    "diagnostics.js": "/movie_manager/static/js/diagnostics.6ed3162d.chunk.js",
+    "diagnostics.css": "/movie_manager/static/css/diagnostics.1fe4c531.chunk.css",
+    "diagnostics.js": "/movie_manager/static/js/diagnostics.68d4621a.chunk.js",
     "static/css/931.8b2ec640.chunk.css": "/movie_manager/static/css/931.8b2ec640.chunk.css",
     "static/js/931.eea67396.chunk.js": "/movie_manager/static/js/931.eea67396.chunk.js",
     "static/js/453.f9ebe850.chunk.js": "/movie_manager/static/js/453.f9ebe850.chunk.js",
+    "static/js/513.77ad2542.chunk.js": "/movie_manager/static/js/513.77ad2542.chunk.js",
     "index.html": "/movie_manager/index.html",
-    "main.b62a47ba.css.map": "/movie_manager/static/css/main.b62a47ba.css.map",
-    "main.0cae7991.js.map": "/movie_manager/static/js/main.0cae7991.js.map",
+    "main.add93cc1.css.map": "/movie_manager/static/css/main.add93cc1.css.map",
+    "main.7cde4a52.js.map": "/movie_manager/static/js/main.7cde4a52.js.map",
     "videos.7df2e947.chunk.css.map": "/movie_manager/static/css/videos.7df2e947.chunk.css.map",
-    "videos.49a139cf.chunk.js.map": "/movie_manager/static/js/videos.49a139cf.chunk.js.map",
+    "videos.0ad338ef.chunk.js.map": "/movie_manager/static/js/videos.0ad338ef.chunk.js.map",
     "category.14710d75.chunk.css.map": "/movie_manager/static/css/category.14710d75.chunk.css.map",
     "category.916aaf91.chunk.js.map": "/movie_manager/static/js/category.916aaf91.chunk.js.map",
     "updates.e7466245.chunk.css.map": "/movie_manager/static/css/updates.e7466245.chunk.css.map",
@@ -38,14 +39,15 @@
     "gallery.b253538d.chunk.js.map": "/movie_manager/static/js/gallery.b253538d.chunk.js.map",
     "stats.4a148bce.chunk.css.map": "/movie_manager/static/css/stats.4a148bce.chunk.css.map",
     "stats.9d0a1c5b.chunk.js.map": "/movie_manager/static/js/stats.9d0a1c5b.chunk.js.map",
-    "diagnostics.577602d1.chunk.css.map": "/movie_manager/static/css/diagnostics.577602d1.chunk.css.map",
-    "diagnostics.6ed3162d.chunk.js.map": "/movie_manager/static/js/diagnostics.6ed3162d.chunk.js.map",
+    "diagnostics.1fe4c531.chunk.css.map": "/movie_manager/static/css/diagnostics.1fe4c531.chunk.css.map",
+    "diagnostics.68d4621a.chunk.js.map": "/movie_manager/static/js/diagnostics.68d4621a.chunk.js.map",
     "931.8b2ec640.chunk.css.map": "/movie_manager/static/css/931.8b2ec640.chunk.css.map",
     "931.eea67396.chunk.js.map": "/movie_manager/static/js/931.eea67396.chunk.js.map",
-    "453.f9ebe850.chunk.js.map": "/movie_manager/static/js/453.f9ebe850.chunk.js.map"
+    "453.f9ebe850.chunk.js.map": "/movie_manager/static/js/453.f9ebe850.chunk.js.map",
+    "513.77ad2542.chunk.js.map": "/movie_manager/static/js/513.77ad2542.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.b62a47ba.css",
-    "static/js/main.0cae7991.js"
+    "static/css/main.add93cc1.css",
+    "static/js/main.7cde4a52.js"
   ]
 }
