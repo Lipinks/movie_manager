@@ -26,7 +26,7 @@ const initialsOf = (name) =>
     .map((word) => word.charAt(0).toUpperCase())
     .join('');
 
-const starPath = (star) => `/star/${encodeURIComponent(toStarKey(star.Name))}`;
+const starPath = (star) => `/actor/${encodeURIComponent(toStarKey(star.Name))}`;
 
 const tagsOf = ({ star }) => starsService.getTags(star);
 
@@ -45,7 +45,7 @@ const StarCard = ({ star, onDelete }) => (
         onClick={onDelete}
         className="action-btn delete-btn"
         aria-label={`Delete ${star.Name}`}
-        title="Delete star"
+        title="Delete actor"
       >
         <Icon name="trash" size={15} />
       </button>
@@ -137,7 +137,7 @@ const StarManager = ({ updateStarDetails, stars }) => {
   return (
     <main className="page">
       <PageHeader
-        title="Stars"
+        title="Actors"
         count={displayStars.length}
         actions={
           // Shown in the header while this page is open; on phones, here.
@@ -146,8 +146,8 @@ const StarManager = ({ updateStarDetails, stars }) => {
               type="button"
               className="header-btn header-btn--primary"
               onClick={() => setShowAddStar(true)}
-              aria-label="Add star"
-              data-tooltip="Add star"
+              aria-label="Add actor"
+              data-tooltip="Add actor"
             >
               <Icon name="user-plus" />
             </button>
@@ -155,7 +155,7 @@ const StarManager = ({ updateStarDetails, stars }) => {
               type="button"
               className="header-btn"
               onClick={() => setOrder(shuffleStarOrder())}
-              aria-label="Shuffle stars"
+              aria-label="Shuffle actors"
               data-tooltip="Shuffle"
             >
               <Icon name="shuffle" />
@@ -164,7 +164,7 @@ const StarManager = ({ updateStarDetails, stars }) => {
               type="button"
               className="header-btn"
               onClick={() => setOrder(sortStarOrderByName())}
-              aria-label="Sort stars alphabetically"
+              aria-label="Sort actors alphabetically"
               data-tooltip="Sort A–Z"
             >
               <Icon name="sort" />
@@ -185,22 +185,22 @@ const StarManager = ({ updateStarDetails, stars }) => {
       {stars.length === 0 ? (
         <EmptyState
           icon="star"
-          title="No stars yet"
-          hint="Add your first star, or bring in your saved data with “Fetch from Drive” in the menu at the top right."
+          title="No actors yet"
+          hint="Add your first actor, or bring in your saved data with “Fetch from Drive” in the menu at the top right."
         >
           <button type="button" className="btn btn--primary" onClick={() => setShowAddStar(true)}>
-            Add your first star
+            Add your first actor
           </button>
         </EmptyState>
       ) : displayStars.length === 0 ? (
         <EmptyState
           icon="search"
-          title={needsAll ? 'No star has all of these tags' : 'No stars here'}
+          title={needsAll ? 'No actor has all of these genres' : 'No actors here'}
           hint="Remove a filter above to see more."
         >
           {needsAll && (
             <button type="button" className="btn" onClick={() => setMatchAll(false)}>
-              Show stars with any of the tags
+              Show actors with any of the genres
             </button>
           )}
         </EmptyState>

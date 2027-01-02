@@ -4,10 +4,22 @@ import * as tagService from '../services/tagService';
 import * as storage from '../utils/storage';
 
 /** The address of a page filtered by these tags. */
-export const pathWithTags = (page, tags) => `${page}?${new URLSearchParams(tags.map((tag) => ['tag', tag]))}`;
+export const pathWithTags = (page, tags) => `${page}?${new URLSearchParams(tags.map((tag) => ['genre', tag]))}`;
 
 /**
- * What a page is filtered by. It lives in the address (?tag=…&tag=…&sort=…), so
+ * An address saved before tags were shown as genres and stars as actors says
+ * ?tag= and ?star=. It is read as the ?genre= and ?actor= it would be now.
+ */
+const OLD_NAMES = { tag: 'genre', star: 'actor' };
+
+const withNewNames = (search) => {
+  const params = new URLSearchParams(search);
+  if (!Object.keys(OLD_NAMES).some((name) => params.has(name))) return search;
+  return `?${new URLSearchParams([...params].map(([name, value]) => [OLD_NAMES[name] || name, value]))}`;
+};
+
+/**
+ * What a page is filtered by. It lives in the address (?genre=…&genre=…&sort=…), so
  * links from other pages can set it, and going back to the page finds it as it
  * was left. Only the choice between any and all of the tags is remembered for
  * the whole browser instead.
@@ -30,7 +42,7 @@ export const pathWithTags = (page, tags) => `${page}?${new URLSearchParams(tags.
  * }}
  */
 export const useFilters = () => {
-  const { search } = useLocation();
+  const search = withNewNames(useLocation().search);
   const navigate = useNavigate();
   const filters = useMemo(() => new URLSearchParams(search), [search]);
 
@@ -56,21 +68,21 @@ export const useFilters = () => {
   );
 
   // The same list for as long as the tags are the same, whatever else changes.
-  const tagsKey = JSON.stringify(filters.getAll('tag'));
+  const tagsKey = JSON.stringify(filters.getAll('genre'));
   const tags = useMemo(() => [...new Set(JSON.parse(tagsKey))].filter(Boolean), [tagsKey]);
 
   const toggleTag = useCallback(
     (tag) =>
       change((next) => {
-        const before = next.getAll('tag');
+        const before = next.getAll('genre');
         const after = before.includes(tag) ? before.filter((other) => other !== tag) : [...before, tag];
-        next.delete('tag');
-        after.forEach((other) => next.append('tag', other));
+        next.delete('genre');
+        after.forEach((other) => next.append('genre', other));
       }),
     [change]
   );
 
-  const clearTags = useCallback(() => setFilter('tag', ''), [setFilter]);
+  const clearTags = useCallback(() => setFilter('genre', ''), [setFilter]);
 
   const matchAll = useSyncExternalStore(storage.subscribe, tagService.getMatchAll);
 

@@ -29,7 +29,7 @@ const Row = ({ name, starName, address, onEdit }) => {
       <div className="diagnostics-row-text">
         <span className="diagnostics-row-name">{name}</span>
         {starName && (
-          <Link className="diagnostics-row-star" to={`/star/${encodeURIComponent(starName)}`}>
+          <Link className="diagnostics-row-star" to={`/actor/${encodeURIComponent(starName)}`}>
             {starName}
           </Link>
         )}
@@ -116,7 +116,7 @@ const DiagnosticsPage = ({ stars = [], onStarsUpdate }) => {
       status === 'stopped'
         ? `Stopped after ${checked.toLocaleString()} of ${countOf(total.toLocaleString(), 'picture')}.`
         : `Tried ${countOf(total.toLocaleString(), 'picture')}.`,
-      `${countOf(starRows.length, 'star')} and ${countOf(videoRows.length, 'video')} are without a picture.`,
+      `${countOf(starRows.length, 'actor')} and ${countOf(videoRows.length, 'video')} are without a picture.`,
     ];
     if (failed === total && total >= ENOUGH_TO_DOUBT_THE_CONNECTION) {
       parts.push('Every picture failed, so the trouble may be the internet connection.');
@@ -145,7 +145,7 @@ const DiagnosticsPage = ({ stars = [], onStarsUpdate }) => {
         <EmptyState
           icon="activity"
           title="Nothing has been checked yet"
-          hint="Run diagnostics tries the picture of every star and every video, and lists the ones that don’t load."
+          hint="Run diagnostics tries the picture of every actor and every video, and lists the ones that don’t load."
         />
       ) : (
         <>
@@ -173,7 +173,7 @@ const DiagnosticsPage = ({ stars = [], onStarsUpdate }) => {
             />
           )}
 
-          <Group title="Stars" rows={starRows}>
+          <Group title="Actors" rows={starRows}>
             {starRows.map(({ star, address }) => (
               <Row key={star.Name} name={star.Name} address={address} onEdit={() => setEditing({ star })} />
             ))}

@@ -20,12 +20,12 @@ beforeEach(() => {
 });
 
 it.each([
-  ['Edit Star', /Save Changes/, <EditStarDialog star={{ Name: 'Amara', Image_Link: '' }} onSave={() => {}} onCancel={() => {}} />],
-  ['Add Star', /Save Star/, <AddStarDialog onSave={() => {}} onCancel={() => {}} />],
+  ['Edit Actor', /Save Changes/, <EditStarDialog star={{ Name: 'Amara', Image_Link: '' }} onSave={() => {}} onCancel={() => {}} />],
+  ['Add Actor', /Save Actor/, <AddStarDialog onSave={() => {}} onCancel={() => {}} />],
 ])('%s keeps Save, Cancel and the error outside the part that scrolls', (_, saveLabel, dialog) => {
   render(dialog);
   const scrolls = document.querySelector('.modal-scroll');
-  expect(scrolls).toContainElement(screen.getByPlaceholderText('Create new tag'));
+  expect(scrolls).toContainElement(screen.getByPlaceholderText('New genre'));
 
   // Saving without an image is refused, with the reason shown.
   fireEvent.click(screen.getByRole('button', { name: saveLabel }));
@@ -34,8 +34,8 @@ it.each([
   expect(scrolls).not.toContainElement(screen.getByRole('button', { name: 'Cancel' }));
 });
 
-describe('Edit Star', () => {
-  it("shows the star's tags and saves changes to them", () => {
+describe('Edit Actor', () => {
+  it("shows the actor's genres and saves changes to them", () => {
     const onSave = jest.fn();
     render(
       <EditStarDialog
@@ -68,7 +68,7 @@ describe('Edit Star', () => {
       render(<EditStarDialog star={star} onSave={() => {}} onCancel={() => {}} />);
 
       expect(screen.getByLabelText(/Name/)).toBeDisabled();
-      expect(copyButton()).toHaveAccessibleName('Copy star name');
+      expect(copyButton()).toHaveAccessibleName('Copy actor name');
       fireEvent.click(copyButton());
 
       expect(writeText).toHaveBeenCalledWith('Amara Dawn');
@@ -96,7 +96,7 @@ describe('Edit Star', () => {
   describe('the link symbols above the link fields', () => {
     const open = (what) => screen.queryByRole('link', { name: `Open ${what}` });
 
-    it('open the picture and the Data Base page the star has', () => {
+    it('open the picture and the Data Base page the actor has', () => {
       render(
         <EditStarDialog
           star={{ Name: 'Amara', Image_Link: 'https://example.test/a.jpg', Data_Base: 'https://db.example.test/amara' }}
@@ -144,13 +144,13 @@ describe('Edit Star', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('copes with stars saved before they had tags', () => {
+  it('copes with actors saved before they had genres', () => {
     render(<EditStarDialog star={{ Name: 'Old', Image_Link: 'x' }} onSave={() => {}} onCancel={() => {}} />);
     expect(selectedTags()).toEqual([]);
   });
 });
 
-describe('Add Star', () => {
+describe('Add Actor', () => {
   it('gets a link symbol above a link field once it holds a link', () => {
     render(<AddStarDialog onSave={() => {}} onCancel={() => {}} isDuplicateName={() => false} />);
     expect(screen.queryByRole('link')).toBeNull();
@@ -165,10 +165,10 @@ describe('Add Star', () => {
     expect(document.querySelector('.copy-btn')).toBeNull();
   });
 
-  it('saves the tags picked for the new star, reusing an existing spelling', () => {
+  it('saves the genres picked for the new actor, reusing an existing spelling', () => {
     const create = (tag) => {
-      fireEvent.change(screen.getByPlaceholderText(/new tag/i), { target: { value: tag } });
-      fireEvent.keyDown(screen.getByPlaceholderText(/new tag/i), { key: 'Enter' });
+      fireEvent.change(screen.getByPlaceholderText(/new genre/i), { target: { value: tag } });
+      fireEvent.keyDown(screen.getByPlaceholderText(/new genre/i), { key: 'Enter' });
     };
     const onSave = jest.fn();
     render(<AddStarDialog onSave={onSave} onCancel={() => {}} isDuplicateName={() => false} />);
@@ -182,7 +182,7 @@ describe('Add Star', () => {
     create('dancer');
     // The same goes for a tag that videos have: it is one category.
     create('comedy');
-    fireEvent.click(screen.getByRole('button', { name: 'Save Star' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Actor' }));
 
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ Name: 'Bea Noor', Tags: ['Travel', 'Drama', 'Dancer', 'Comedy'] })
@@ -192,7 +192,7 @@ describe('Add Star', () => {
   });
 });
 
-describe('deleting star tags', () => {
+describe('deleting actor genres', () => {
   const amara = { Name: 'Amara Dawn', Image_Link: 'a', Tags: ['Drama'] };
   const starTags = () => storage.getItem(storage.KEYS.STARS).slice(0, 2).map((star) => star.Tags);
   const askToDelete = (tag) => {
@@ -206,17 +206,17 @@ describe('deleting star tags', () => {
     });
   });
 
-  it('takes a tag off every star after asking, also one that is selected', () => {
+  it('takes a genre off every actor after asking, also one that is selected', () => {
     const onSave = jest.fn();
     render(<><EditStarDialog star={amara} onSave={onSave} onCancel={() => {}} /><Feedback /></>);
     expect(screen.queryByRole('button', { name: 'Delete Drama' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete tags' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete genres' }));
     expect(tagsShown('deletable')).toEqual(['Drama', 'Travel']);
 
     const question = askToDelete('Drama');
-    expect(question.getByText('Delete the star tag “Drama”?')).toBeInTheDocument();
-    expect(question.getByText(/removed from 2 stars\. The stars themselves will not be deleted\./)).toHaveTextContent(
-      '1 video has this tag too and keeps it.'
+    expect(question.getByText('Delete the actor genre “Drama”?')).toBeInTheDocument();
+    expect(question.getByText(/removed from 2 actors\. The actors themselves will not be deleted\./)).toHaveTextContent(
+      '1 video has this genre too and keeps it.'
     );
     expect(starTags()).toEqual([['Drama'], ['Travel', 'Drama']]);
     fireEvent.click(question.getByRole('button', { name: 'Delete' }));
@@ -235,7 +235,7 @@ describe('deleting star tags', () => {
 
   it('changes nothing when the answer is Cancel', () => {
     render(<><AddStarDialog onSave={() => {}} onCancel={() => {}} /><Feedback /></>);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete tags' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete genres' }));
     fireEvent.click(askToDelete('Travel').getByRole('button', { name: 'Cancel' }));
 
     expect(starTags()).toEqual([['Drama'], ['Travel', 'Drama']]);

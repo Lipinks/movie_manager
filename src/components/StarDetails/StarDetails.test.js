@@ -11,7 +11,7 @@ beforeEach(() => {
   Object.values(storage.KEYS).forEach((key) => storage.removeItem(key));
 });
 
-describe("a star's tags", () => {
+describe("an actor's genres", () => {
   const renderStar = () => {
     storage.setItem(storage.KEYS.STARS, [
       { Name: 'Amara Dawn', Image_Link: 'a.jpg', Tags: ['Dancer'] },
@@ -29,22 +29,22 @@ describe("a star's tags", () => {
       return <StarDetails stars={stars} onStarsUpdate={(next) => setStars(starsService.saveStars(next))} />;
     };
     render(
-      <MemoryRouter initialEntries={['/star/amara%20dawn']}>
+      <MemoryRouter initialEntries={['/actor/amara%20dawn']}>
         <Routes>
-          <Route path="/star/:starName" element={<StarPage />} />
+          <Route path="/actor/:starName" element={<StarPage />} />
         </Routes>
       </MemoryRouter>
     );
   };
   const storedTags = (star) => storage.getItem(storage.KEYS.FAVORITES)[star][0].tags;
   const create = (tag) => {
-    fireEvent.change(screen.getByPlaceholderText('Create new tag'), { target: { value: tag } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Tag' }));
+    fireEvent.change(screen.getByPlaceholderText('New genre'), { target: { value: tag } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Genre' }));
   };
 
-  it('come off their videos when the star gets them', () => {
+  it('come off their videos when the actor gets them', () => {
     renderStar();
-    fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Edit Actor/ }));
     // The other stars' tags are offered, not the videos' ones.
     expect(texts('.tag-editor-tag.available')).toEqual(['Singer']);
     create('drama'); // the videos' "Drama"
@@ -58,9 +58,9 @@ describe("a star's tags", () => {
     expect(storedTags('bela stone')).toEqual(['Drama']);
   });
 
-  it('stay on the videos if the star could not be saved', () => {
+  it('stay on the videos if the actor could not be saved', () => {
     renderStar();
-    fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Edit Actor/ }));
     create('Drama');
 
     const saving = jest.spyOn(starsService, 'saveStars').mockImplementation(() => {
@@ -76,12 +76,12 @@ describe("a star's tags", () => {
     expect(storedTags('amara dawn')).toEqual(['Drama', 'Dancer', 'Music']);
   });
 
-  it('are not on the videos either once the star no longer has them', () => {
+  it('are not on the videos either once the actor no longer has them', () => {
     renderStar();
     // Its copy of the star's tag, made by an earlier version, isn't shown.
     expect(texts('.video-tag')).toEqual(['Drama', 'Music']);
 
-    fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Edit Actor/ }));
     fireEvent.click(screen.getByText('Dancer', { selector: '.selected .chip-text' }));
     fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
 
@@ -113,9 +113,9 @@ describe('site links', () => {
       return <StarDetails stars={stars} onStarsUpdate={setStars} />;
     };
     render(
-      <MemoryRouter initialEntries={['/star/amara%20dawn']}>
+      <MemoryRouter initialEntries={['/actor/amara%20dawn']}>
         <Routes>
-          <Route path="/star/:starName" element={<StarPage />} />
+          <Route path="/actor/:starName" element={<StarPage />} />
         </Routes>
       </MemoryRouter>
     );
@@ -130,7 +130,7 @@ describe('site links', () => {
     return box;
   };
 
-  it('starts with just the add box, and adds addresses to this star only', () => {
+  it('starts with just the add box, and adds addresses to this actor only', () => {
     renderStar();
     expect(shownLinks()).toEqual([]);
 
@@ -166,15 +166,15 @@ describe('site links', () => {
     expect(shownLinks()).toEqual(['https://a.test/']);
   });
 
-  it('keeps the links when the star is edited', () => {
+  it('keeps the links when the actor is edited', () => {
     renderStar(['https://a.test/']);
-    fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Edit Actor/ }));
     fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
     expect(saved[0].Links).toEqual(['https://a.test/']);
   });
 });
 
-it("closes a star's pop-up when another star is opened, instead of keeping it for that one", () => {
+it("closes an actor's pop-up when another actor is opened, instead of keeping it for that one", () => {
   storage.setItem(storage.KEYS.STARS, [
     { Name: 'Amara Dawn', Image_Link: 'a.jpg', Tags: ['Dancer'] },
     { Name: 'Bela Stone', Image_Link: 'b.jpg', Tags: ['Singer'] },
@@ -182,19 +182,19 @@ it("closes a star's pop-up when another star is opened, instead of keeping it fo
   // As the search does from over the page.
   const OpenBela = () => {
     const navigate = useNavigate();
-    return <button type="button" onClick={() => navigate('/star/bela%20stone')}>Open Bela</button>;
+    return <button type="button" onClick={() => navigate('/actor/bela%20stone')}>Open Bela</button>;
   };
   render(
-    <MemoryRouter initialEntries={['/star/amara%20dawn']}>
+    <MemoryRouter initialEntries={['/actor/amara%20dawn']}>
       <OpenBela />
       <Routes>
-        <Route path="/star/:starName" element={<StarDetails stars={starsService.getStars()} onStarsUpdate={() => {}} />} />
+        <Route path="/actor/:starName" element={<StarDetails stars={starsService.getStars()} onStarsUpdate={() => {}} />} />
       </Routes>
     </MemoryRouter>
   );
 
-  fireEvent.click(screen.getByRole('button', { name: /Edit Star/ }));
-  expect(screen.getByRole('dialog', { name: 'Edit Star' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Edit Actor/ }));
+  expect(screen.getByRole('dialog', { name: 'Edit Actor' })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Open Bela' }));
 

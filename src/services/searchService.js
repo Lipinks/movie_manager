@@ -150,7 +150,7 @@ export const buildIndex = () => {
  * ------------------------------------------------------------------ */
 
 export const GROUPS = [
-  { key: 'stars', label: 'Stars' },
+  { key: 'stars', label: 'Actors' },
   { key: 'videos', label: 'Videos' },
   { key: 'categories', label: 'Categories' },
   SHOW_INSTAGRAM && { key: 'instagram', label: 'Instagram' },

@@ -45,7 +45,7 @@ const EditStarDialog = ({ star, onSave, onCancel }) => {
 
   return (
     <Modal
-      title="Edit Star"
+      title="Edit Actor"
       className="modal-dialog--wide"
       onClose={onCancel}
       error={error}
@@ -62,7 +62,7 @@ const EditStarDialog = ({ star, onSave, onCancel }) => {
             <span className="field-label">Name (can’t be changed)</span>
             <span className="paste-field">
               <input type="text" className="input" value={star.Name} disabled readOnly />
-              <CopyButton text={star.Name} label="star name" />
+              <CopyButton text={star.Name} label="actor name" />
             </span>
           </label>
           <label className="field">

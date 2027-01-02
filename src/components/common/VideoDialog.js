@@ -84,7 +84,7 @@ const VideoDialog = ({
       return;
     }
     if (starOptions && !starName) {
-      setError('Choose which star this video belongs to.');
+      setError('Choose which actor this video belongs to.');
       return;
     }
 
@@ -96,13 +96,13 @@ const VideoDialog = ({
   const handleMove = () => submit((video) => onMove(video, moveTo));
 
   const buttons = moveTo !== null ? (
-    <div className="video-move" role="group" aria-label="Move to another star">
+    <div className="video-move" role="group" aria-label="Move to another actor">
       <span className="field-label">Move to</span>
       <Dropdown
         value={moveTo}
         options={moveOptions}
         onSelect={setMoveTo}
-        placeholder="Select a star"
+        placeholder="Select an actor"
         openUp
         defaultOpen
       />
@@ -112,7 +112,7 @@ const VideoDialog = ({
   ) : (
     <>
       {moveOptions.length > 0 && (
-        <button type="button" onClick={() => setMoveTo('')} className="btn modal-buttons-start" title="Move to another star">
+        <button type="button" onClick={() => setMoveTo('')} className="btn modal-buttons-start" title="Move to another actor">
           <Icon name="arrow-right" size={16} />
           Move
         </button>
@@ -140,12 +140,12 @@ const VideoDialog = ({
       >
         {starOptions && (
           <div className="field">
-            <span className="field-label">Star</span>
+            <span className="field-label">Actor</span>
             <Dropdown
               value={starName}
               options={starOptions}
               onSelect={setStarName}
-              placeholder="Select a star"
+              placeholder="Select an actor"
             />
           </div>
         )}

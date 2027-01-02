@@ -15,7 +15,7 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-it('does not bring a deleted category back when a star that had it is saved', async () => {
+it('does not bring a deleted category back when an actor that had it is saved', async () => {
   storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara', Image_Link: 'a.jpg', Tags: ['Dancer', 'Singer'] }]);
   window.location.hash = '#/category';
   render(<App />);
@@ -24,8 +24,8 @@ it('does not bring a deleted category back when a star that had it is saved', as
   fireEvent.click(screen.getByRole('button', { name: 'Delete Category' }));
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
 
-  window.location.hash = '#/star/amara';
-  fireEvent.click(await screen.findByRole('button', { name: /Edit Star/ }));
+  window.location.hash = '#/actor/amara';
+  fireEvent.click(await screen.findByRole('button', { name: /Edit Actor/ }));
   fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
 
   expect(storage.getItem(storage.KEYS.STARS)).toEqual([expect.objectContaining({ Name: 'Amara', Tags: ['Singer'] })]);
@@ -105,7 +105,7 @@ describe('signing out', () => {
   });
 });
 
-it('brings a deleted star and their videos back with Undo', () => {
+it('brings a deleted actor and their videos back with Undo', () => {
   const { STARS, FAVORITES } = storage.KEYS;
   storage.setItem(STARS, [
     { Name: 'Amara', Image_Link: 'a.jpg' },
@@ -168,7 +168,7 @@ describe('the Diagnostics page', () => {
     expect(screen.queryByRole('button', { name: 'Edit Bea' })).toBeNull();
   });
 
-  it('saves a star changed from it, for the other pages too', async () => {
+  it('saves an actor changed from it, for the other pages too', async () => {
     render(<App />);
     runFromMenu();
 
@@ -203,4 +203,67 @@ it('greets with the site\'s name before signing in', () => {
 
   expect(screen.getByRole('heading', { name: 'Welcome to Movie Manager' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Sign in with Google/ })).toBeInTheDocument();
+});
+
+describe('after stars became actors and tags became genres', () => {
+  beforeEach(() => {
+    storage.setItem(storage.KEYS.STARS, [
+      { Name: 'Amara', Image_Link: 'a.jpg', Tags: ['Dancer'] },
+      { Name: 'Bea', Image_Link: 'b.jpg' },
+    ]);
+    storage.setItem(storage.KEYS.FAVORITES, {
+      amara: [
+        { id: 1, name: 'Dawn Walk', imageUrl: '1.jpg', url: 'https://example.test/1', tags: ['Drama'] },
+        { id: 2, name: 'Night Walk', imageUrl: '2.jpg', url: 'https://example.test/2', tags: [] },
+      ],
+      bea: [{ id: 1, name: 'Duet', imageUrl: '3.jpg', url: 'https://example.test/3', tags: ['Drama'] }],
+    });
+    storage.setItem(storage.KEYS.TAGS, ['Drama', 'Travel']);
+  });
+
+  it('opens an actor\'s page from a link saved under its old address', async () => {
+    window.location.hash = '#/star/amara';
+    render(<App />);
+
+    expect(await screen.findByRole('button', { name: /Edit Actor/ })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/actor/amara');
+  });
+
+  it('reads a filter saved under its old name, and writes it under the new one', async () => {
+    window.location.hash = '#/videos?tag=Drama&star=bea';
+    render(<App />);
+
+    // Only Bea's video with Drama, not Amara's.
+    expect(await screen.findByText('Duet')).toBeInTheDocument();
+    expect(screen.queryByText('Dawn Walk')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show every actor' }));
+
+    expect(await screen.findByText('Dawn Walk')).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/videos?genre=Drama');
+  });
+
+  it.each(['#/', '#/videos', '#/actor/amara', '#/category', '#/stats', '#/diagnostics', '#/updates', '#/youtube'])(
+    'shows neither old word on %s',
+    async (hash) => {
+      window.location.hash = hash;
+      const { container } = render(<App />);
+      await screen.findByRole('heading', { level: 1 });
+
+      // What is read and what is announced: text, names, tooltips and hints in
+      // fields. Each piece on its own: run together, "Actors" and the "8" after
+      // it would be one word, and a "Stars8" would slip through.
+      const pieces = [];
+      const texts = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) pieces.push(texts.currentNode.nodeValue);
+      container.querySelectorAll('*').forEach((el) =>
+        ['aria-label', 'title', 'placeholder', 'data-tooltip', 'alt'].forEach((name) => pieces.push(el.getAttribute(name) || ''))
+      );
+      const shown = pieces.join(' | ');
+
+      expect(shown).not.toMatch(/\b(stars?|tags?)\b/i);
+      // The page is really there: the header and its own title.
+      expect(shown).toContain('Movie Manager');
+    }
+  );
 });

@@ -15,13 +15,13 @@ const TagDialog = ({ count, tags, onCreateTag, onSave, onCancel }) => {
 
   return (
     <Modal
-      title={`Tag ${countOf(count, 'video')}`}
+      title={`Add genres to ${countOf(count, 'video')}`}
       onClose={onCancel}
       footer={
         <>
           <button type="button" className="btn" onClick={onCancel}>Cancel</button>
           <button type="button" className="btn btn--primary" onClick={() => onSave(picked)} disabled={!picked.length}>
-            {picked.length ? `Add ${countOf(picked.length, 'tag')}` : 'Add tags'}
+            {picked.length ? `Add ${countOf(picked.length, 'genre')}` : 'Add genres'}
           </button>
         </>
       }
@@ -52,8 +52,8 @@ const MoveDialog = ({ count, starOptions, onMove, onCancel }) => {
         </>
       }
     >
-      <div className="field-label">To which star?</div>
-      <div className="star-list move-list" role="group" aria-label="Stars">
+      <div className="field-label">To which actor?</div>
+      <div className="star-list move-list" role="group" aria-label="Actors">
         {starOptions.map(({ value, label }) => (
           <button
             key={value}
@@ -103,7 +103,7 @@ const VideoSelection = ({ videos, total, starOptions, tags, onCreateTag, onSelec
 
   const addTags = (picked) => {
     picked.forEach((tag) => favoritesService.addTagToVideos(videos, tag));
-    finish(`Tagged ${countOf(count, 'video')} with ${picked.join(', ')}.`);
+    finish(`Added ${picked.join(', ')} to ${countOf(count, 'video')}.`);
   };
 
   const move = (star) => {
@@ -114,7 +114,7 @@ const VideoSelection = ({ videos, total, starOptions, tags, onCreateTag, onSelec
   const remove = () =>
     askToConfirm({
       title: `Delete ${countOf(count, 'video')}?`,
-      message: 'They will be removed from their stars.',
+      message: 'They will be removed from their actors.',
       confirmLabel: 'Delete',
       onConfirm: () => {
         const removed = favoritesService.removeMany(videos);
@@ -141,7 +141,7 @@ const VideoSelection = ({ videos, total, starOptions, tags, onCreateTag, onSelec
           </button>
           <button type="button" className="btn btn--small" onClick={() => setDialog('tag')}>
             <Icon name="tag" size={15} />
-            Tag
+            Genres
           </button>
           {starOptions.length > 0 && (
             <button type="button" className="btn btn--small" onClick={() => setDialog('move')}>

@@ -22,7 +22,7 @@ import './CategoryPage.css';
  * can be ticked, to see what they have together.
  *
  * The filtering itself is not reimplemented here: the links go to
- * `/videos?tag=…`, the same filter that "Filter by category" sets there, so
+ * `/videos?genre=…`, the same filter that "Filter by category" sets there, so
  * both ways end up in identical state.
  */
 const CategoryCard = memo(({ category, selected, onSelect, onEdit }) => (
@@ -73,7 +73,7 @@ const SelectionBar = ({ names, videoCount, starCount, matchAll, onMatchAll, onCl
         {starCount > 0 && (
           <Link className="btn" to={pathWithTags('/', names)}>
             <Icon name="star" size={16} />
-            {countOf(starCount, 'star')}
+            {countOf(starCount, 'actor')}
           </Link>
         )}
         {videoCount > 0 && (
@@ -120,7 +120,7 @@ const CategoryPage = () => {
       <PageHeader title="Categories" count={categories.length} />
 
       {categories.length === 0 ? (
-        <EmptyState icon="tag" title="No categories yet" hint="Tag a video or a star to create one." />
+        <EmptyState icon="tag" title="No categories yet" hint="Give a video or an actor a genre to create one." />
       ) : (
         <div className={`card-grid categories-grid ${selected.length ? 'is-selecting' : ''}`.trim()}>
           {categories.map((category) => (

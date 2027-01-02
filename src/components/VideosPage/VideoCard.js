@@ -103,7 +103,7 @@ const VideoCard = ({
         </div>
 
         {starLabel && (
-          <Link className="star-name" to={`/star/${encodeURIComponent(video.starName)}`}>
+          <Link className="star-name" to={`/actor/${encodeURIComponent(video.starName)}`}>
             {starLabel}
           </Link>
         )}

@@ -32,11 +32,11 @@ const openCategory = (name) => {
 };
 const openDrama = () => openCategory('Drama');
 
-it('links each category to its videos, whether videos or stars have the tag', () => {
+it('links each category to its videos, whether videos or actors have the genre', () => {
   openDrama();
-  expect(screen.getByRole('link', { name: 'Drama' })).toHaveAttribute('href', '/videos?tag=Drama');
-  expect(screen.getByRole('link', { name: 'Travel' })).toHaveAttribute('href', '/videos?tag=Travel');
-  expect(screen.getByRole('link', { name: 'Dancer' })).toHaveAttribute('href', '/videos?tag=Dancer');
+  expect(screen.getByRole('link', { name: 'Drama' })).toHaveAttribute('href', '/videos?genre=Drama');
+  expect(screen.getByRole('link', { name: 'Travel' })).toHaveAttribute('href', '/videos?genre=Travel');
+  expect(screen.getByRole('link', { name: 'Dancer' })).toHaveAttribute('href', '/videos?genre=Dancer');
 });
 
 it('adds the chosen videos to a category', () => {
@@ -89,11 +89,11 @@ it('deletes a category only after asking, keeping its videos', () => {
   expect(storage.getItem(storage.KEYS.FAVORITES).amara).toHaveLength(3);
 });
 
-describe('a category that a star has', () => {
-  it("holds all of the star's videos, which can't be taken out one by one", () => {
+describe('a category that an actor has', () => {
+  it("holds all of the actor's videos, which can't be taken out one by one", () => {
     const dialog = openCategory('Dancer');
     expect(dialog.getByText('Videos in this category (2)')).toBeInTheDocument();
-    expect(dialog.getByText('Includes every video of Bea, who has this tag.')).toBeInTheDocument();
+    expect(dialog.getByText('Includes every video of Bea, who has this genre.')).toBeInTheDocument();
     expect(dialog.queryByRole('button', { name: /^Remove/ })).toBeNull();
 
     fireEvent.click(dialog.getByRole('button', { name: 'Use Video 5 as the Dancer cover' }));
@@ -111,7 +111,7 @@ describe('a category that a star has', () => {
 
     fireEvent.click(dialog.getByRole('button', { name: 'Delete Category' }));
     const question = screen.getByRole('alertdialog');
-    expect(question).toHaveTextContent('It will be removed from 1 video and 1 star.');
+    expect(question).toHaveTextContent('It will be removed from 1 video and 1 actor.');
     fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
 
     expect(screen.queryByRole('link', { name: 'Dancer' })).toBeNull();
@@ -147,30 +147,30 @@ describe('selecting several categories', () => {
 
     select('Drama');
     expect(bar()).toHaveTextContent('Drama');
-    expect(links()).toEqual([['2 videos', '/videos?tag=Drama']]);
-    expect(within(bar()).queryByRole('button', { name: 'All tags' })).toBeNull();
+    expect(links()).toEqual([['2 videos', '/videos?genre=Drama']]);
+    expect(within(bar()).queryByRole('button', { name: 'All genres' })).toBeNull();
 
     // Bea has "Dancer", so her two videos count too, and she does.
     select('Dancer');
     expect(bar()).toHaveTextContent('Drama, Dancer');
     expect(links()).toEqual([
-      ['1 star', '/?tag=Drama&tag=Dancer'],
-      ['4 videos', '/videos?tag=Drama&tag=Dancer'],
+      ['1 actor', '/?genre=Drama&genre=Dancer'],
+      ['4 videos', '/videos?genre=Drama&genre=Dancer'],
     ]);
 
     select('Drama');
     expect(links()).toEqual([
-      ['1 star', '/?tag=Dancer'],
-      ['2 videos', '/videos?tag=Dancer'],
+      ['1 actor', '/?genre=Dancer'],
+      ['2 videos', '/videos?genre=Dancer'],
     ]);
   });
 
   it('can count only what has all of them', () => {
     open();
     select('Travel', 'Dancer');
-    fireEvent.click(screen.getByRole('button', { name: 'All tags' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All genres' }));
     // Bea's video with "Travel"; she doesn't have that tag herself.
-    expect(links()).toEqual([['1 video', '/videos?tag=Travel&tag=Dancer']]);
+    expect(links()).toEqual([['1 video', '/videos?genre=Travel&genre=Dancer']]);
 
     select('Drama');
     expect(links()).toEqual([]);
@@ -206,8 +206,8 @@ describe('selecting several categories', () => {
   });
 
   it('leaves out a category that is gone', () => {
-    open('/category?tag=Gone&tag=Drama');
-    expect(links()).toEqual([['2 videos', '/videos?tag=Drama']]);
+    open('/category?genre=Gone&genre=Drama');
+    expect(links()).toEqual([['2 videos', '/videos?genre=Drama']]);
     fireEvent.click(screen.getByRole('button', { name: 'Clear the selection' }));
     expect(bar()).toBeNull();
   });

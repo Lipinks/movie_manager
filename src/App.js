@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useCallback, useMemo } from 'react';
-import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { HashRouter, Navigate, Routes, Route, useLocation, useParams } from 'react-router-dom';
 import * as authService from './services/authService';
 import * as autoSyncService from './services/autoSyncService';
 import * as instagramAuth from './services/instagramAuth';
@@ -80,6 +80,16 @@ const signOut = () => {
   pictureCheckService.reset();
   instagramAuth.logOut();
   authService.signOut();
+};
+
+/**
+ * An actor's page was at /star/<name> while actors were called stars. A link
+ * or a bookmark from then still opens the page, at its address of now.
+ */
+const OldActorAddress = () => {
+  const { starName } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/actor/${encodeURIComponent(starName)}${search}`} replace />;
 };
 
 /** Shows a page's crash in its place, until another page is opened. */
@@ -250,9 +260,10 @@ const App = () => {
                   }
                 />
                 <Route
-                  path="/star/:starName"
+                  path="/actor/:starName"
                   element={<StarDetails stars={stars} onStarsUpdate={handleStarsUpdate} />}
                 />
+                <Route path="/star/:starName" element={<OldActorAddress />} />
                 <Route path="/videos" element={<VideosPage starName="" />} />
                 <Route path="/category" element={<CategoryPage />} />
                 <Route path="/updates" element={<UpdatesPage />} />

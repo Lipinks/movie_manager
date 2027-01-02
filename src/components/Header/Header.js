@@ -18,7 +18,7 @@ const isTyping = (target) => Boolean(target?.closest?.('input, textarea, select,
 
 /** Page navigation. `match` decides which entry is highlighted for the current URL. */
 const NAV = [
-  { path: '/', label: 'Home', icon: 'home', match: (p) => p === '/' || p.startsWith('/star/') },
+  { path: '/', label: 'Home', icon: 'home', match: (p) => p === '/' || p.startsWith('/actor/') },
   { path: '/videos', label: 'Videos', icon: 'film', match: (p) => p.startsWith('/videos') },
   { path: '/category', label: 'Categories', icon: 'tag', match: (p) => p.startsWith('/category') },
   { path: '/youtube', label: 'YouTube', icon: 'youtube', match: (p) => p.startsWith('/youtube') },

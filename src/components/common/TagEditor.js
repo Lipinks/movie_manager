@@ -64,7 +64,7 @@ const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onC
 
   return (
     <div className="tag-editor">
-      <div className="field-label">Selected Tags</div>
+      <div className="field-label">Selected Genres</div>
       <div className="tag-editor-selected">
         {selectedTags.length === 0 && <span className="field-hint">None selected</span>}
         {selectedTags.map((tag) => (
@@ -73,7 +73,7 @@ const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onC
       </div>
 
       <div className="tag-editor-heading">
-        <div className="field-label">{deleting ? 'Choose a tag to delete' : 'Available Tags'}</div>
+        <div className="field-label">{deleting ? 'Choose a genre to delete' : 'Available Genres'}</div>
         {canDelete && (
           <button
             ref={modeButton}
@@ -82,12 +82,12 @@ const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onC
             onClick={() => setDeleteMode(!deleting)}
           >
             {!deleting && <Icon name="trash" size={14} />}
-            {deleting ? 'Done' : 'Delete tags'}
+            {deleting ? 'Done' : 'Delete genres'}
           </button>
         )}
       </div>
       <div className="tag-editor-available">
-        {!deleting && selectable.length === 0 && <span className="field-hint">No more tags</span>}
+        {!deleting && selectable.length === 0 && <span className="field-hint">No more genres</span>}
         {deleting
           ? availableTags.map((tag) => (
               <TagChip key={tag} tag={tag} kind="deletable" action="Delete" icon="trash" onClick={handleDelete} />
@@ -101,14 +101,15 @@ const TagEditor = ({ selectedTags = [], availableTags = [], onAdd, onRemove, onC
         <input
           type="text"
           className="input"
-          placeholder="Create new tag"
-          aria-label="Create new tag"
+          // Short, so that it fits beside "Create Genre" on a phone; the full name is below.
+          placeholder="New genre"
+          aria-label="Create new genre"
           value={newTag}
           onChange={(e) => setNewTag(e.target.value)}
           onKeyDown={handleKeyDown}
         />
         <button type="button" onClick={createTag} className="btn" disabled={!newTag.trim()}>
-          Create Tag
+          Create Genre
         </button>
       </div>
     </div>

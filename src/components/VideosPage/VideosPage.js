@@ -111,11 +111,11 @@ const VideosPage = ({
   const { filters, setFilter, tags: selectedTags, toggleTag, clearTags, matchAll, setMatchAll } = useFilters();
   // Text from the site-wide search's "See all videos" (?q=…).
   const textQuery = filters.get('q') || '';
-  const selectedStar = (isMainVideosTab && filters.get('star')) || '';
+  const selectedStar = (isMainVideosTab && filters.get('actor')) || '';
   const selectedSort = sortOptions.find(({ value }) => value === filters.get('sort'))?.value || '';
   const selectedOrder = filters.get('order') === 'old' ? 'old' : 'new';
   const favoritesOnly = filters.get('fav') === '1';
-  const setSelectedStar = (star) => setFilter('star', star);
+  const setSelectedStar = (star) => setFilter('actor', star);
 
   // Set by the Shuffle button, for the page it was pressed on: a star's page
   // lists videos in the order they were added until then, while the Videos
@@ -346,7 +346,7 @@ const VideosPage = ({
       className="btn btn--primary sidebar-add"
       onClick={() => setShowAddVideo(true)}
       disabled={needsStar}
-      title={needsStar ? 'Add a star first' : undefined}
+      title={needsStar ? 'Add an actor first' : undefined}
     >
       <Icon name="plus" size={17} strokeWidth={2.4} />
       Add Video
@@ -361,10 +361,10 @@ const VideosPage = ({
       <div className="star-profile-text">
         <div className="star-profile-name">
           <h1>{starName}</h1>
-          <CopyButton text={starName} label="star name" />
+          <CopyButton text={starName} label="actor name" />
         </div>
         {starTags?.length > 0 && (
-          <ul className="star-profile-tags" aria-label={`${starName}'s tags`}>
+          <ul className="star-profile-tags" aria-label={`${starName}'s genres`}>
             {starTags.map((tag) => <li key={tag}>{tag}</li>)}
           </ul>
         )}
@@ -373,7 +373,7 @@ const VideosPage = ({
         {addVideoButton}
         <button type="button" className="btn" onClick={onEditStar}>
           <Icon name="edit" size={15} />
-          Edit Star
+          Edit Actor
         </button>
         {isHttpUrl(starDataBase) && (
           <a
@@ -392,13 +392,13 @@ const VideosPage = ({
   );
 
   const starList = () => (
-    <SidebarSection title="Stars" count={starNames.length} closeWhen={selectedStar}>
+    <SidebarSection title="Actors" count={starNames.length} closeWhen={selectedStar}>
       {SHOW_STAR_SEARCH && (
         <input
           type="search"
           className="input"
-          placeholder="Search stars..."
-          aria-label="Search stars"
+          placeholder="Search actors..."
+          aria-label="Search actors"
           value={starSearch}
           onChange={(e) => setStarSearch(e.target.value)}
         />
@@ -414,7 +414,7 @@ const VideosPage = ({
               aria-pressed={active}
               onClick={() => setSelectedStar(active ? '' : name)}
             >
-              <span className="star-list-name">{name ? displayName(name) : 'All Stars'}</span>
+              <span className="star-list-name">{name ? displayName(name) : 'All Actors'}</span>
               <span className="star-list-count">{name ? videoCountByStar[name] || 0 : matchingVideos.length}</span>
             </button>
           );
@@ -426,8 +426,8 @@ const VideosPage = ({
   const nothingFound = () => {
     if (videos.length === 0 && needsStar) {
       return (
-        <EmptyState icon="film" title="No videos yet" hint="Add a star first, then their videos.">
-          <Link className="btn btn--primary" to="/">Go to Stars</Link>
+        <EmptyState icon="film" title="No videos yet" hint="Add an actor first, then their videos.">
+          <Link className="btn btn--primary" to="/">Go to Actors</Link>
         </EmptyState>
       );
     }
@@ -448,7 +448,7 @@ const VideosPage = ({
       );
     }
     const needsAll = matchAll && selectedTags.length > 1;
-    const title = needsAll ? 'No video has all of these tags' : 'No videos here';
+    const title = needsAll ? 'No video has all of these genres' : 'No videos here';
     return (
       <EmptyState
         icon="search"
@@ -457,7 +457,7 @@ const VideosPage = ({
       >
         {needsAll && (
           <button type="button" className="btn" onClick={() => setMatchAll(false)}>
-            Show videos with any of the tags
+            Show videos with any of the genres
           </button>
         )}
       </EmptyState>
@@ -532,7 +532,7 @@ const VideosPage = ({
               <FilterChip clearLabel="Clear search" onClear={() => setFilter('q', '')}>“{textQuery}”</FilterChip>
             )}
             {selectedStar && (
-              <FilterChip clearLabel="Show every star" onClear={() => setSelectedStar('')}>
+              <FilterChip clearLabel="Show every actor" onClear={() => setSelectedStar('')}>
                 {displayName(selectedStar)}
               </FilterChip>
             )}

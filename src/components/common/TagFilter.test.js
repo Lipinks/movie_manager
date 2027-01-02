@@ -32,7 +32,7 @@ const ticked = () => boxes().filter((box) => box.checked).map(nameOf);
 const inUse = () =>
   screen.queryAllByRole('button', { name: /^Stop filtering by/ }).map((chip) => chip.textContent);
 
-it('offers every tag once, in order, and stays open while several are ticked', () => {
+it('offers every genre once, in order, and stays open while several are ticked', () => {
   render(<Page />);
   expect(boxes()).toEqual([]);
   expect(opener()).toHaveAttribute('aria-expanded', 'false');
@@ -66,19 +66,19 @@ it('lists the ones in use beside the button while it is closed', () => {
 
 it('has one choice between any and all of them, open or closed, and one way to clear them', () => {
   render(<Page inUse={['beach', 'Pool']} />);
-  press('All tags');
+  press('All genres');
   fireEvent.click(opener());
-  expect(screen.getByRole('button', { name: 'All tags' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'All genres' })).toHaveAttribute('aria-pressed', 'true');
 
   press('Clear');
   expect(ticked()).toEqual([]);
   expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
   // Nothing moves as the first ones are ticked: the choice is always there.
-  expect(screen.getByRole('button', { name: 'Any tag' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Any genre' })).toBeInTheDocument();
 
   fireEvent.click(opener());
   expect(inUse()).toEqual([]);
-  expect(screen.queryByRole('button', { name: 'Any tag' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Any genre' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
 });
 
@@ -91,7 +91,7 @@ it('closes with Esc, back on its button', () => {
   expect(opener()).toHaveFocus();
 });
 
-it('has a tag in use that nothing here has, so it can be unticked', () => {
+it('has a genre in use that nothing here has, so it can be unticked', () => {
   render(<Page options={['Pool']} inUse={['From a link']} />);
   fireEvent.click(opener());
   expect(boxes().map(nameOf)).toEqual(['From a link', 'Pool']);

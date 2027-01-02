@@ -14,8 +14,8 @@ const seedVideos = () => {
     url: `https://example.test/watch/${i + 1}`,
     tags: [i % 2 === 0 ? 'even' : 'odd'],
   }));
-  storage.setItem(storage.KEYS.STARS, [{ Name: 'Test Star', Image_Link: '' }]);
-  storage.setItem(storage.KEYS.FAVORITES, { 'test star': videos });
+  storage.setItem(storage.KEYS.STARS, [{ Name: 'Test Actor', Image_Link: '' }]);
+  storage.setItem(storage.KEYS.FAVORITES, { 'test actor': videos });
   storage.setItem(storage.KEYS.TAGS, ['even', 'odd']);
 };
 
@@ -88,24 +88,24 @@ describe('a video card', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('keeps the star, the tags and the buttons out of that link', () => {
+  it('keeps the actor, the genres and the buttons out of that link', () => {
     const { container } = renderPage();
     const card = firstCard(container);
     const link = videoLink(card);
 
-    expect(card.getByRole('link', { name: 'Test Star' })).toHaveAttribute('href', '/star/test%20star');
-    expect(link).not.toContainElement(card.getByRole('link', { name: 'Test Star' }));
+    expect(card.getByRole('link', { name: 'Test Actor' })).toHaveAttribute('href', '/actor/test%20actor');
+    expect(link).not.toContainElement(card.getByRole('link', { name: 'Test Actor' }));
     card.getAllByRole('button').forEach((button) => expect(link).not.toContainElement(button));
   });
 
   it('is not a link when the video has no address', () => {
-    storage.setItem(storage.KEYS.FAVORITES, { 'test star': [{ id: 1, name: 'Video 1', imageUrl: 'x' }] });
+    storage.setItem(storage.KEYS.FAVORITES, { 'test actor': [{ id: 1, name: 'Video 1', imageUrl: 'x' }] });
     const { container } = renderPage();
     expect(firstCard(container).queryByRole('link', { name: 'Video 1' })).toBeNull();
     expect(firstCard(container).getByText('Video 1')).toBeInTheDocument();
   });
 
-  it('filters by a tag when it is clicked, and stops when it is clicked again', () => {
+  it('filters by a genre when it is clicked, and stops when it is clicked again', () => {
     const { container } = renderPage();
     const tag = () => firstCard(container).getByRole('button', { name: /even|odd/ });
 
@@ -146,17 +146,17 @@ describe('copying names', () => {
     expect(writeText).toHaveBeenCalledWith(card.querySelector('.video-name').textContent);
   });
 
-  it("copies the star's name on their page", async () => {
+  it("copies the actor's name on their page", async () => {
     render(
       <MemoryRouter>
-        <VideosPage starName="Test Star" starImage="x.jpg" />
+        <VideosPage starName="Test Actor" starImage="x.jpg" />
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copy star name' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy actor name' }));
 
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
-    expect(writeText).toHaveBeenCalledWith('Test Star');
+    expect(writeText).toHaveBeenCalledWith('Test Actor');
   });
 
   it('says so when the browser refuses', async () => {
@@ -211,10 +211,10 @@ describe('the order of the videos', () => {
     expect(shown(container)).not.toEqual(inOrder);
   });
 
-  it("stays as added on a star's own page, until Shuffle is pressed", () => {
+  it("stays as added on an actor's own page, until Shuffle is pressed", () => {
     const { container } = render(
       <MemoryRouter>
-        <VideosPage starName="Test Star" />
+        <VideosPage starName="Test Actor" />
       </MemoryRouter>
     );
     expect(shown(container)).toEqual(inOrder);
@@ -253,12 +253,12 @@ describe('"See all" from the site search (?q=)', () => {
   });
 });
 
-it('points to adding a star when there is none to add a video for', () => {
+it('points to adding an actor when there is none to add a video for', () => {
   storage.removeItem(storage.KEYS.STARS);
   storage.removeItem(storage.KEYS.FAVORITES);
   renderPage();
   expect(screen.getByRole('button', { name: 'Add Video' })).toBeDisabled();
-  expect(screen.getByRole('link', { name: 'Go to Stars' })).toHaveAttribute('href', '/');
+  expect(screen.getByRole('link', { name: 'Go to Actors' })).toHaveAttribute('href', '/');
 });
 
 it('finds the page as it was left when going back to it', () => {
@@ -271,7 +271,7 @@ it('finds the page as it was left when going back to it', () => {
       <ScrollKeeper />
       <Routes>
         <Route path="/videos" element={<VideosPage starName="" />} />
-        <Route path="/star/:name" element={<StarPage />} />
+        <Route path="/actor/:name" element={<StarPage />} />
       </Routes>
     </MemoryRouter>
   );
@@ -279,7 +279,7 @@ it('finds the page as it was left when going back to it', () => {
 
   fireEvent.click(screen.getByRole('button', { name: /^Sort by/ }));
   fireEvent.click(screen.getByText('Creation Time', { selector: '.dropdown-option' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Test Star 120' })); // in the sidebar
+  fireEvent.click(screen.getByRole('button', { name: 'Test Actor 120' })); // in the sidebar
   fireEvent.click(screen.getByRole('button', { name: 'Show more (70 left)' }));
   const before = boxes();
 
@@ -289,7 +289,7 @@ it('finds the page as it was left when going back to it', () => {
 
   expect(cardCount(container)).toBe(100);
   expect(boxes()).toEqual(before);
-  expect(screen.getByRole('button', { name: 'Show every star' })).toHaveTextContent('Test Star');
+  expect(screen.getByRole('button', { name: 'Show every actor' })).toHaveTextContent('Test Actor');
 });
 
 it('starts again from the first 50 when the category filter changes', () => {
@@ -304,7 +304,7 @@ it('starts again from the first 50 when the category filter changes', () => {
   expect(screen.getByRole('button', { name: 'Show more (10 left)' })).toBeInTheDocument();
 });
 
-it('shows every video of the stars with a tag, and the other videos that have it', () => {
+it('shows every video of the actors with a genre, and the other videos that have it', () => {
   const clip = (id, tags) => ({ id, name: `Clip ${id}`, imageUrl: 'x', url: '', tags });
   storage.setItem(storage.KEYS.STARS, [
     { Name: 'Amara', Image_Link: '', Tags: ['Dancer'] },
@@ -315,7 +315,7 @@ it('shows every video of the stars with a tag, and the other videos that have it
     bea: [clip(3, ['Dancer']), clip(4, ['even'])],
   });
   const { container } = render(
-    <MemoryRouter initialEntries={['/videos?tag=Dancer']}>
+    <MemoryRouter initialEntries={['/videos?genre=Dancer']}>
       <VideosPage starName="" />
     </MemoryRouter>
   );
@@ -330,7 +330,7 @@ it('shows every video of the stars with a tag, and the other videos that have it
   expect(offeredTags()).toEqual(['✓ Dancer', 'even', 'odd', 'Singer']);
 });
 
-describe('filtering by several tags', () => {
+describe('filtering by several genres', () => {
   const clip = (id, tags, creation) => ({ id, name: `Clip ${id}`, imageUrl: 'x', url: '', tags, creation });
   const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const day = (n) => new Date(2026, 0, n).toISOString();
@@ -351,7 +351,7 @@ describe('filtering by several tags', () => {
     });
   });
 
-  const open = (address = '/videos?tag=Dancer&tag=Beach', starName = '') => {
+  const open = (address = '/videos?genre=Dancer&genre=Beach', starName = '') => {
     const Address = () => <output data-testid="address">{useLocation().search}</output>;
     return render(
       <MemoryRouter initialEntries={[address]}>
@@ -377,71 +377,71 @@ describe('filtering by several tags', () => {
   });
 
   it('leaves the order to a date sort when there is one', () => {
-    const { container } = open('/videos?tag=Dancer&tag=Beach&sort=creation');
+    const { container } = open('/videos?genre=Dancer&genre=Beach&sort=creation');
     expect(shown(container)).toEqual(range(1, 20).reverse());
   });
 
   it('can show only the videos with all of them, and remembers that', () => {
     const first = open();
-    click('All tags');
+    click('All genres');
     expect(sorted(shown(first.container))).toEqual([1, 2, 3]);
     first.unmount();
 
     const { container } = open();
     expect(sorted(shown(container))).toEqual([1, 2, 3]);
-    expect(screen.getByRole('button', { name: 'All tags' })).toHaveAttribute('aria-pressed', 'true');
-    click('Any tag');
+    expect(screen.getByRole('button', { name: 'All genres' })).toHaveAttribute('aria-pressed', 'true');
+    click('Any genre');
     expect(shown(container)).toHaveLength(20);
   });
 
   it('only asks any or all when there are several', () => {
-    open('/videos?tag=Beach&tag=&tag=Beach'); // still one tag
+    open('/videos?genre=Beach&genre=&genre=Beach'); // still one tag
     expect(screen.getAllByRole('button', { name: /^Stop filtering/ })).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'All tags' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'All genres' })).toBeNull();
   });
 
   it('starts from the top of what it shows', () => {
     const scrollTo = jest.spyOn(window, 'scrollTo');
     open();
     expect(scrollTo).not.toHaveBeenCalled();
-    click('All tags');
+    click('All genres');
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
     scrollTo.mockRestore();
   });
 
-  it('lists the stars that have the tags or a video with them', () => {
+  it('lists the actors that have the genres or a video with them', () => {
     const { container } = open();
-    expect(stars(container)).toEqual(['All Stars 20', 'Amara 12', 'Bea 8', 'Dina 0']);
-    click('All tags');
-    expect(stars(container)).toEqual(['All Stars 3', 'Amara 3']);
+    expect(stars(container)).toEqual(['All Actors 20', 'Amara 12', 'Bea 8', 'Dina 0']);
+    click('All genres');
+    expect(stars(container)).toEqual(['All Actors 3', 'Amara 3']);
 
     // A star that is picked stays, to be unpicked again.
     click('Amara 3');
     click('Stop filtering by Dancer');
     click('Stop filtering by Beach');
-    expect(stars(container)).toEqual(['All Stars 24', 'Amara 12', 'Bea 8', 'Cleo 4', 'Dina 0']);
+    expect(stars(container)).toEqual(['All Actors 24', 'Amara 12', 'Bea 8', 'Cleo 4', 'Dina 0']);
     openFilter();
     tick('Night');
-    expect(stars(container)).toEqual(['All Stars 4', 'Amara 0', 'Cleo 4']);
+    expect(stars(container)).toEqual(['All Actors 4', 'Amara 0', 'Cleo 4']);
   });
 
-  it('is set from the list, the tags on the cards and the ones beside the title', () => {
+  it('is set from the list, the genres on the cards and the ones beside the title', () => {
     const { container } = open('/videos');
     openFilter();
     tick('Dancer');
     tick('Night');
-    expect(address()).toBe('?tag=Dancer&tag=Night');
+    expect(address()).toBe('?genre=Dancer&genre=Night');
     expect(sorted(shown(container))).toEqual([...range(1, 12), ...range(21, 24)]);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Beach' })[0]);
     expect(offeredTags().filter((tag) => tag.startsWith('✓'))).toEqual(['✓ Beach', '✓ Dancer', '✓ Night']);
     openFilter(); // closes it
-    expect(address()).toBe('?tag=Dancer&tag=Night&tag=Beach');
+    expect(address()).toBe('?genre=Dancer&genre=Night&genre=Beach');
     screen.getAllByRole('button', { name: 'Beach' }).forEach((tag) => expect(tag).toHaveAttribute('aria-pressed', 'true'));
     fireEvent.click(screen.getAllByRole('button', { name: 'Night' })[0]);
-    expect(address()).toBe('?tag=Dancer&tag=Beach');
+    expect(address()).toBe('?genre=Dancer&genre=Beach');
     click('Stop filtering by Dancer');
-    expect(address()).toBe('?tag=Beach');
+    expect(address()).toBe('?genre=Beach');
 
     openFilter();
     click('Clear');
@@ -457,24 +457,24 @@ describe('filtering by several tags', () => {
       beach.click();
       night.click();
     });
-    expect(address()).toBe('?tag=Beach&tag=Night');
+    expect(address()).toBe('?genre=Beach&genre=Night');
   });
 
   it('offers the videos with any of them when none has all', () => {
-    const { container } = open('/videos?tag=Dancer&tag=Night');
-    click('All tags');
-    expect(screen.getByText('No video has all of these tags')).toBeInTheDocument();
-    click('Show videos with any of the tags');
+    const { container } = open('/videos?genre=Dancer&genre=Night');
+    click('All genres');
+    expect(screen.getByText('No video has all of these genres')).toBeInTheDocument();
+    click('Show videos with any of the genres');
     expect(shown(container)).toHaveLength(16);
   });
 
-  it("offers the tags of the star's videos on a star's page", () => {
+  it("offers the genres of the actor's videos on an actor's page", () => {
     const videos = storage.getItem(storage.KEYS.FAVORITES);
     storage.setItem(storage.KEYS.FAVORITES, {
       ...videos,
       amara: [...videos.amara, clip(25, ['Pool']), clip(26, ['Beach', 'Pool'])],
     });
-    const { container } = open('/star/amara', 'Amara');
+    const { container } = open('/actor/amara', 'Amara');
     openFilter();
     // Not "Dancer", which is Amara's own: every one of these videos has it.
     expect(offeredTags()).toEqual(['Beach', 'Pool']);
@@ -482,12 +482,12 @@ describe('filtering by several tags', () => {
     expect(shown(container)).toEqual([1, 2, 3, 26]);
     tick('Pool');
     expect(shown(container)).toEqual([26, 1, 2, 3, 25]);
-    click('All tags');
+    click('All genres');
     expect(shown(container)).toEqual([26]);
-    expect(address()).toBe('?tag=Beach&tag=Pool');
+    expect(address()).toBe('?genre=Beach&genre=Pool');
   });
 
-  it("is closed again on the next star's page", () => {
+  it("is closed again on the next actor's page", () => {
     const page = (starName) => (
       <MemoryRouter>
         <VideosPage starName={starName} />
@@ -503,46 +503,46 @@ describe('filtering by several tags', () => {
     expect(offeredTags()).toEqual(['Night']);
   });
 
-  it("works on a star's page with links from elsewhere", () => {
-    const { container } = open('/star/amara?tag=Dancer&tag=Beach', 'Amara');
+  it("works on an actor's page with links from elsewhere", () => {
+    const { container } = open('/actor/amara?genre=Dancer&genre=Beach', 'Amara');
     // In the order they were added, but for the best matches.
     expect(shown(container)).toEqual(range(1, 12));
-    click('All tags');
+    click('All genres');
     expect(shown(container)).toEqual([1, 2, 3]);
   });
 
-  it('goes on with the others when one of the tags is deleted', () => {
-    const { container } = open('/videos?tag=Night&tag=Beach');
+  it('goes on with the others when one of the genres is deleted', () => {
+    const { container } = open('/videos?genre=Night&genre=Beach');
     fireEvent.click(container.querySelector('.video-card .edit-btn'));
-    click('Delete tags');
+    click('Delete genres');
     click('Delete Night');
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
-    expect(address()).toBe('?tag=Beach');
+    expect(address()).toBe('?genre=Beach');
     expect(sorted(shown(container))).toEqual([1, 2, 3, ...range(13, 20)]);
   });
 });
 
-describe('deleting a video tag from the Edit Video pop-up', () => {
-  const storedTags = () => storage.getItem(storage.KEYS.FAVORITES)['test star'].flatMap((video) => video.tags);
+describe('deleting a video genre from the Edit Video pop-up', () => {
+  const storedTags = () => storage.getItem(storage.KEYS.FAVORITES)['test actor'].flatMap((video) => video.tags);
   const deleteTag = (tag) => {
     // "odd" is a star's tag too.
     storage.setItem(storage.KEYS.STARS, [
-      { Name: 'Test Star', Image_Link: '' },
-      { Name: 'Other Star', Image_Link: '', Tags: ['odd'] },
+      { Name: 'Test Actor', Image_Link: '' },
+      { Name: 'Other Actor', Image_Link: '', Tags: ['odd'] },
     ]);
     const { container } = render(
-      <MemoryRouter initialEntries={[`/videos?tag=${tag}`]}>
+      <MemoryRouter initialEntries={[`/videos?genre=${tag}`]}>
         <VideosPage starName="" />
         <Feedback />
       </MemoryRouter>
     );
     expect(container.querySelector('.page-count')).toHaveTextContent('60');
     fireEvent.click(container.querySelector('.video-card .edit-btn'));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete tags' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete genres' }));
     fireEvent.click(screen.getByRole('button', { name: `Delete ${tag}` }));
     const question = screen.getByRole('alertdialog');
     expect(question).toHaveTextContent('It will be removed from 60 videos. The videos themselves will not be deleted.');
-    const keeps = question.textContent.includes('1 star has this tag too and keeps it.');
+    const keeps = question.textContent.includes('1 actor has this genre too and keeps it.');
     fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
     return { container, keeps };
   };
@@ -559,7 +559,7 @@ describe('deleting a video tag from the Edit Video pop-up', () => {
     expect(container.querySelector('.page-count')).toHaveTextContent('120');
   });
 
-  it('leaves a star that has it alone, and with it the category', () => {
+  it('leaves an actor that has it alone, and with it the category', () => {
     const { container, keeps } = deleteTag('odd');
     expect(keeps).toBe(true);
     expect(new Set(storedTags())).toEqual(new Set(['even']));
@@ -568,14 +568,14 @@ describe('deleting a video tag from the Edit Video pop-up', () => {
   });
 });
 
-it("moves a video off a star's page to the chosen star", () => {
+it("moves a video off an actor's page to the chosen actor", () => {
   storage.setItem(storage.KEYS.STARS, [
-    { Name: 'Test Star', Image_Link: '', Tags: ['Dancer'] },
-    { Name: 'Other Star', Image_Link: '', Tags: ['Singer'] },
+    { Name: 'Test Actor', Image_Link: '', Tags: ['Dancer'] },
+    { Name: 'Other Actor', Image_Link: '', Tags: ['Singer'] },
   ]);
   const { container } = render(
     <MemoryRouter>
-      <VideosPage starName="Test Star" starImage="x.jpg" starTags={['Dancer']} />
+      <VideosPage starName="Test Actor" starImage="x.jpg" starTags={['Dancer']} />
     </MemoryRouter>
   );
   const shown = () => [...container.querySelectorAll('.video-name')].map((name) => name.textContent);
@@ -584,16 +584,16 @@ it("moves a video off a star's page to the chosen star", () => {
   fireEvent.click(container.querySelector('.video-card .edit-btn'));
   fireEvent.click(screen.getByRole('button', { name: 'Move' }));
   // Only the other star is offered.
-  expect([...container.querySelectorAll('.video-move .dropdown-option')].map((o) => o.textContent)).toEqual(['Other Star']);
-  fireEvent.click(screen.getByText('Other Star', { selector: '.dropdown-option' }));
+  expect([...container.querySelectorAll('.video-move .dropdown-option')].map((o) => o.textContent)).toEqual(['Other Actor']);
+  fireEvent.click(screen.getByText('Other Actor', { selector: '.dropdown-option' }));
   fireEvent.click(screen.getByRole('button', { name: 'Move' }));
 
   expect(container.querySelector('.modal-dialog')).toBeNull();
   expect(shown()).not.toContain('Video 1');
   const stored = storage.getItem(storage.KEYS.FAVORITES);
-  expect(stored['test star']).toHaveLength(119);
+  expect(stored['test actor']).toHaveLength(119);
   // It takes its own tags along, and neither star's.
-  expect(stored['other star']).toEqual([expect.objectContaining({ id: 1, name: 'Video 1', tags: ['even'] })]);
+  expect(stored['other actor']).toEqual([expect.objectContaining({ id: 1, name: 'Video 1', tags: ['even'] })]);
 });
 
 describe('sorting by time', () => {
@@ -608,7 +608,7 @@ describe('sorting by time', () => {
   beforeEach(() => {
     const clip = (id, creation, modification) => ({ id, name: `Clip ${id}`, imageUrl: 'x', url: '', tags: [], creation, modification });
     storage.setItem(storage.KEYS.FAVORITES, {
-      'test star': [
+      'test actor': [
         clip(1, '2026-01-01T10:00', '2026-03-01T10:00'),
         clip(2, '2026-02-01T10:00'), // never edited
         clip(3, '2026-01-15T10:00', '2026-06-01T10:00'),
@@ -637,7 +637,7 @@ describe('sorting by time', () => {
 
 it('opens a video saved without "https://" at its own address, and makes no link of what is not one', () => {
   storage.setItem(storage.KEYS.FAVORITES, {
-    'test star': [
+    'test actor': [
       { id: 1, name: 'Bare', imageUrl: 'x', url: 'www.example.test/watch/1', tags: [] },
       { id: 2, name: 'Script', imageUrl: 'x', url: ['javascript', 'alert(1)'].join(':'), tags: [] },
     ],
@@ -653,11 +653,11 @@ it('opens a video saved without "https://" at its own address, and makes no link
 const renderStarPage = () =>
   render(
     <MemoryRouter>
-      <VideosPage starName="Test Star" />
+      <VideosPage starName="Test Actor" />
       <Feedback />
     </MemoryRouter>
   );
-const savedVideos = (star = 'test star') => storage.getItem(storage.KEYS.FAVORITES)[star] || [];
+const savedVideos = (star = 'test actor') => storage.getItem(storage.KEYS.FAVORITES)[star] || [];
 const firstNames = (container, count = 4) =>
   [...container.querySelectorAll('.video-name')].slice(0, count).map((name) => name.textContent);
 const confirmDelete = () =>
@@ -692,7 +692,7 @@ describe('"Surprise me"', () => {
     const open = jest.spyOn(window, 'open').mockImplementation(() => null);
     const clip = (id, url) => ({ id, name: `Clip ${id}`, imageUrl: 'x', url, tags: [] });
     storage.setItem(storage.KEYS.FAVORITES, {
-      'test star': [clip(1, 'https://example.test/watch/1'), clip(2, 'example.test/watch/2'), clip(3, '')],
+      'test actor': [clip(1, 'https://example.test/watch/1'), clip(2, 'example.test/watch/2'), clip(3, '')],
     });
     // On the star's own page, where the videos are in the order they were
     // added. The dice always fall the same way: only "another one each time"
@@ -745,7 +745,7 @@ describe('ticking several videos', () => {
   beforeEach(() => {
     storage.setItem(storage.KEYS.STARS, [
       { Name: 'Bea Noor', Image_Link: '' },
-      { Name: 'Test Star', Image_Link: '' },
+      { Name: 'Test Actor', Image_Link: '' },
     ]);
   });
 
@@ -796,26 +796,27 @@ describe('ticking several videos', () => {
     expect(savedVideos().some((video) => video.isFavorite)).toBe(false);
   });
 
-  it('gives them tags together', () => {
+  it('gives them genres together', () => {
     renderStarPage();
     tick(1);
     tick(3);
-    fireEvent.click(bar().getByRole('button', { name: 'Tag' }));
-    const dialog = within(screen.getByRole('dialog', { name: 'Tag 2 videos' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Genres' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Add genres to 2 videos' }));
 
     fireEvent.click(dialog.getByRole('button', { name: 'Add odd' }));
-    fireEvent.change(dialog.getByPlaceholderText('Create new tag'), { target: { value: 'Concert' } });
-    fireEvent.click(dialog.getByRole('button', { name: 'Create Tag' }));
-    fireEvent.click(dialog.getByRole('button', { name: 'Add 2 tags' }));
+    fireEvent.change(dialog.getByPlaceholderText('New genre'), { target: { value: 'Concert' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Create Genre' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Add 2 genres' }));
 
     expect(savedVideos()[0].tags).toEqual(['even', 'odd', 'Concert']);
     expect(savedVideos()[2].tags).toEqual(['even', 'odd', 'Concert']);
     expect(savedVideos()[1].tags).toEqual(['odd']);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(noBar()).toBe(true);
+    expect(screen.getByText('Added odd, Concert to 2 videos.')).toBeInTheDocument();
   });
 
-  it('moves them to another star together', () => {
+  it('moves them to another actor together', () => {
     const { container } = renderStarPage();
     tick(1);
     tick(2);
@@ -823,7 +824,7 @@ describe('ticking several videos', () => {
     const dialog = within(screen.getByRole('dialog', { name: 'Move 2 videos' }));
 
     // Their own star isn't offered.
-    expect(dialog.queryByRole('button', { name: 'Test Star' })).toBeNull();
+    expect(dialog.queryByRole('button', { name: 'Test Actor' })).toBeNull();
     expect(dialog.getByRole('button', { name: 'Move' })).toBeDisabled();
     fireEvent.click(dialog.getByRole('button', { name: 'Bea Noor' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Move' }));

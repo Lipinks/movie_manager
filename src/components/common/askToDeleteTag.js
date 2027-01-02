@@ -13,6 +13,8 @@ import { countOf } from '../../utils/text';
  * @param {string} tag
  * @param {() => void} onDeleted
  */
+const WORDS = { star: 'actor', video: 'video' };
+
 const askToDeleteTag = (kind, tag, onDeleted) => {
   const using = {
     star: starsService.withTag(tag).length,
@@ -20,16 +22,18 @@ const askToDeleteTag = (kind, tag, onDeleted) => {
   };
   const other = kind === 'star' ? 'video' : 'star';
   const [here, there] = [using[kind], using[other]];
+  // What the reader calls them: a star is an actor, a tag is a genre.
+  const [owner, otherOwner] = [WORDS[kind], WORDS[other]];
 
   const facts = [
     here
-      ? `It will be removed from ${countOf(here, kind)}. The ${kind}${here === 1 ? ' itself' : 's themselves'} will not be deleted.`
-      : `No ${kind}s are using it.`,
+      ? `It will be removed from ${countOf(here, owner)}. The ${owner}${here === 1 ? ' itself' : 's themselves'} will not be deleted.`
+      : `No ${owner}s are using it.`,
   ];
-  if (there) facts.push(`${countOf(there, other)} ${there === 1 ? 'has this tag too and keeps it' : 'have this tag too and keep it'}.`);
+  if (there) facts.push(`${countOf(there, otherOwner)} ${there === 1 ? 'has this genre too and keeps it' : 'have this genre too and keep it'}.`);
 
   askToConfirm({
-    title: `Delete the ${kind} tag “${tag}”?`,
+    title: `Delete the ${owner} genre “${tag}”?`,
     message: facts.join('\n'),
     confirmLabel: 'Delete',
     onConfirm: () => {
@@ -37,12 +41,12 @@ const askToDeleteTag = (kind, tag, onDeleted) => {
         if (kind === 'star') tagService.deleteStarTag(tag);
         else tagService.deleteVideoTag(tag);
       } catch (error) {
-        console.error('Deleting a tag failed:', error);
-        notify(`Could not delete the tag${error?.message ? `: ${error.message}` : '.'}`, 'error');
+        console.error('Deleting a genre failed:', error);
+        notify(`Could not delete the genre${error?.message ? `: ${error.message}` : '.'}`, 'error');
         return;
       }
       onDeleted();
-      notify(`Deleted the ${kind} tag ${tag}.`);
+      notify(`Deleted the ${owner} genre ${tag}.`);
     },
   });
 };

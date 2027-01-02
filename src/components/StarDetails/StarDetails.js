@@ -37,8 +37,8 @@ const StarDetails = ({ starName, stars = [], onStarsUpdate }) => {
   if (!star) {
     return (
       <main className="page">
-        <EmptyState icon="star" title="Star not found" hint="They may have been deleted.">
-          <Link className="btn" to="/">Back to all stars</Link>
+        <EmptyState icon="star" title="Actor not found" hint="They may have been deleted.">
+          <Link className="btn" to="/">Back to all actors</Link>
         </EmptyState>
       </main>
     );

@@ -27,8 +27,8 @@ const renderPage = (updateStarDetails = jest.fn()) => {
   return { ...result, updateStarDetails };
 };
 
-describe('star cards', () => {
-  it('are links, laid over the whole card (.card-link), to the star', () => {
+describe('actor cards', () => {
+  it('are links, laid over the whole card (.card-link), to the actor', () => {
     renderPage();
     const link = screen.getByRole('link', { name: 'Bea Noor' });
     expect(link).toHaveClass('card-link');
@@ -37,7 +37,7 @@ describe('star cards', () => {
     expect(link).not.toContainElement(screen.getByRole('button', { name: 'Delete Bea Noor' }));
 
     fireEvent.click(link);
-    expect(screen.getByTestId('location')).toHaveTextContent('/star/bea%20noor');
+    expect(screen.getByTestId('location')).toHaveTextContent('/actor/bea%20noor');
   });
 
   it('show initials when the photo fails', () => {
@@ -49,7 +49,7 @@ describe('star cards', () => {
     expect(card.querySelector('.media-fallback')).toHaveTextContent('AD');
   });
 
-  it('delete without opening the star', () => {
+  it('delete without opening the actor', () => {
     jest.spyOn(window, 'confirm').mockReturnValue(true);
     const { updateStarDetails } = renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Delete Bea Noor' }));
@@ -58,7 +58,7 @@ describe('star cards', () => {
   });
 });
 
-describe('deleting a star', () => {
+describe('deleting an actor', () => {
   const phoneStar = { Name: 'Aaron New', Image_Link: 'n.jpg' };
 
   /** The page with the roster in a state, as App keeps it, and a way to change it from outside. */
@@ -78,7 +78,7 @@ describe('deleting a star', () => {
   const confirmDelete = () =>
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
 
-  it('takes the star out of the roster as it is when the question is answered', () => {
+  it('takes the actor out of the roster as it is when the question is answered', () => {
     const updateStarDetails = jest.fn();
     renderWithRoster(updateStarDetails, [phoneStar, ...stars]);
 
@@ -89,7 +89,7 @@ describe('deleting a star', () => {
     expect(updateStarDetails).toHaveBeenCalledWith([phoneStar, stars[0]]);
   });
 
-  it('deletes nothing when the star itself was changed in the meantime', () => {
+  it('deletes nothing when the actor itself was changed in the meantime', () => {
     const updateStarDetails = jest.fn();
     renderWithRoster(updateStarDetails, [stars[0], { ...stars[1], Tags: ['Singer'] }]);
 
@@ -102,9 +102,9 @@ describe('deleting a star', () => {
   });
 });
 
-describe('the order of the stars', () => {
+describe('the order of the actors', () => {
   // Enough stars that a random order can't realistically come out A–Z.
-  const many = Array.from({ length: 30 }, (_, i) => ({ Name: `Star ${String(i).padStart(2, '0')}`, Image_Link: 'x' }));
+  const many = Array.from({ length: 30 }, (_, i) => ({ Name: `Actor ${String(i).padStart(2, '0')}`, Image_Link: 'x' }));
   const names = many.map((star) => star.Name);
 
   const page = (list) => (
@@ -118,7 +118,7 @@ describe('the order of the stars', () => {
     shuffleStarOrder(); // what opening the site afresh does
   });
 
-  it('is random when the site opens, with every star shown once', () => {
+  it('is random when the site opens, with every actor shown once', () => {
     const { container } = render(page(many));
     expect(shown(container)).not.toEqual(names);
     expect([...shown(container)].sort()).toEqual(names);
@@ -132,34 +132,34 @@ describe('the order of the stars', () => {
     expect(shown(render(page(many)).container)).toEqual(before);
   });
 
-  it('leaves the other cards in place when stars are edited, added or deleted', () => {
+  it('leaves the other cards in place when actors are edited, added or deleted', () => {
     const { container, rerender } = render(page(many));
     const before = shown(container);
 
-    const edited = many.map((star) => (star.Name === 'Star 05' ? { ...star, Image_Link: 'new' } : star));
+    const edited = many.map((star) => (star.Name === 'Actor 05' ? { ...star, Image_Link: 'new' } : star));
     rerender(page(edited));
     expect(shown(container)).toEqual(before);
 
-    rerender(page([{ Name: 'Brand New', Image_Link: 'x' }, ...edited.filter((star) => star.Name !== 'Star 07')]));
+    rerender(page([{ Name: 'Brand New', Image_Link: 'x' }, ...edited.filter((star) => star.Name !== 'Actor 07')]));
     expect(shown(container)).toContain('Brand New');
-    expect(shown(container).filter((name) => name !== 'Brand New')).toEqual(before.filter((name) => name !== 'Star 07'));
+    expect(shown(container).filter((name) => name !== 'Brand New')).toEqual(before.filter((name) => name !== 'Actor 07'));
   });
 
   it('can be sorted A–Z and shuffled again', () => {
     const { container } = render(page(many));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sort stars alphabetically' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sort actors alphabetically' }));
     expect(shown(container)).toEqual(names);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Shuffle stars' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shuffle actors' }));
     expect(shown(container)).not.toEqual(names);
   });
 });
 
-describe('filtering by tags', () => {
+describe('filtering by genres', () => {
   // Star 0–2 are dancers and singers, 3–9 dancers, 10–19 singers, 20–21 neither.
   const tagsFor = (n) => [...(n < 10 ? ['Dancer'] : []), ...(n < 3 || (n > 9 && n < 20) ? ['Singer'] : [])];
-  const tagged = Array.from({ length: 22 }, (_, n) => ({ Name: `Star ${n}`, Image_Link: 'x', Tags: tagsFor(n) }));
+  const tagged = Array.from({ length: 22 }, (_, n) => ({ Name: `Actor ${n}`, Image_Link: 'x', Tags: tagsFor(n) }));
 
   const open = (address, updateStarDetails = () => {}) =>
     render(
@@ -168,7 +168,7 @@ describe('filtering by tags', () => {
       </MemoryRouter>
     );
   const shown = (container) =>
-    [...container.querySelectorAll('.card-link')].map((link) => Number(link.textContent.replace('Star ', '')));
+    [...container.querySelectorAll('.card-link')].map((link) => Number(link.textContent.replace('Actor ', '')));
   const sorted = (numbers) => [...numbers].sort((a, b) => a - b);
   const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
@@ -178,7 +178,7 @@ describe('filtering by tags', () => {
     shuffleStarOrder();
   });
 
-  it('picks them from every tag that a star has', () => {
+  it('picks them from every genre that an actor has', () => {
     const { container } = open('/');
     click('Filter by category');
     expect(screen.getAllByRole('checkbox').map((box) => box.closest('label').textContent)).toEqual(['Dancer', 'Singer']);
@@ -188,21 +188,21 @@ describe('filtering by tags', () => {
     expect(container.querySelector('.page-count')).toHaveTextContent('13');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Dancer' }));
     expect(sorted(shown(container))).toEqual(range(0, 19));
-    click('All tags');
+    click('All genres');
     expect(sorted(shown(container))).toEqual([0, 1, 2]);
 
     click('Clear');
     expect(shown(container)).toHaveLength(22);
   });
 
-  it('shows the stars with any of them, those with the most of them first', () => {
-    const { container } = open('/?tag=Dancer&tag=Singer');
+  it('shows the actors with any of them, those with the most of them first', () => {
+    const { container } = open('/?genre=Dancer&genre=Singer');
     expect(sorted(shown(container).slice(0, 3))).toEqual([0, 1, 2]);
     expect(sorted(shown(container))).toEqual(range(0, 19));
     expect(container.querySelector('.page-count')).toHaveTextContent('20');
 
     // Sorted by name, they are in that order.
-    click('Sort stars alphabetically');
+    click('Sort actors alphabetically');
     expect(shown(container).slice(0, 4)).toEqual([0, 1, 10, 11]);
 
     click('Stop filtering by Singer');
@@ -211,62 +211,62 @@ describe('filtering by tags', () => {
     expect(shown(container)).toHaveLength(22);
   });
 
-  it('can show only the stars with all of them', () => {
-    const { container } = open('/?tag=Dancer&tag=Singer');
-    click('All tags');
+  it('can show only the actors with all of them', () => {
+    const { container } = open('/?genre=Dancer&genre=Singer');
+    click('All genres');
     expect(sorted(shown(container))).toEqual([0, 1, 2]);
   });
 
-  it('says so when no star has them', () => {
-    const { container } = open('/?tag=Dancer&tag=Tall');
-    click('All tags');
-    expect(screen.getByText('No star has all of these tags')).toBeInTheDocument();
-    click('Show stars with any of the tags');
+  it('says so when no actor has them', () => {
+    const { container } = open('/?genre=Dancer&genre=Tall');
+    click('All genres');
+    expect(screen.getByText('No actor has all of these genres')).toBeInTheDocument();
+    click('Show actors with any of the genres');
     expect(shown(container)).toHaveLength(10);
 
     click('Stop filtering by Dancer');
-    expect(screen.getByText('No stars here')).toBeInTheDocument();
+    expect(screen.getByText('No actors here')).toBeInTheDocument();
   });
 
-  it('deletes the star that was clicked', () => {
+  it('deletes the actor that was clicked', () => {
     jest.spyOn(window, 'confirm').mockReturnValue(true);
     const updateStarDetails = jest.fn();
-    open('/?tag=Singer', updateStarDetails);
-    click('Delete Star 12');
-    expect(updateStarDetails).toHaveBeenCalledWith(tagged.filter((star) => star.Name !== 'Star 12'));
+    open('/?genre=Singer', updateStarDetails);
+    click('Delete Actor 12');
+    expect(updateStarDetails).toHaveBeenCalledWith(tagged.filter((star) => star.Name !== 'Actor 12'));
   });
 });
 
-it('adds a star from the page controls', () => {
+it('adds an actor from the page controls', () => {
   const { updateStarDetails } = renderPage();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Add star' }));
-  expect(screen.getByRole('heading', { name: 'Add New Star' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Add actor' }));
+  expect(screen.getByRole('heading', { name: 'Add New Actor' })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  expect(screen.queryByRole('heading', { name: 'Add New Star' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Add New Actor' })).toBeNull();
   expect(updateStarDetails).not.toHaveBeenCalled();
 });
 
-it("opens the new star's page straight after Save Star", () => {
+it("opens the new actor's page straight after Save Actor", () => {
   const { updateStarDetails } = renderPage();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Add star' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add actor' }));
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cleo Vance' } });
   fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/c.jpg' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save Star' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save Actor' }));
 
   expect(updateStarDetails).toHaveBeenCalledWith([...stars, expect.objectContaining({ Name: 'Cleo Vance' })]);
-  expect(screen.getByTestId('location')).toHaveTextContent('/star/cleo%20vance');
+  expect(screen.getByTestId('location')).toHaveTextContent('/actor/cleo%20vance');
 });
 
-it('closes the Add Star dialog with Esc', () => {
+it('closes the Add Actor dialog with Esc', () => {
   const { updateStarDetails } = renderPage();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Add star' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add actor' }));
   fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' });
 
-  expect(screen.queryByRole('heading', { name: 'Add New Star' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Add New Actor' })).toBeNull();
   expect(updateStarDetails).not.toHaveBeenCalled();
 });
 
@@ -288,7 +288,7 @@ it('puts its controls in the header when there is one', () => {
   );
 
   const header = screen.getByRole('banner');
-  for (const name of ['Add star', 'Shuffle stars', 'Sort stars alphabetically']) {
+  for (const name of ['Add actor', 'Shuffle actors', 'Sort actors alphabetically']) {
     expect(within(header).getByRole('button', { name })).toBeInTheDocument();
   }
 });

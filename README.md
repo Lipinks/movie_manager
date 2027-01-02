@@ -1,6 +1,6 @@
 # Movie Manager
 
-A personal, browser-only media organiser built with React. It tracks stars, the
+A personal, browser-only media organiser built with React. It tracks actors, the
 videos filed under each one, video categories, YouTube embeds, an image gallery
 and a list of websites to check for updates. All data lives in the browser's
 localStorage and is backed up to your own Google Drive.
@@ -9,12 +9,12 @@ Live site: <https://lipinks.github.io/movie_manager>
 
 ## Features
 
-- **Stars**: a photo grid of stars, in a new random order each time the site
-  opens, that can be reshuffled, sorted alphabetically or filtered. Each star
+- **Actors**: a photo grid of actors, in a new random order each time the site
+  opens, that can be reshuffled, sorted alphabetically or filtered. Each actor
   has a page with its videos, an optional database link, and an edit dialog.
-  Stars have their own tags, picked separately from the video tags.
-- **Videos**: every video across all stars, in a new random order each time the
-  site opens. Filterable by star and category, sortable by creation or modified
+  Actors have their own genres, picked separately from the video genres.
+- **Videos**: every video across all actors, in a new random order each time the
+  site opens. Filterable by actor and category, sortable by creation or modified
   time, and shuffleable.
 - **Favourites**: the heart beside a video's name makes it a favourite, and
   the "Favourites" button beside the title shows only those.
@@ -22,22 +22,22 @@ Live site: <https://lipinks.github.io/movie_manager>
   another one each time.
 - **Ticking several videos**: the circle on a video's picture ticks it, and
   after that a click anywhere on another card ticks that one too. A bar at the
-  foot of the page then makes them favourites, tags them, moves them to
-  another star or deletes them, all together.
-- **Undo**: the message shown after deleting a star, videos, a YouTube entry or
+  foot of the page then makes them favourites, gives them genres, moves them to
+  another actor or deletes them, all together.
+- **Undo**: the message shown after deleting an actor, videos, a YouTube entry or
   an Updates site has an Undo button for about ten seconds, which puts
   everything back where it was.
-- **Filter by category**: beside the title of the Stars page, the Videos page
-  and each star's page. Tick one or more categories to see what has any of
-  them, best matches first, or only what has all of them. A star's page offers
+- **Filter by category**: beside the title of the Actors page, the Videos page
+  and each actor's page. Tick one or more categories to see what has any of
+  them, best matches first, or only what has all of them. An actor's page offers
   the ones its videos have.
-- **Categories**: one card per tag, for video tags and star tags alike, with a
+- **Categories**: one card per genre, for video genres and actor genres alike, with a
   cover picked automatically (or pinned by hand). A category holds the videos
-  with that tag and every video of the stars with that tag. Tick several to
-  filter the stars and the videos by them. Videos can be added to or removed
+  with that genre and every video of the actors with that genre. Tick several to
+  filter the actors and the videos by them. Videos can be added to or removed
   from a category, and a category can be deleted without deleting its videos or
-  stars. "Delete tags" in the star and video pop-ups deletes a tag for just the
-  stars, or just the videos.
+  actors. "Delete genres" in the actor and video pop-ups deletes a genre for just the
+  actors, or just the videos.
 - **YouTube**: saved embeds. Paste any link to a YouTube video (watch,
   `youtu.be`, Shorts) or its `<iframe>` snippet.
 - **Instagram** (hidden for now): a card for each account you add, with a
@@ -49,21 +49,21 @@ Live site: <https://lipinks.github.io/movie_manager>
 - **Paste buttons**: the name and link fields of the forms have a small button
   that puts in what you last copied, in place of what the field holds. The
   browser asks once whether the site may read the clipboard.
-- **Link symbols**: in the star and video pop-ups, the symbol beside a link
+- **Link symbols**: in the actor and video pop-ups, the symbol beside a link
   field's label opens that link in a new tab, also one just typed or pasted,
-  so a picture or a page can be looked at before saving. Edit Star's name,
+  so a picture or a page can be looked at before saving. Edit Actor's name,
   which can't be changed, has a copy button in its field.
 - **Check in and out**: the button beside the search checks you in when you
   start using the site, and out when you are done. While you are checked in it
   is a clock with the time since. Both can be taken back with Undo.
-- **Stats**: what the collection adds up to. The totals (stars, videos,
-  favourites, categories, watch time), the stars and the categories with the
+- **Stats**: what the collection adds up to. The totals (actors, videos,
+  favourites, categories, watch time), the actors and the categories with the
   most videos, and the videos added in each of the last twelve months, as a
   chart or a table. Then the time on the site: the total, the time per day for
   the last two weeks, and every check-in, which can be changed, deleted or
   added by hand when one was forgotten.
 - **Diagnostics**: "Run diagnostics", in the menu at the end of the header,
-  tries the picture of every star and every video and lists the ones that
+  tries the picture of every actor and every video and lists the ones that
   don't load, or have no link. Each has an Edit button to give it another
   picture; once that one loads, it leaves the list. Nothing is tried until
   the button is pressed, and what is found is kept until the page is reloaded.
@@ -103,8 +103,8 @@ The two header buttons still force a full transfer:
 
 The documents are JSON files in your Drive: `star.json`, `favorites.json`,
 `tags.json`, `youtube.json`, `categoryThumbnails.json`, `updates.json`,
-`instagram.json` and `checkins.json`. `tags.json` lists the tags made for
-videos; a star's tags are
+`instagram.json` and `checkins.json`. `tags.json` lists the genres made for
+videos; an actor's genres are
 saved with it in `star.json`. The app marks these files as its own (with
 Drive's `appProperties`) and uses a marked file before any other of that name,
 so another program's `tags.json` in the same Drive is left alone.

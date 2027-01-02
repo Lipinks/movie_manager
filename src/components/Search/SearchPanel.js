@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import Icon from '../common/Icon';
 import MediaImage from '../common/MediaImage';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { pathWithTags } from '../../hooks/useFilters';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { buildIndex, search, isLongEnough, MIN_QUERY_LENGTH } from '../../services/searchService';
 import { getFaviconUrl, toHttpUrl } from '../../utils/url';
@@ -118,12 +119,12 @@ const SearchPanel = ({ onClose }) => {
       if (row.kind === 'see-all') {
         navigate(`/videos?q=${encodeURIComponent(deferredQuery.trim())}`);
       } else if (row.group === 'stars') {
-        navigate(`/star/${encodeURIComponent(row.item.starKey)}`);
+        navigate(`/actor/${encodeURIComponent(row.item.starKey)}`);
       } else if (['videos', 'instagram', 'updates'].includes(row.group)) {
         const url = toHttpUrl(row.item.url);
         if (url) openInNewTab(url);
       } else if (row.group === 'categories') {
-        navigate(`/videos?tag=${encodeURIComponent(row.item.title)}`);
+        navigate(pathWithTags('/videos', [row.item.title]));
       } else if (row.group === 'gallery') {
         const url = viewerUrl(row.item.image);
         if (url) openInNewTab(url);
@@ -153,7 +154,7 @@ const SearchPanel = ({ onClose }) => {
   let rowIndex = -1;
 
   const hint = !deferredQuery.trim()
-    ? `Type at least ${MIN_QUERY_LENGTH} letters to search stars, videos, categories` +
+    ? `Type at least ${MIN_QUERY_LENGTH} letters to search actors, videos, categories` +
       `${SHOW_INSTAGRAM ? ', Instagram accounts' : ''} and Updates sites. ` +
       'Gallery photos are searched in the folders you’ve opened this visit.'
     : !isLongEnough(deferredQuery)
@@ -178,7 +179,7 @@ const SearchPanel = ({ onClose }) => {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search stars, videos, categories, sites and photos"
+            placeholder="Search actors, videos, categories, sites and photos"
             aria-label="Search"
             role="combobox"
             aria-expanded={rows.length > 0}

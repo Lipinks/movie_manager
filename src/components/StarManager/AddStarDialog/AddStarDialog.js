@@ -34,7 +34,7 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
       return;
     }
     if (isDuplicateName?.(name)) {
-      setError(`A star named “${name}” already exists.`);
+      setError(`An actor named “${name}” already exists.`);
       return;
     }
 
@@ -45,7 +45,7 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
 
   return (
     <Modal
-      title="Add New Star"
+      title="Add New Actor"
       className="modal-dialog--wide"
       onClose={onCancel}
       error={error}
@@ -53,7 +53,7 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
       footer={
         <>
           <button type="button" onClick={onCancel} className="btn">Cancel</button>
-          <button type="button" onClick={handleSave} className="btn btn--primary">Save Star</button>
+          <button type="button" onClick={handleSave} className="btn btn--primary">Save Actor</button>
         </>
       }
     >

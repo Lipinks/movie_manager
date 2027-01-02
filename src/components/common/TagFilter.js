@@ -13,8 +13,8 @@ export const FilterChip = ({ children, clearLabel, onClear }) => (
 );
 
 const CHOICES = [
-  { matchAll: false, label: 'Any tag', hint: 'Show what has at least one of these tags' },
-  { matchAll: true, label: 'All tags', hint: 'Show only what has all of these tags' },
+  { matchAll: false, label: 'Any genre', hint: 'Show what has at least one of these genres' },
+  { matchAll: true, label: 'All genres', hint: 'Show only what has all of these genres' },
 ];
 
 /** For several tags: show what has any of them, or only what has them all. */

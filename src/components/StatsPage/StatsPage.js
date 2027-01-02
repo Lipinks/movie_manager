@@ -386,13 +386,13 @@ const StatsPage = () => {
       <PageHeader title="Stats" />
 
       {nothingYet ? (
-        <EmptyState icon="bar-chart" title="Nothing to count yet" hint="Add a star and their videos, and the numbers appear here.">
-          <Link className="btn btn--primary" to="/">Go to Stars</Link>
+        <EmptyState icon="bar-chart" title="Nothing to count yet" hint="Add an actor and their videos, and the numbers appear here.">
+          <Link className="btn btn--primary" to="/">Go to Actors</Link>
         </EmptyState>
       ) : (
         <>
           <ul className="stat-tiles" aria-label="Totals">
-            <StatTile label="Stars" value={totals.stars.toLocaleString()} />
+            <StatTile label="Actors" value={totals.stars.toLocaleString()} />
             <StatTile label="Videos" value={totals.videos.toLocaleString()} />
             <StatTile
               label="Favourites"
@@ -424,10 +424,10 @@ const StatsPage = () => {
             {totals.videos > 0 && (
               <>
                 <RankedBars
-                  title="Videos per star"
+                  title="Videos per actor"
                   rows={byStar}
                   videoCount={totals.videos}
-                  pathOf={(row) => `/star/${encodeURIComponent(row.key)}`}
+                  pathOf={(row) => `/actor/${encodeURIComponent(row.key)}`}
                 />
                 {byCategory.length > 0 && (
                   <RankedBars

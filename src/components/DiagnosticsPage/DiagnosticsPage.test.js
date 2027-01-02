@@ -62,17 +62,17 @@ it('tries no picture until Run diagnostics is pressed', async () => {
 
   expect(screen.getByText('Nothing has been checked yet')).toBeInTheDocument();
   expect(FakeImage.tried).toEqual([]);
-  expect(group('Stars')).toBeNull();
+  expect(group('Actors')).toBeNull();
   expect(group('Videos')).toBeNull();
 });
 
-it('lists the stars and the videos whose picture does not load', async () => {
+it('lists the actors and the videos whose picture does not load', async () => {
   renderPage();
   run();
   await waitFor(() => expect(status()).toMatch(/^Tried 5 pictures\./));
 
-  expect(status()).toBe('Tried 5 pictures. 2 stars and 2 videos are without a picture.');
-  expect(rowsOf('Stars')).toEqual(['Bea Noorhttps://pics.test/bad-bea.jpg', 'Cara StoneNo image link']);
+  expect(status()).toBe('Tried 5 pictures. 2 actors and 2 videos are without a picture.');
+  expect(rowsOf('Actors')).toEqual(['Bea Noorhttps://pics.test/bad-bea.jpg', 'Cara StoneNo image link']);
   expect(rowsOf('Videos')).toEqual([
     'Night WalkAmara Dawnhttps://pics.test/bad-2.jpg',
     'SoloBea Noorhttps://pics.test/bad-solo.jpg',
@@ -81,12 +81,12 @@ it('lists the stars and the videos whose picture does not load', async () => {
   expect(screen.getByRole('heading', { name: 'Diagnostics' }).nextSibling).toHaveTextContent('4');
 });
 
-it('leads from a row to the star and to the picture that failed', async () => {
+it('leads from a row to the actor and to the picture that failed', async () => {
   renderPage();
   run();
   const videos = within(await screen.findByRole('region', { name: 'Videos' }));
 
-  expect(videos.getByRole('link', { name: 'Amara Dawn' })).toHaveAttribute('href', '/star/Amara%20Dawn');
+  expect(videos.getByRole('link', { name: 'Amara Dawn' })).toHaveAttribute('href', '/actor/Amara%20Dawn');
   expect(videos.getByRole('link', { name: 'https://pics.test/bad-2.jpg' })).toHaveAttribute('target', '_blank');
 });
 
@@ -96,7 +96,7 @@ it('shows a link that is no web address as text, not as a link', async () => {
   storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara Dawn', Image_Link: script }]);
   renderPage();
   run();
-  const stars = within(await screen.findByRole('region', { name: 'Stars' }));
+  const stars = within(await screen.findByRole('region', { name: 'Actors' }));
 
   expect(stars.getByText(script)).toBeInTheDocument();
   expect(stars.queryByRole('link')).toBeNull();
@@ -116,7 +116,7 @@ it('shows how far it is, and stops when told to', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
 
-  expect(status()).toBe('Stopped after 2 of 10 pictures. 2 stars and 0 videos are without a picture.');
+  expect(status()).toBe('Stopped after 2 of 10 pictures. 2 actors and 0 videos are without a picture.');
   expect(screen.queryByRole('progressbar')).toBeNull();
   expect(screen.getByRole('button', { name: 'Run diagnostics' })).toBeInTheDocument();
   expect(FakeImage.open).toBe(0);
@@ -147,7 +147,7 @@ describe('giving another picture from the list', () => {
       url: 'https://example.test/2',
     });
     expect(videosStored()['amara dawn'][0]).toMatchObject({ id: 1, imageUrl: 'https://pics.test/1.jpg' });
-    await waitFor(() => expect(status()).toBe('Tried 6 pictures. 2 stars and 1 video are without a picture.'));
+    await waitFor(() => expect(status()).toBe('Tried 6 pictures. 2 actors and 1 video are without a picture.'));
   });
 
   it('keeps a video on the list when its new picture fails too', async () => {
@@ -164,14 +164,14 @@ describe('giving another picture from the list', () => {
     );
   });
 
-  it('saves a star with its new picture, and takes it off the list', async () => {
+  it('saves an actor with its new picture, and takes it off the list', async () => {
     const dialog = await openRow('Bea Noor');
-    expect(dialog.getByRole('heading', { name: 'Edit Star' })).toBeInTheDocument();
+    expect(dialog.getByRole('heading', { name: 'Edit Actor' })).toBeInTheDocument();
 
     fireEvent.change(dialog.getByLabelText('Image link'), { target: { value: 'https://pics.test/bea.jpg' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Save Changes' }));
 
-    await waitFor(() => expect(rowsOf('Stars')).toEqual(['Cara StoneNo image link']));
+    await waitFor(() => expect(rowsOf('Actors')).toEqual(['Cara StoneNo image link']));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(starsService.getStars().map((star) => star.Image_Link)).toEqual([
       'https://pics.test/amara.jpg',
@@ -182,16 +182,16 @@ describe('giving another picture from the list', () => {
     expect(starsService.getStars()[0]).toEqual({ Name: 'Amara Dawn', Image_Link: 'https://pics.test/amara.jpg', Tags: ['Dancer'] });
   });
 
-  it('gives a star without a link its first picture', async () => {
+  it('gives an actor without a link its first picture', async () => {
     const dialog = await openRow('Cara Stone');
 
     fireEvent.change(dialog.getByLabelText('Image link'), { target: { value: 'https://pics.test/cara.jpg' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Save Changes' }));
 
-    await waitFor(() => expect(rowsOf('Stars')).toEqual(['Bea Noorhttps://pics.test/bad-bea.jpg']));
+    await waitFor(() => expect(rowsOf('Actors')).toEqual(['Bea Noorhttps://pics.test/bad-bea.jpg']));
   });
 
-  it('takes a tag the star was given off their videos, as the star page does', async () => {
+  it('takes a genre the actor was given off their videos, as the actor page does', async () => {
     const dialog = await openRow('Bea Noor');
     act(() =>
       storage.setItem(storage.KEYS.FAVORITES, {
@@ -229,8 +229,8 @@ it('says so when every picture loads', async () => {
   run();
 
   expect(await screen.findByText('Every picture loads')).toBeInTheDocument();
-  expect(status()).toBe('Tried 2 pictures. 0 stars and 0 videos are without a picture.');
-  expect(group('Stars')).toBeNull();
+  expect(status()).toBe('Tried 2 pictures. 0 actors and 0 videos are without a picture.');
+  expect(group('Actors')).toBeNull();
   expect(group('Videos')).toBeNull();
 });
 
@@ -253,7 +253,7 @@ it('does not doubt the connection over a few pictures', async () => {
   renderPage();
   run();
 
-  await waitFor(() => expect(status()).toBe('Tried 4 pictures. 0 stars and 4 videos are without a picture.'));
+  await waitFor(() => expect(status()).toBe('Tried 4 pictures. 0 actors and 4 videos are without a picture.'));
 });
 
 it('says that there is no connection, and tries nothing', () => {

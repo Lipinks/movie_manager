@@ -46,6 +46,18 @@ afterEach(() => {
 });
 
 describe('navigation', () => {
+  it('marks Home on an actor\'s page, which has no tab of its own', () => {
+    render(
+      <MemoryRouter initialEntries={['/actor/amara%20dawn']}>
+        <Header {...handlers()} />
+      </MemoryRouter>
+    );
+    const nav = within(screen.getByRole('navigation', { name: 'Main' }));
+
+    expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    expect(nav.getByRole('link', { name: 'Videos' })).not.toHaveAttribute('aria-current');
+  });
+
   it('shows the site\'s name, which leads home', () => {
     renderHeader();
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Videos' }));
@@ -90,9 +102,9 @@ it('leaves Instagram out of the tabs and the search for now', async () => {
 
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
   const box = await screen.findByRole('combobox', { name: 'Search' });
-  expect(screen.getByText(/^Type at least 3 letters/)).toHaveTextContent('stars, videos, categories and Updates sites.');
+  expect(screen.getByText(/^Type at least 3 letters/)).toHaveTextContent('actors, videos, categories and Updates sites.');
   fireEvent.change(box, { target: { value: 'dawn' } });
-  expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Stars', 'Videos']);
+  expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Actors', 'Videos']);
 });
 
 describe('dark mode toggle', () => {
@@ -218,7 +230,7 @@ describe('search', () => {
     render(
       <MemoryRouter>
         <Header {...handlers()} />
-        <Modal title="Edit Star" onClose={() => {}} />
+        <Modal title="Edit Actor" onClose={() => {}} />
       </MemoryRouter>
     );
 
@@ -246,12 +258,12 @@ describe('search', () => {
 
     fireEvent.change(box, { target: { value: 'dawn' } });
     const results = screen.getByRole('listbox', { name: 'Results' });
-    expect(within(results).getByRole('group', { name: 'Stars' })).toHaveTextContent('Amara Dawn');
+    expect(within(results).getByRole('group', { name: 'Actors' })).toHaveTextContent('Amara Dawn');
     expect(within(results).getByRole('group', { name: 'Videos' })).toHaveTextContent('Drama at Dawn');
 
     // The first result (the star) is highlighted; Enter opens their page.
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(location()).toBe('/star/amara%20dawn');
+    expect(location()).toBe('/actor/amara%20dawn');
     expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull();
   });
 
@@ -265,7 +277,7 @@ describe('search', () => {
     fireEvent.keyDown(box, { key: 'ArrowDown' });
     fireEvent.keyDown(box, { key: 'Enter' });
 
-    expect(location()).toBe('/videos?tag=Drama');
+    expect(location()).toBe('/videos?genre=Drama');
   });
 
   it('waits for 3 letters, and says so', async () => {
@@ -275,10 +287,10 @@ describe('search', () => {
 
     fireEvent.change(box, { target: { value: 'da' } });
     expect(screen.getByText('Keep typing: search starts at 3 letters.')).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Stars' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Actors' })).toBeNull();
 
     fireEvent.change(box, { target: { value: 'daw' } });
-    expect(screen.getByRole('group', { name: 'Stars' })).toHaveTextContent('Amara Dawn');
+    expect(screen.getByRole('group', { name: 'Actors' })).toHaveTextContent('Amara Dawn');
   });
 
   it('says when nothing matches', async () => {

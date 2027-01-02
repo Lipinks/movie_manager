@@ -39,7 +39,7 @@ it('closes with Esc, for adding and editing alike', () => {
 it('keeps Save and Cancel outside the part that scrolls', () => {
   renderDialog();
   const scrolls = document.querySelector('.modal-scroll');
-  expect(scrolls).toContainElement(screen.getByPlaceholderText('Create new tag'));
+  expect(scrolls).toContainElement(screen.getByPlaceholderText('New genre'));
   expect(scrolls).not.toContainElement(screen.getByRole('button', { name: 'Save' }));
   expect(scrolls).not.toContainElement(screen.getByRole('button', { name: 'Cancel' }));
 });
@@ -62,10 +62,10 @@ describe('video duration', () => {
   });
 });
 
-it('leaves the tags to the user when a star is picked', () => {
+it('leaves the genres to the user when an actor is picked', () => {
   const onSave = renderDialog({ starOptions: ['Amara', 'Bea'].map((name) => ({ value: name, label: name })) });
   const pick = (name) => {
-    fireEvent.click(screen.getByRole('button', { name: /Select a star|Amara|Bea/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Select an actor|Amara|Bea/ }));
     fireEvent.click(screen.getByText(name, { selector: '.dropdown-option' }));
   };
 
@@ -80,9 +80,9 @@ it('leaves the tags to the user when a star is picked', () => {
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Clip', starName: 'Bea', tags: ['Music'] }));
 });
 
-it('selects a typed tag in the spelling it is stored with', () => {
+it('selects a typed genre in the spelling it is stored with', () => {
   renderDialog({ onCreateTag: (typed) => (typed === 'drama' ? 'Drama' : typed) });
-  const field = screen.getByPlaceholderText('Create new tag');
+  const field = screen.getByPlaceholderText('New genre');
   ['drama', 'Concert'].forEach((typed) => {
     fireEvent.change(field, { target: { value: typed } });
     fireEvent.keyDown(field, { key: 'Enter' });
@@ -90,7 +90,7 @@ it('selects a typed tag in the spelling it is stored with', () => {
   expect(selectedTags()).toEqual(['Drama', 'Concert']);
 });
 
-describe('moving a video to another star', () => {
+describe('moving a video to another actor', () => {
   const renderEdit = (props = {}) => {
     const onMove = jest.fn();
     const onSave = renderDialog({
@@ -105,7 +105,7 @@ describe('moving a video to another star', () => {
   const button = (name) => screen.queryByRole('button', { name });
   const pick = (name) => fireEvent.click(screen.getByText(name, { selector: '.dropdown-option' }));
 
-  it('lists the stars at once, and moves only after one is chosen and confirmed', () => {
+  it('lists the actors at once, and moves only after one is chosen and confirmed', () => {
     const { onMove, onSave } = renderEdit();
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clip 2' } });
     fireEvent.click(button('Move'));
@@ -142,7 +142,7 @@ describe('moving a video to another star', () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
-  it('has no Move button when adding a video, or when there is no other star', () => {
+  it('has no Move button when adding a video, or when there is no other actor', () => {
     renderDialog();
     expect(button('Move')).toBeNull();
   });
@@ -255,7 +255,7 @@ describe('pasting into the fields', () => {
     await pasteInto('Name', 'Paste the name', 'New name');
   });
 
-  it('leaves the duration and the new tag without a button', () => {
+  it('leaves the duration and the new genre without a button', () => {
     renderDialog();
 
     const pasteButtons = screen
@@ -264,6 +264,6 @@ describe('pasting into the fields', () => {
 
     expect(pasteButtons).toEqual(['Paste the name', 'Paste the image link', 'Paste the video link']);
     expect(screen.getByLabelText('Duration').closest('.paste-field')).toBeNull();
-    expect(screen.getByPlaceholderText('Create new tag').closest('.paste-field')).toBeNull();
+    expect(screen.getByPlaceholderText('New genre').closest('.paste-field')).toBeNull();
   });
 });

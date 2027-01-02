@@ -34,7 +34,7 @@ const listFormat = new Intl.ListFormat('en-GB');
 /** Names the stars, or the first few of them when there are many. */
 const nameStars = (stars) => {
   const names = stars.map((star) => star.Name);
-  return listFormat.format(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more stars`] : names);
+  return listFormat.format(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more actors`] : names);
 };
 
 /** A small video tile, for both lists. */
@@ -147,12 +147,12 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
 
   const handleDeleteCategory = () => {
     const tagged = assigned.filter((video) => video.tags.includes(categoryName)).length;
-    const users = [tagged && countOf(tagged, 'video'), stars.length && countOf(stars.length, 'star')].filter(Boolean);
-    const impact = users.length ? `It will be removed from ${users.join(' and ')}.` : 'No videos or stars are using it.';
+    const users = [tagged && countOf(tagged, 'video'), stars.length && countOf(stars.length, 'actor')].filter(Boolean);
+    const impact = users.length ? `It will be removed from ${users.join(' and ')}.` : 'No videos or actors are using it.';
 
     askToConfirm({
       title: `Delete the category “${categoryName}”?`,
-      message: `${impact}\nThe videos and stars themselves will not be deleted.`,
+      message: `${impact}\nThe videos and actors themselves will not be deleted.`,
       confirmLabel: 'Delete',
       onConfirm: () => {
         if (commit(() => tagService.deleteTag(categoryName), `Deleted the category ${categoryName}.`)) {
@@ -289,7 +289,7 @@ const CategoryDialog = ({ categoryName, onClose, onChanged, onDeleted }) => {
         {adding ? `Choose the videos (${selected.size} selected)` : `Videos in this category (${assigned.length})`}
       </h3>
       {!adding && stars.length > 0 && (
-        <p className="category-stars-hint">Includes every video of {nameStars(stars)}, who {stars.length === 1 ? 'has' : 'have'} this tag.</p>
+        <p className="category-stars-hint">Includes every video of {nameStars(stars)}, who {stars.length === 1 ? 'has' : 'have'} this genre.</p>
       )}
       {adding
         ? available.length > 0
