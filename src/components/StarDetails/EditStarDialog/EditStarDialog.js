@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import CopyButton from '../../common/CopyButton';
+import LinkLabel from '../../common/LinkLabel';
 import Modal from '../../common/Modal';
 import PasteInput from '../../common/PasteInput';
 import ThumbnailPreview from '../../common/ThumbnailPreview';
@@ -58,10 +60,13 @@ const EditStarDialog = ({ star, onSave, onCancel }) => {
         <div className="modal-fields">
           <label className="field">
             <span className="field-label">Name (can’t be changed)</span>
-            <input type="text" className="input" value={star.Name} disabled readOnly />
+            <span className="paste-field">
+              <input type="text" className="input" value={star.Name} disabled readOnly />
+              <CopyButton text={star.Name} label="star name" />
+            </span>
           </label>
           <label className="field">
-            <span className="field-label">Image link</span>
+            <LinkLabel value={form.Image_Link} what="the image link">Image link</LinkLabel>
             <PasteInput
               what="the image link"
               type="url"
@@ -74,7 +79,9 @@ const EditStarDialog = ({ star, onSave, onCancel }) => {
             />
           </label>
           <label className="field">
-            <span className="field-label">Data Base link (leave empty to hide its button)</span>
+            <LinkLabel value={form.Data_Base} what="the Data Base link">
+              Data Base link (leave empty to hide its button)
+            </LinkLabel>
             <PasteInput
               what="the Data Base link"
               type="url"

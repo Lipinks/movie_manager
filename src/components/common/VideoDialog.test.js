@@ -186,6 +186,38 @@ it('can make the video a favourite', () => {
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ isFavorite: true }));
 });
 
+describe('the link symbols above the link fields', () => {
+  const open = (what) => screen.queryByRole('link', { name: `Open ${what}` });
+
+  it('open the picture and the video of the one being edited', () => {
+    renderDialog({
+      title: 'Edit Video',
+      initialValue: { name: 'Old', imageUrl: 'https://example.test/i.jpg', url: 'https://example.test/watch/9', tags: [] },
+    });
+
+    expect(open('the image link')).toHaveAttribute('href', 'https://example.test/i.jpg');
+    expect(open('the video link')).toHaveAttribute('href', 'https://example.test/watch/9');
+    expect(open('the video link')).toHaveAttribute('target', '_blank');
+  });
+
+  it('have nothing to open in an empty form, and follow what is typed', () => {
+    renderDialog();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(document.querySelectorAll('.field-open.is-off')).toHaveLength(2);
+
+    fireEvent.change(screen.getByLabelText('Video link'), { target: { value: 'example.test/watch/3' } });
+
+    expect(open('the video link')).toHaveAttribute('href', 'https://example.test/watch/3');
+    expect(open('the image link')).toBeNull();
+  });
+
+  it('leave the name and the duration without one', () => {
+    renderDialog();
+    expect(screen.getByLabelText('Name').closest('label').querySelector('.field-open')).toBeNull();
+    expect(screen.getByLabelText('Duration').closest('label').querySelector('.field-open')).toBeNull();
+  });
+});
+
 describe('pasting into the fields', () => {
   /** Copy a text, then press the paste button of a field and wait for it to arrive. */
   const pasteInto = async (label, button, text, arrives = text) => {

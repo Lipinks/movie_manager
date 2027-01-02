@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import * as storage from '../../../utils/storage';
 import EditStarDialog from './EditStarDialog';
 import AddStarDialog from '../../StarManager/AddStarDialog/AddStarDialog';
@@ -54,6 +54,85 @@ describe('Edit Star', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ Name: 'Amara Dawn', Tags: ['Travel'] }));
   });
 
+  describe('the name, which can\'t be changed', () => {
+    const star = { Name: 'Amara Dawn', Image_Link: 'https://example.test/a.jpg' };
+    const copyButton = () => screen.getByLabelText(/Name/).closest('.paste-field').querySelector('button');
+
+    afterEach(() => {
+      delete navigator.clipboard;
+    });
+
+    it('has a copy button in its field that copies it', async () => {
+      const writeText = jest.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      render(<EditStarDialog star={star} onSave={() => {}} onCancel={() => {}} />);
+
+      expect(screen.getByLabelText(/Name/)).toBeDisabled();
+      expect(copyButton()).toHaveAccessibleName('Copy star name');
+      fireEvent.click(copyButton());
+
+      expect(writeText).toHaveBeenCalledWith('Amara Dawn');
+      await waitFor(() => expect(copyButton()).toHaveAccessibleName('Copied'));
+    });
+
+    it('says so when the browser refuses to copy', async () => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: jest.fn().mockRejectedValue(new Error('denied')) },
+        configurable: true,
+      });
+      render(<EditStarDialog star={star} onSave={() => {}} onCancel={() => {}} />);
+
+      fireEvent.click(copyButton());
+
+      await waitFor(() => expect(copyButton()).toHaveAccessibleName("Couldn't copy"));
+    });
+
+    it('is the only field with a copy button', () => {
+      render(<EditStarDialog star={star} onSave={() => {}} onCancel={() => {}} />);
+      expect(document.querySelectorAll('.copy-btn')).toHaveLength(1);
+    });
+  });
+
+  describe('the link symbols above the link fields', () => {
+    const open = (what) => screen.queryByRole('link', { name: `Open ${what}` });
+
+    it('open the picture and the Data Base page the star has', () => {
+      render(
+        <EditStarDialog
+          star={{ Name: 'Amara', Image_Link: 'https://example.test/a.jpg', Data_Base: 'https://db.example.test/amara' }}
+          onSave={() => {}}
+          onCancel={() => {}}
+        />
+      );
+
+      expect(open('the image link')).toHaveAttribute('href', 'https://example.test/a.jpg');
+      expect(open('the Data Base link')).toHaveAttribute('href', 'https://db.example.test/amara');
+      expect(open('the image link')).toHaveAttribute('target', '_blank');
+    });
+
+    it('follow what is typed, before it is saved', () => {
+      const onSave = jest.fn();
+      render(<EditStarDialog star={{ Name: 'Amara', Image_Link: 'https://example.test/a.jpg' }} onSave={onSave} onCancel={() => {}} />);
+      // No Data Base link yet: nothing to open.
+      expect(open('the Data Base link')).toBeNull();
+
+      fireEvent.change(screen.getByLabelText(/Data Base link/, { selector: 'input' }), { target: { value: 'https://db.example.test/new' } });
+      fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/other.jpg' } });
+
+      expect(open('the Data Base link')).toHaveAttribute('href', 'https://db.example.test/new');
+      expect(open('the image link')).toHaveAttribute('href', 'https://example.test/other.jpg');
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('sit in the label above their field, not above the name', () => {
+      render(<EditStarDialog star={{ Name: 'Amara', Image_Link: 'https://example.test/a.jpg' }} onSave={() => {}} onCancel={() => {}} />);
+
+      expect(screen.getByLabelText('Image link').closest('label').querySelector('.field-head .field-open')).not.toBeNull();
+      expect(screen.getByLabelText(/Name/).closest('label').querySelector('.field-open')).toBeNull();
+      expect(document.querySelectorAll('.field-open')).toHaveLength(2);
+    });
+  });
+
   it('closes with Esc, without saving', () => {
     const onSave = jest.fn();
     const onCancel = jest.fn();
@@ -72,6 +151,20 @@ describe('Edit Star', () => {
 });
 
 describe('Add Star', () => {
+  it('gets a link symbol above a link field once it holds a link', () => {
+    render(<AddStarDialog onSave={() => {}} onCancel={() => {}} isDuplicateName={() => false} />);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(document.querySelectorAll('.field-open.is-off')).toHaveLength(2);
+
+    fireEvent.change(screen.getByLabelText('Image link'), { target: { value: 'https://example.test/b.jpg' } });
+    fireEvent.change(screen.getByLabelText(/Data Base link/, { selector: 'input' }), { target: { value: 'db.example.test/bea' } });
+
+    expect(screen.getByRole('link', { name: 'Open the image link' })).toHaveAttribute('href', 'https://example.test/b.jpg');
+    expect(screen.getByRole('link', { name: 'Open the Data Base link' })).toHaveAttribute('href', 'https://db.example.test/bea');
+    // The name is typed here, so it has a paste button, not a copy button.
+    expect(document.querySelector('.copy-btn')).toBeNull();
+  });
+
   it('saves the tags picked for the new star, reusing an existing spelling', () => {
     const create = (tag) => {
       fireEvent.change(screen.getByPlaceholderText(/new tag/i), { target: { value: tag } });

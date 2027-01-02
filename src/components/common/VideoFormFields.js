@@ -1,4 +1,5 @@
 import TagEditor from './TagEditor';
+import LinkLabel from './LinkLabel';
 import PasteInput from './PasteInput';
 import ThumbnailPreview from './ThumbnailPreview';
 import { formatDurationInput } from '../../utils/duration';
@@ -73,7 +74,7 @@ const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, onDele
         </label>
 
         <label className="field">
-          <span className="field-label">Image link</span>
+          <LinkLabel value={formData.imageUrl} what="the image link">Image link</LinkLabel>
           <PasteInput
             what="the image link"
             type="url"
@@ -87,7 +88,7 @@ const VideoFormFields = ({ formData, setFormData, tags = [], onCreateTag, onDele
         </label>
 
         <label className="field">
-          <span className="field-label">Video link</span>
+          <LinkLabel value={formData.url} what="the video link">Video link</LinkLabel>
           <PasteInput
             what="the video link"
             type="url"

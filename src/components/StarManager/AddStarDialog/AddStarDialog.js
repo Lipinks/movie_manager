@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import LinkLabel from '../../common/LinkLabel';
 import Modal from '../../common/Modal';
 import PasteInput from '../../common/PasteInput';
 import ThumbnailPreview from '../../common/ThumbnailPreview';
@@ -71,7 +72,7 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
             />
           </label>
           <label className="field">
-            <span className="field-label">Image link</span>
+            <LinkLabel value={star.Image_Link} what="the image link">Image link</LinkLabel>
             <PasteInput
               what="the image link"
               type="url"
@@ -84,7 +85,7 @@ const AddStarDialog = ({ onSave, onCancel, isDuplicateName }) => {
             />
           </label>
           <label className="field">
-            <span className="field-label">Data Base link (optional)</span>
+            <LinkLabel value={star.Data_Base} what="the Data Base link">Data Base link (optional)</LinkLabel>
             <PasteInput
               what="the Data Base link"
               type="url"

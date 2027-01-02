@@ -254,6 +254,47 @@
   color: var(--danger);
 }
 
+/* A copy button in a field (a name that can't be changed) sits where the paste button does. */
+.paste-field > .copy-btn {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  transform: translateY(-50%);
+}
+
+/* A link field's label, with the symbol that opens the link beside it. */
+.field-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-open {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  /* Taller than the label's line, so the row stays as high as the other fields'. */
+  margin: -2px 0;
+  border-radius: 5px;
+  color: var(--accent-text);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+a.field-open:hover {
+  background: var(--surface-3);
+}
+
+/* Nothing to open yet. */
+.field-open.is-off {
+  color: var(--text-3);
+  opacity: 0.5;
+}
+
 /* A yes/no switch: <label class="switch"><input type="checkbox">text</label> */
 .switch {
   display: inline-flex;
