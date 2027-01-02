@@ -55,7 +55,9 @@ Live site: <https://lipinks.github.io/movie_manager>
   which can't be changed, has a copy button in its field.
 - **Check in and out**: the button beside the search checks you in when you
   start using the site, and out when you are done. While you are checked in it
-  is a clock with the time since. Both can be taken back with Undo.
+  is a clock with the time since. Both can be taken back with Undo. After five
+  minutes on the site without a check-in, a pop-up asks whether to check in;
+  "Not now" keeps it quiet until the next check-out or the next visit.
 - **Stats**: what the collection adds up to. The totals (actors, videos,
   favourites, categories, watch time), the actors and the categories with the
   most videos, and the videos added in each of the last twelve months, as a

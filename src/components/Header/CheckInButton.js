@@ -7,6 +7,7 @@ import * as checkinService from '../../services/checkinService';
 import { formatClock } from '../../utils/dateUtils';
 import { formatLength } from '../../utils/duration';
 import * as storage from '../../utils/storage';
+import checkInNow from './checkInNow';
 
 /** How often the time since the check-in is drawn again. It is shown in minutes. */
 const TICK_MS = 15 * 1000;
@@ -34,12 +35,6 @@ const CheckInButton = () => {
     return () => clearInterval(timer);
   }, [since]);
 
-  const checkIn = () => {
-    const start = checkinService.checkIn();
-    refreshOpenPages();
-    notify(`Checked in at ${formatClock(start)}.`, 'ok', undo(() => checkinService.cancelCheckIn(start)));
-  };
-
   const checkOut = () => {
     const session = checkinService.checkOut();
     if (!session) return;
@@ -53,7 +48,7 @@ const CheckInButton = () => {
 
   if (!since) {
     return (
-      <button type="button" className="header-btn" onClick={checkIn} aria-label="Check in" data-tooltip="Check in">
+      <button type="button" className="header-btn" onClick={checkInNow} aria-label="Check in" data-tooltip="Check in">
         <Icon name="log-in" />
       </button>
     );

@@ -267,3 +267,33 @@ describe('after stars became actors and tags became genres', () => {
     }
   );
 });
+
+describe('the check-in reminder', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const fiveMinutes = () => act(() => jest.advanceTimersByTime(5 * 60 * 1000));
+
+  it('asks after five minutes on the site, signed in and not checked in', () => {
+    storage.setItem(storage.KEYS.STARS, [{ Name: 'Amara', Image_Link: 'a.jpg' }]);
+    render(<App />);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+
+    fiveMinutes();
+    fireEvent.click(within(screen.getByRole('alertdialog', { name: 'Check in?' })).getByRole('button', { name: 'Check in' }));
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(storage.getItem(storage.KEYS.CHECKINS).open).toEqual(expect.any(Number));
+    expect(screen.getByRole('button', { name: /^Check out/ })).toBeInTheDocument();
+  });
+
+  it('asks nobody who is not signed in', () => {
+    storage.removeItem(storage.KEYS.ACCESS_TOKEN);
+    render(<App />);
+
+    fiveMinutes();
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('button', { name: /Sign in with Google/ })).toBeInTheDocument();
+  });
+});
