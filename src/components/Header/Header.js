@@ -64,7 +64,7 @@ const Header = ({ onSignOut, onSync, onFetchData }) => {
 
   return (
     <header className="header">
-      <Link to="/" className="logo">BigAndBig</Link>
+      <Link to="/" className="logo">Movie Manager</Link>
 
       <nav className="header-nav" aria-label="Main">
         {NAV.map((item) => {

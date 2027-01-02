@@ -15,7 +15,7 @@ const LoginPage = ({ handleAuth }) => (
     <div className="login-box">
       <span className="login-mark" aria-hidden="true">✦</span>
       <h1 className="login-title">
-        <span>Welcome to</span> Heaven’s Door
+        <span>Welcome to</span> Movie Manager
       </h1>
       <p className="login-text">Sign in to open your collection. It is kept in your own Google Drive.</p>
       <button type="button" onClick={handleAuth} className="login-btn">

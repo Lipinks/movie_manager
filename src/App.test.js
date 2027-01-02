@@ -196,3 +196,11 @@ describe('the Diagnostics page', () => {
 
   afterEach(() => act(() => pictureCheck.reset()));
 });
+
+it('greets with the site\'s name before signing in', () => {
+  storage.removeItem(storage.KEYS.ACCESS_TOKEN);
+  render(<App />);
+
+  expect(screen.getByRole('heading', { name: 'Welcome to Movie Manager' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Sign in with Google/ })).toBeInTheDocument();
+});

@@ -46,6 +46,17 @@ afterEach(() => {
 });
 
 describe('navigation', () => {
+  it('shows the site\'s name, which leads home', () => {
+    renderHeader();
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Videos' }));
+
+    const name = screen.getByRole('link', { name: 'Movie Manager' });
+    expect(name).toHaveClass('logo');
+    fireEvent.click(name);
+
+    expect(location()).toBe('/');
+  });
+
   it('uses icon links named for their page, and marks the current one', () => {
     renderHeader();
     const nav = screen.getByRole('navigation', { name: 'Main' });

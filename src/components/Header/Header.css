@@ -276,3 +276,27 @@
     transition: none;
   }
 }
+
+/* ── Small phones: the name is set smaller, so the buttons beside it stay on
+   the screen. Below 390px "Movie Manager" at its full size pushes them off. ── */
+@media (max-width: 389px) {
+  .logo {
+    gap: 6px;
+    font-size: 18px;
+  }
+
+  .logo::before {
+    font-size: 14px;
+  }
+}
+
+/* The narrowest phones: smaller again, and without the star before it. */
+@media (max-width: 348px) {
+  .logo {
+    font-size: 16px;
+  }
+
+  .logo::before {
+    display: none;
+  }
+}
